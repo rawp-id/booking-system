@@ -1,6 +1,6 @@
 <?php
 /**
- * public/index.php — Halaman booking pelanggan ala Cal.com
+ * public/booking.php — Halaman booking pelanggan ala Cal.com
  * - Multi-step / Split layout (Profile & Info | Calendar | Slots | Booking Form Modal/Step)
  * - Cal.com look & feel (Clean minimalist, modern typography, crisp borders, slick time picker)
  * - Sign in with Google (Client OAuth via redirect ke Google)
@@ -10,16 +10,20 @@
 declare(strict_types=1);
 
 require __DIR__ . '/../config/env.php';
-require __DIR__ . '/../src/Db.php';
-require __DIR__ . '/../src/Booking.php';
-require __DIR__ . '/../src/Calendar.php';
+require_once __DIR__ . '/../src/helpers.php';
+require_once __DIR__ . '/../src/Db.php';
+require_once __DIR__ . '/../src/Booking.php';
+require_once __DIR__ . '/../src/Calendar.php';
+require_once __DIR__ . '/../src/Cms.php';
 
-use App\{Db, Booking, Calendar};
+use App\{Db, Booking, Calendar, Cms};
 
 session_start();
 if (empty($_SESSION['booking_csrf'])) {
     $_SESSION['booking_csrf'] = bin2hex(random_bytes(32));
 }
+
+$siteName = Cms::setting('site_name', (string)env('APP_NAME', 'Booking Appointment'));
 
 $tzName = env('APP_TIMEZONE', 'Asia/Jakarta');
 $tz = new DateTimeZone($tzName);
@@ -64,7 +68,7 @@ unset($_SESSION['booking_confirmation']);
 $clientUser = $_SESSION['client_user'] ?? null;
 
 // Helper untuk URL redirect Google Client OAuth
-// Prioritas: GOOGLE_CLIENT_REDIRECT_URI di .env jika ada, jika tidak otomatis ke /index.php
+// Prioritas: GOOGLE_CLIENT_REDIRECT_URI di .env jika ada, jika tidak otomatis ke /booking.php
 $clientRedirectUri = env('GOOGLE_CLIENT_REDIRECT_URI', '');
 if ($clientRedirectUri === '') {
     $appUrl = rtrim((string)env('APP_URL', ''), '/');
@@ -73,7 +77,7 @@ if ($clientRedirectUri === '') {
         $host = $_SERVER['HTTP_HOST'] ?? '127.0.0.1:8080';
         $appUrl = $scheme . '://' . $host;
     }
-    $clientRedirectUri = $appUrl . '/index.php';
+    $clientRedirectUri = $appUrl . '/booking.php';
 }
 
 try {
@@ -89,7 +93,7 @@ try {
     // 2. Action Logout Google Client
     if (isset($_GET['action']) && $_GET['action'] === 'logout_google') {
         unset($_SESSION['client_user']);
-        header('Location: index.php' . ($selectedDate ? '?date=' . urlencode($selectedDate) : ''));
+        header('Location: booking.php' . ($selectedDate ? '?date=' . urlencode($selectedDate) : ''));
         exit;
     }
 
@@ -168,7 +172,7 @@ try {
         // Pulihkan konteks booking jika ada
         $ctx = $_SESSION['client_oauth_context'] ?? [];
         unset($_SESSION['client_oauth_context']);
-        $redirectUrl = 'index.php?logged_in=1';
+        $redirectUrl = 'booking.php?logged_in=1';
         if (!empty($ctx['service'])) {
             $redirectUrl .= '&service=' . urlencode($ctx['service']);
         }
@@ -241,7 +245,7 @@ try {
             'google_admin_link' => $booking['google_admin_link'] ?? '',
             'is_google_user' => !empty($clientUser),
         ];
-        header('Location: index.php?booked=1');
+        header('Location: booking.php?booked=1');
         exit;
     }
 
@@ -261,9 +265,11 @@ try {
     $error = $e->getMessage();
 }
 
-function h(mixed $v): string
-{
-    return htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+if (!function_exists('h')) {
+    function h(mixed $v): string
+    {
+        return htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
 }
 
 // Generate web direct Add to Google Calendar link untuk konfirmasi
@@ -293,7 +299,7 @@ function makeGoogleCalendarWebLink(array $c): string
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title><?= $currentService ? h($currentService['name']) . ' · ' : '' ?><?= h(env('APP_NAME', 'Booking Appointment')) ?></title>
+<title><?= $currentService ? h($currentService['name']) . ' · ' : '' ?><?= h($siteName) ?></title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -1103,7 +1109,7 @@ body {
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
           Buka di Google Calendar
         </a>
-        <a href="index.php" class="btn-reset">Jadwalkan Sesi Lain</a>
+        <a href="booking.php" class="btn-reset">Jadwalkan Sesi Lain</a>
       </div>
     </div>
 
@@ -1119,7 +1125,7 @@ body {
             <?= strtoupper(substr(env('APP_NAME', 'Booking'), 0, 1)) ?>
           </div>
           <div class="brand-info">
-            <span class="brand-org"><?= h(env('APP_NAME', 'Booking Appointment')) ?></span>
+            <span class="brand-org"><?= h($siteName) ?></span>
             <span class="brand-name" id="sidebarOrgName">Konsultasi Privat</span>
           </div>
         </div>
@@ -1216,7 +1222,7 @@ body {
                   <span><?= h($clientUser['email']) ?></span>
                 </div>
               </div>
-              <a href="index.php?action=logout_google" class="btn-logout-client">Ganti Akun</a>
+              <a href="booking.php?action=logout_google" class="btn-logout-client">Ganti Akun</a>
             </div>
           <?php else: ?>
             <a href="#" id="googleLoginBtn" class="btn-google-auth">
@@ -1271,7 +1277,8 @@ body {
 </div>
 
 <div class="cal-page-footer">
-  <span>Powered by <strong>SAYA</strong></span>
+  <a href="/">← Kembali ke situs</a>
+  <span><?= h($siteName) ?></span>
 </div>
 
 <script>
@@ -1466,7 +1473,7 @@ body {
       const s = encodeURIComponent(serviceSelect.value);
       const d = encodeURIComponent(selectedDate);
       const t = encodeURIComponent(selectedTime || '');
-      location.href = `index.php?action=login_google&service=${s}&date=${d}&time=${t}`;
+      location.href = `booking.php?action=login_google&service=${s}&date=${d}&time=${t}`;
     });
   }
 

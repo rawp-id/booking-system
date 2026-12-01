@@ -24,6 +24,11 @@ class Booking
         return Db::find('SELECT * FROM services WHERE id = :id AND is_active = 1', [':id' => $id]);
     }
 
+    public static function findService(int $id): ?array
+    {
+        return Db::find('SELECT * FROM services WHERE id = :id', [':id' => $id]);
+    }
+
     public static function serviceByName(string $name): ?array
     {
         return Db::find('SELECT * FROM services WHERE name = :name AND is_active = 1', [':name' => $name]);

@@ -8,3 +8,5 @@ database/*.sqlite-journal
 .vscode/
 *.log
 .DS_Store
+public/uploads/*
+!public/uploads/.htaccess

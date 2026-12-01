@@ -37,6 +37,55 @@ CREATE INDEX IF NOT EXISTS idx_bookings_date ON bookings(date);
 CREATE INDEX IF NOT EXISTS idx_bookings_status ON bookings(status);
 CREATE INDEX IF NOT EXISTS idx_bookings_created_at ON bookings(created_at);
 
+-- =====================================================================
+-- CMS: pengaturan situs, halaman, blok konten, dan media
+-- =====================================================================
+
+CREATE TABLE IF NOT EXISTS settings (
+    key   TEXT PRIMARY KEY,
+    value TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS pages (
+    id               INTEGER PRIMARY KEY AUTOINCREMENT,
+    title            TEXT NOT NULL,
+    slug             TEXT NOT NULL UNIQUE,
+    excerpt          TEXT NOT NULL DEFAULT '',
+    content          TEXT NOT NULL DEFAULT '',
+    template         TEXT NOT NULL DEFAULT 'default', -- default, full-width, landing
+    status           TEXT NOT NULL DEFAULT 'draft',   -- draft, published
+    is_home          INTEGER NOT NULL DEFAULT 0,
+    meta_title       TEXT NOT NULL DEFAULT '',
+    meta_description TEXT NOT NULL DEFAULT '',
+    og_image         TEXT NOT NULL DEFAULT '',
+    sort_order       INTEGER NOT NULL DEFAULT 0,
+    created_at       TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at       TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS blocks (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    page_id    INTEGER NOT NULL,
+    type       TEXT NOT NULL,
+    content    TEXT NOT NULL DEFAULT '{}', -- JSON
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    is_active  INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (page_id) REFERENCES pages(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_blocks_page ON blocks(page_id);
+
+CREATE TABLE IF NOT EXISTS media (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    filename      TEXT NOT NULL,
+    original_name TEXT NOT NULL,
+    mime          TEXT NOT NULL,
+    size          INTEGER NOT NULL DEFAULT 0,
+    alt           TEXT NOT NULL DEFAULT '',
+    created_at    TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 -- Data layanan awal
 INSERT OR IGNORE INTO services (name, duration, price, sort_order) VALUES
     ('Konsultasi', 60, 0, 1),

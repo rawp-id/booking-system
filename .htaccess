@@ -1,7 +1,20 @@
 # Blokir akses langsung ke folder sensitif dari browser
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    RewriteRule ^(config|src|database|storage|schema.sql|vendor)($|/) - [F,L]
+
+    RewriteRule ^(config|src|database|storage|schema\.sql|vendor)($|/) - [F,L]
+    RewriteRule ^(\.env|\.git|\.htaccess|composer\.(json|lock))($|/) - [F,L]
+
+    # File / folder yang benar-benar ada disajikan apa adanya
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # Halaman booking
+    RewriteRule ^booking(\.php)?/?$ public/booking.php [L,QSA]
+
+    # Rute halaman CMS
+    RewriteRule ^(.*)$ index.php?__route=$1 [L,QSA]
 </IfModule>
 
 <IfModule !mod_rewrite.c>
@@ -10,6 +23,8 @@
         RedirectMatch 403 ^/(config|src|database|storage|schema.sql|vendor)($|/)
     </IfModule>
 </IfModule>
+
+Options -Indexes
 
 # Default charset
 AddDefaultCharset utf-8

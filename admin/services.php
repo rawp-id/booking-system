@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
-require __DIR__ . '/_header.php';
+require_once __DIR__ . '/_init.php';
+requireAdmin();
 
 use App\Booking;
 
@@ -48,8 +49,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $services = Booking::allServices();
 $edit = null;
 if (isset($_GET['edit'])) {
-    $edit = Booking::service((int)$_GET['edit']);
+    $edit = Booking::findService((int)$_GET['edit']);
 }
+
+require __DIR__ . '/_header.php';
 ?>
 <h2>Layanan</h2>
 <p class="sub">Kelola daftar layanan yang bisa dipesan pelanggan.</p>

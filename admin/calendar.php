@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
-require __DIR__ . '/_header.php';
+require_once __DIR__ . '/_init.php';
+requireAdmin();
 
 use App\Calendar;
 
@@ -58,6 +59,8 @@ if (isset($_GET['error'])) {
 if (isset($_GET['connected'])) {
     $message = 'Google Calendar berhasil terhubung.';
 }
+
+require __DIR__ . '/_header.php';
 ?>
 <h2>Google Calendar</h2>
 <p class="sub">Sinkronisasi ketersediaan dan event booking dengan kalender bisnis Google.</p>

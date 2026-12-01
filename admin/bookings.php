@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
-require __DIR__ . '/_header.php';
+require_once __DIR__ . '/_init.php';
+requireAdmin();
 
 use App\Booking;
 
@@ -23,6 +24,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_id'])) {
 }
 
 $bookings = Booking::all($statusFilter === 'all' ? null : $statusFilter);
+
+require __DIR__ . '/_header.php';
 ?>
 <h2>Data Booking</h2>
 <p class="sub">Kelola semua janji temu pelanggan.</p>
