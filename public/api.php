@@ -13,6 +13,9 @@
  *   GET /api/posts/{slug}        detail postingan
  *   GET /api/categories          kategori postingan
  *   GET /api/blocks/types        skema tipe blok
+ *
+ * Semua endpoint di atas juga menerima akhiran .json (mis. /api/posts.json)
+ * agar landing bisa memakai snapshot statis dan endpoint dinamis sekaligus.
  */
 declare(strict_types=1);
 
@@ -45,6 +48,11 @@ $path = trim((string)($route ?? ($_GET['__route'] ?? '')), '/');
 $parts = $path === '' ? [] : explode('/', $path);
 if (($parts[0] ?? '') === 'api') {
     array_shift($parts);
+}
+// Izinkan /api/posts.json dan /api/pages/beranda.json.
+$lastIndex = count($parts) - 1;
+if ($lastIndex >= 0 && str_ends_with($parts[$lastIndex], '.json')) {
+    $parts[$lastIndex] = substr($parts[$lastIndex], 0, -5);
 }
 $resource = (string)($parts[0] ?? '');
 $param = (string)($parts[1] ?? '');

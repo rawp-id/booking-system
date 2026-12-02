@@ -5,7 +5,8 @@ Folder ini membuat landing page bisa ditulis sendiri, tanpa menyentuh inti CMS.
 ## Cara membuat tema
 
 1. Buat folder `theme/nama-tema/`.
-2. Tambahkan `page.php` — file ini wajib ada agar tema terdeteksi.
+2. Tambahkan `page.php` — file ini wajib ada agar tema terdeteksi. File ini bisa
+   berisi seluruh markup, atau menyajikan `index.html` untuk beranda.
 3. (Opsional) tambahkan `blog-index.php` dan `blog-post.php` untuk tampilan blog.
 4. (Opsional) taruh aset di `theme/nama-tema/assets/` dan panggil lewat
    `/theme/nama-tema/assets/...`.
@@ -13,6 +14,36 @@ Folder ini membuat landing page bisa ditulis sendiri, tanpa menyentuh inti CMS.
 
 Tema boleh memuat CSS/JS hasil build framework apa pun (React, Vue, Astro,
 Svelte, Tailwind, dsb.) selama hasil akhirnya berupa file statis di folder tema.
+
+## Pola index.html (landing mandiri)
+
+Tema `landing/` adalah contoh lengkap: seluruh CSS dan JS ditulis inline di
+`theme/landing/index.html`, lalu `page.php` menyajikannya hanya untuk beranda.
+
+```php
+if ($isHome && !$is404) {
+    readfile(__DIR__ . '/index.html');
+    return;
+}
+// Halaman lain memakai layout CMS.
+require __DIR__ . '/../../public/_header.php';
+// ... render $blocks ...
+require __DIR__ . '/../../public/_footer.php';
+```
+
+`index.html` mengambil konten dari JSON API:
+
+- `/api/settings` dan `/api/nav` untuk identitas serta navigasi;
+- `/api/pages` dan `/api/pages/{slug}` untuk blok halaman;
+- `/api/posts?per_page=4` untuk kartu blog.
+
+Fetch mencoba snapshot `.json` lebih dulu (mis. `/api/settings.json`), lalu
+endpoint dinamis. Pola ini membuat file yang sama bekerja di server PHP maupun
+di hasil `bin/export.php`; endpoint dinamis juga menerima akhiran `.json`.
+
+Halaman selain beranda sengaja memakai layout CMS agar blog, kontak, dan
+halaman statis tetap konsisten. Export hanya menyalin folder `assets/`; HTML
+beranda dihasilkan dari `page.php`, jadi `index.html` tidak perlu ikut disalin.
 
 ## Variabel yang tersedia
 
@@ -49,5 +80,6 @@ Svelte, Tailwind, dsb.) selama hasil akhirnya berupa file statis di folder tema.
 
 ## Export statis
 
-`php bin/export.php --out=dist` ikut menyalin tema aktif ke `dist/theme/...`,
-sehingga landing kustom tetap tampil sama di hosting statis.
+`php bin/export.php --out=dist` menghasilkan HTML beranda dari `page.php` dan
+menyalin aset tema aktif ke `dist/theme/<nama>/assets/`. Landing kustom tetap
+tampil sama di hosting statis, termasuk saat memakai `index.html` mandiri.

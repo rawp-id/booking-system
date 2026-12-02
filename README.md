@@ -15,7 +15,7 @@ Aplikasi **CMS + booking** dalam PHP murni (tanpa Composer/framework) dengan dat
 ### Untuk developer
 - **JSON API read-only** (`/api/...`) untuk landing page yang dibangun dengan framework apa pun.
 - **Export statis** (`bin/export.php`) ke folder `dist/`: HTML semua halaman + blog, aset, tema aktif, dan snapshot JSON.
-- **Tema kustom** di `theme/<nama>/page.php`, bebas memakai CSS/JS hasil build framework frontend apa pun.
+- **Tema kustom** di `theme/<nama>/page.php`, termasuk pola `index.html` mandiri dengan CSS/JS inline, bebas memakai framework frontend apa pun.
 
 ### Booking
 - Halaman booking ala Cal.com dengan pemilihan layanan, tanggal, dan slot waktu.
@@ -75,7 +75,8 @@ Aplikasi **CMS + booking** dalam PHP murni (tanpa Composer/framework) dengan dat
 │   └── export.php        # exporter situs statis ke dist/
 ├── theme/
 │   ├── README.md         # panduan membuat tema
-│   └── example/          # tema contoh (page.php + blog + aset)
+│   ├── example/          # tema contoh (page.php + blog + aset)
+│   └── landing/          # contoh landing index.html mandiri
 ├── database/
 │   └── bookings.sqlite
 └── storage/              # token Google Calendar admin
@@ -178,7 +179,7 @@ API read-only untuk landing page yang dibangun dengan framework apa pun:
 | `GET /api/categories` | Kategori postingan |
 | `GET /api/blocks/types` | Skema tipe blok |
 
-Semua respons berformat JSON dan mengirim header `Access-Control-Allow-Origin: *`, sehingga bisa dipanggil dari domain lain.
+Semua respons berformat JSON dan mengirim header `Access-Control-Allow-Origin: *`, sehingga bisa dipanggil dari domain lain. Setiap endpoint juga menerima akhiran `.json` (mis. `/api/posts.json`) agar kode yang sama bisa memakai snapshot hasil export statis.
 
 Contoh:
 ```js
@@ -204,7 +205,8 @@ Yang dihasilkan:
 - `blog/index.html`, `blog/page/{n}/index.html`, dan `blog/{slug}/index.html`.
 - `api/*.json` — snapshot JSON (settings, nav, pages, posts, kategori, detail per slug).
 
-> Di situs statis, snapshot memakai akhiran `.json` (mis. `/api/posts.json`, `/api/posts/{slug}.json`), bukan rute API dinamis.
+> Di situs statis, snapshot memakai akhiran `.json` (mis. `/api/posts.json`, `/api/posts/{slug}.json`). Endpoint dinamis menerima akhiran yang sama, jadi landing bisa mencoba snapshot lebih dulu tanpa error di server PHP.
+
 - `assets/`, `uploads/`, dan aset tema aktif.
 - `404.html` dan `.nojekyll`.
 
@@ -228,7 +230,7 @@ Landing page bisa ditulis sendiri tanpa menyentuh inti CMS:
 4. Opsional: aset di `theme/nama-tema/assets/`, dipanggil lewat `/theme/nama-tema/assets/...`.
 5. Pilih tema di **Admin → Pengaturan → Tema & situs statis**.
 
-Jika `page.php` tidak ada atau tema tidak valid, situs kembali ke tampilan bawaan CMS. Tema contoh tersedia di `theme/example/`; panduan variabel dan helper ada di `theme/README.md`.
+Jika `page.php` tidak ada atau tema tidak valid, situs kembali ke tampilan bawaan CMS. Tema contoh tersedia di `theme/example/`; contoh landing mandiri ada di `theme/landing/` (`index.html` dengan CSS/JS inline + `page.php`). Panduan variabel dan helper ada di `theme/README.md`.
 
 ## Google Calendar
 
