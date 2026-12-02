@@ -178,6 +178,17 @@ class Blocks
                     ],
                 ],
             ],
+            'posts' => [
+                'label' => 'Postingan terbaru',
+                'description' => 'Menampilkan postingan blog terbaru di landing page.',
+                'fields' => [
+                    ['name' => 'title', 'label' => 'Judul', 'type' => 'text'],
+                    ['name' => 'subtitle', 'label' => 'Deskripsi', 'type' => 'textarea'],
+                    ['name' => 'category', 'label' => 'Kategori (opsional)', 'type' => 'text', 'help' => 'Kosongkan untuk semua kategori.'],
+                    ['name' => 'count', 'label' => 'Jumlah postingan', 'type' => 'number', 'help' => '1–12'],
+                    ['name' => 'show_cover', 'label' => 'Tampilkan gambar', 'type' => 'select', 'options' => ['yes' => 'Ya', 'no' => 'Tidak']],
+                ],
+            ],
             'html' => [
                 'label' => 'HTML bebas',
                 'description' => 'Sisipkan HTML kustom (tanpa tag script).',
@@ -270,6 +281,7 @@ class Blocks
             'booking' => self::booking($d),
             'contact' => self::contact($d),
             'logos' => self::logos($d),
+            'posts' => self::postsBlock($d),
             'html' => self::rawHtml($d),
             default => '',
         };
@@ -515,6 +527,64 @@ class Blocks
                 : '<span>' . $img . '</span>';
         }
         $html .= '</div></div></section>';
+        return $html;
+    }
+
+    private static function postsBlock(array $d): string
+    {
+        $count = (int)($d['count'] ?? 3);
+        $count = max(1, min(12, $count));
+        $category = trim((string)($d['category'] ?? ''));
+        $posts = Cms::posts(true, $category !== '' ? $category : null, $count);
+        if (!$posts) {
+            return '';
+        }
+        $showCover = ($d['show_cover'] ?? 'yes') !== 'no';
+        $html = '<section class="section"><div class="container">';
+        $html .= self::sectionHead($d);
+        $html .= '<div class="post-grid">';
+        foreach ($posts as $post) {
+            $html .= self::postCard($post, $showCover);
+        }
+        $html .= '</div>';
+        $html .= '<div class="button-row" style="margin-top:24px"><a class="button button--ghost" href="' . self::h(Cms::blogUrl()) . '">Lihat semua postingan</a></div>';
+        $html .= '</div></section>';
+        return $html;
+    }
+
+    /** Kartu postingan blog, dipakai blok dan halaman blog. */
+    public static function postCard(array $post, bool $showCover = true): string
+    {
+        $url = Cms::postUrl($post);
+        $cover = Cms::mediaUrl($post['cover'] ?? '');
+        $date = Cms::formatDate((string)($post['published_at'] ?: ($post['created_at'] ?? '')));
+        $category = trim((string)($post['category'] ?? ''));
+        $excerpt = trim((string)($post['excerpt'] ?? ''));
+        if ($excerpt === '') {
+            $excerpt = Cms::excerpt((string)($post['content'] ?? ''), 140);
+        }
+
+        $html = '<article class="post-card">';
+        if ($showCover && $cover !== '') {
+            $html .= '<a class="post-card__media" href="' . self::h($url) . '"><img src="' . self::h($cover) . '" alt="' . self::h($post['title'] ?? '') . '" loading="lazy"></a>';
+        }
+        $html .= '<div class="post-card__body">';
+        if ($category !== '' || $date !== '') {
+            $html .= '<div class="post-card__meta">';
+            if ($category !== '') {
+                $html .= '<span class="post-card__category">' . self::h($category) . '</span>';
+            }
+            if ($date !== '') {
+                $html .= '<time datetime="' . self::h((string)($post['published_at'] ?? '')) . '">' . self::h($date) . '</time>';
+            }
+            $html .= '</div>';
+        }
+        $html .= '<h3><a href="' . self::h($url) . '">' . self::h($post['title'] ?? '') . '</a></h3>';
+        if ($excerpt !== '') {
+            $html .= '<p>' . self::h($excerpt) . '</p>';
+        }
+        $html .= '<a class="post-card__link" href="' . self::h($url) . '">Baca selengkapnya →</a>';
+        $html .= '</div></article>';
         return $html;
     }
 

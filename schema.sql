@@ -86,6 +86,26 @@ CREATE TABLE IF NOT EXISTS media (
     created_at    TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS posts (
+    id               INTEGER PRIMARY KEY AUTOINCREMENT,
+    title            TEXT NOT NULL,
+    slug             TEXT NOT NULL UNIQUE,
+    excerpt          TEXT NOT NULL DEFAULT '',
+    content          TEXT NOT NULL DEFAULT '',   -- HTML
+    cover            TEXT NOT NULL DEFAULT '',
+    category         TEXT NOT NULL DEFAULT '',
+    tags             TEXT NOT NULL DEFAULT '',   -- dipisah koma
+    status           TEXT NOT NULL DEFAULT 'draft', -- draft, published
+    published_at     TEXT NOT NULL DEFAULT '',
+    meta_title       TEXT NOT NULL DEFAULT '',
+    meta_description TEXT NOT NULL DEFAULT '',
+    og_image         TEXT NOT NULL DEFAULT '',
+    created_at       TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at       TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_posts_status ON posts(status, published_at);
+
 -- Data layanan awal
 INSERT OR IGNORE INTO services (name, duration, price, sort_order) VALUES
     ('Konsultasi', 60, 0, 1),

@@ -1,7 +1,8 @@
 <?php
 /**
- * public/index.php — front controller situs publik (CMS).
- * Rute: "/" beranda, "/{slug}" halaman, "/booking" halaman booking.
+ * public/index.php — front controller situs publik (CMS + blog).
+ * Rute: "/" beranda, "/{slug}" halaman, "/blog" daftar blog,
+ * "/blog/{slug}" postingan, "/api/..." JSON API, "/booking" halaman booking.
  */
 declare(strict_types=1);
 
@@ -10,8 +11,8 @@ require_once __DIR__ . '/../src/helpers.php';
 require_once __DIR__ . '/../src/Db.php';
 require_once __DIR__ . '/../src/Cms.php';
 require_once __DIR__ . '/../src/Blocks.php';
+require_once __DIR__ . '/_view.php';
 
-use App\Blocks;
 use App\Cms;
 
 Cms::install();
@@ -41,88 +42,51 @@ if ($route === '' && !isset($_GET['__route']) && !isset($_GET['p'])) {
     $route = trim(rawurldecode($path), '/');
 }
 
+/* ---------- JSON API ---------- */
+if ($route === 'api' || str_starts_with($route, 'api/')) {
+    require __DIR__ . '/api.php';
+    return;
+}
+
+/* ---------- Booking ---------- */
 if ($route === 'booking' || $route === 'booking.php') {
     require __DIR__ . '/booking.php';
     return;
 }
 
+/* ---------- Blog ---------- */
+if ($route === 'blog' || preg_match('~^blog/page/(\d+)$~', $route, $__blogMatch)) {
+    $blogPage = isset($__blogMatch[1]) ? max(1, (int)$__blogMatch[1]) : 1;
+    $perPage = max(1, (int)Cms::setting('blog_per_page', '9'));
+    $total = Cms::postsCount(true);
+    $totalPages = max(1, (int)ceil($total / $perPage));
+    $blogPage = min($blogPage, $totalPages);
+    $posts = Cms::posts(true, null, $perPage, ($blogPage - 1) * $perPage);
+    echo siteRenderBlogIndex($posts, ['page' => $blogPage, 'pages' => $totalPages, 'total' => $total]);
+    return;
+}
+
+if (str_starts_with($route, 'blog/')) {
+    $post = Cms::postBySlug(substr($route, 5));
+    if (!$post) {
+        http_response_code(404);
+        echo siteRenderPage(siteNotFoundPage($route), [], true);
+        return;
+    }
+    echo siteRenderPost($post);
+    return;
+}
+
+/* ---------- Halaman CMS ---------- */
 $page = $route === '' ? Cms::homePage() : Cms::pageBySlug($route);
 $is404 = false;
 
 if (!$page) {
     $is404 = true;
     http_response_code(404);
-    $page = [
-        'id' => 0,
-        'title' => 'Halaman tidak ditemukan',
-        'slug' => $route,
-        'excerpt' => '',
-        'content' => '',
-        'template' => 'default',
-        'status' => 'published',
-        'is_home' => 0,
-        'meta_title' => 'Halaman tidak ditemukan',
-        'meta_description' => '',
-        'og_image' => '',
-    ];
+    $page = siteNotFoundPage($route);
 }
 
 $blocks = $is404 ? [] : Cms::blocks((int)$page['id']);
 
-$siteName = Cms::setting('site_name', (string)env('APP_NAME', 'Booking Appointment'));
-$siteDescription = Cms::setting('site_description');
-$pageTitle = trim((string)($page['meta_title'] ?? ''));
-if ($pageTitle === '') {
-    $pageTitle = (string)$page['title'];
-}
-$isHome = !$is404 && (int)($page['is_home'] ?? 0) === 1;
-$metaTitle = $is404
-    ? 'Halaman tidak ditemukan — ' . $siteName
-    : ($isHome ? $siteName . ' — ' . Cms::setting('site_tagline') : $pageTitle . ' — ' . $siteName);
-$metaDescription = trim((string)($page['meta_description'] ?? ''));
-if ($metaDescription === '') {
-    $metaDescription = $page['excerpt'] !== '' ? (string)$page['excerpt'] : $siteDescription;
-}
-$ogImage = Cms::mediaUrl((string)($page['og_image'] ?? ''));
-if ($ogImage === '') {
-    $ogImage = Cms::mediaUrl(Cms::setting('og_image'));
-}
-
-require __DIR__ . '/_header.php';
-?>
-
-<?php if ($is404): ?>
-  <section class="section" style="padding-top:80px">
-    <div class="container container--narrow" style="text-align:center">
-      <span class="eyebrow">404</span>
-      <h1 class="hero__title" style="font-size:clamp(2rem,5vw,3.2rem)">Halaman tidak ditemukan</h1>
-      <p class="hero__lead" style="margin-inline:auto">Alamat yang Anda buka tidak tersedia atau sudah dipindahkan.</p>
-      <div class="button-row" style="justify-content:center">
-        <a class="button button--primary" href="/">Kembali ke beranda</a>
-        <a class="button button--ghost" href="<?= h(Cms::bookingUrl()) ?>">Booking jadwal</a>
-      </div>
-    </div>
-  </section>
-<?php else: ?>
-  <?php if ($blocks): ?>
-    <?php foreach ($blocks as $block): ?>
-      <?= Blocks::render((string)$block['type'], is_array($block['data'] ?? null) ? $block['data'] : []) ?>
-    <?php endforeach; ?>
-  <?php else: ?>
-    <section class="section">
-      <div class="container container--narrow">
-        <span class="eyebrow"><?= h($siteName) ?></span>
-        <h1 class="hero__title" style="font-size:clamp(2rem,5vw,3.2rem)"><?= h($page['title']) ?></h1>
-        <?php if (!empty($page['excerpt'])): ?>
-          <p class="hero__lead"><?= h($page['excerpt']) ?></p>
-        <?php endif; ?>
-        <div class="prose"><?= Blocks::sanitizeHtml((string)$page['content']) ?></div>
-        <div class="button-row">
-          <a class="button button--primary" href="<?= h(Cms::bookingUrl()) ?>"><?= h(Cms::setting('booking_cta_label', 'Booking Sekarang')) ?></a>
-        </div>
-      </div>
-    </section>
-  <?php endif; ?>
-<?php endif; ?>
-
-<?php require __DIR__ . '/_footer.php'; ?>
+echo siteRenderPage($page, $blocks, $is404);

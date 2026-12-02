@@ -13,6 +13,11 @@ class Cms
 {
     private static ?array $settings = null;
     private static bool $installed = false;
+    private static ?string $publicBaseOverride = null;
+    private static ?string $publicBaseDetected = null;
+
+    /** Versi skema CMS. Naikkan saat ada tabel/kolom/pengaturan baru. */
+    public const SCHEMA_VERSION = '3';
 
     /** Pengaturan default. Nilai ini dipakai jika baris di tabel settings belum ada. */
     public const DEFAULT_SETTINGS = [
@@ -39,6 +44,11 @@ class Cms
         'seo_default_description' => '',
         'og_image'              => '',
         'maps_embed'            => '',
+        'blog_title'            => 'Blog',
+        'blog_subtitle'         => 'Catatan, panduan, dan kabar terbaru.',
+        'blog_per_page'         => '9',
+        'active_theme'          => '',
+        'static_booking_url'    => '',
     ];
 
     /** Kolom yang boleh disimpan lewat halaman pengaturan. */
@@ -48,6 +58,7 @@ class Cms
         'social_instagram', 'social_facebook', 'social_tiktok', 'social_youtube', 'social_x',
         'booking_cta_label', 'booking_url', 'footer_text',
         'seo_default_title', 'seo_default_description', 'og_image', 'maps_embed',
+        'blog_title', 'blog_subtitle', 'blog_per_page', 'active_theme', 'static_booking_url',
     ];
 
     /* ===================== instalasi & migrasi ===================== */
@@ -62,68 +73,107 @@ class Cms
             return;
         }
 
-        $tables = Db::count("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('settings', 'pages', 'blocks', 'media')");
-
-        $pdo = Db::pdo();
-        if ($tables < 4) {
-            $pdo->exec('CREATE TABLE IF NOT EXISTS settings (
-                key   TEXT PRIMARY KEY,
-                value TEXT NOT NULL DEFAULT \'\'
-            )');
-            $pdo->exec('CREATE TABLE IF NOT EXISTS pages (
-                id               INTEGER PRIMARY KEY AUTOINCREMENT,
-                title            TEXT NOT NULL,
-                slug             TEXT NOT NULL UNIQUE,
-                excerpt          TEXT NOT NULL DEFAULT \'\',
-                content          TEXT NOT NULL DEFAULT \'\',
-                template         TEXT NOT NULL DEFAULT \'default\',
-                status           TEXT NOT NULL DEFAULT \'draft\',
-                is_home          INTEGER NOT NULL DEFAULT 0,
-                meta_title       TEXT NOT NULL DEFAULT \'\',
-                meta_description TEXT NOT NULL DEFAULT \'\',
-                og_image         TEXT NOT NULL DEFAULT \'\',
-                sort_order       INTEGER NOT NULL DEFAULT 0,
-                created_at       TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                updated_at       TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            )');
-            $pdo->exec('CREATE TABLE IF NOT EXISTS blocks (
-                id         INTEGER PRIMARY KEY AUTOINCREMENT,
-                page_id    INTEGER NOT NULL,
-                type       TEXT NOT NULL,
-                content    TEXT NOT NULL DEFAULT \'{}\',
-                sort_order INTEGER NOT NULL DEFAULT 0,
-                is_active  INTEGER NOT NULL DEFAULT 1,
-                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                FOREIGN KEY (page_id) REFERENCES pages(id) ON DELETE CASCADE
-            )');
-            $pdo->exec('CREATE INDEX IF NOT EXISTS idx_blocks_page ON blocks(page_id)');
-            $pdo->exec('CREATE TABLE IF NOT EXISTS media (
-                id            INTEGER PRIMARY KEY AUTOINCREMENT,
-                filename      TEXT NOT NULL,
-                original_name TEXT NOT NULL,
-                mime          TEXT NOT NULL,
-                size          INTEGER NOT NULL DEFAULT 0,
-                alt           TEXT NOT NULL DEFAULT \'\',
-                created_at    TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            )');
+        $hasSettings = Db::count("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'settings'") > 0;
+        $version = '';
+        if ($hasSettings) {
+            $row = Db::find("SELECT value FROM settings WHERE key = 'schema_version'");
+            $version = (string)($row['value'] ?? '');
         }
 
-        // Seed pengaturan hanya jika tabel masih kosong.
-        if (Db::count('SELECT COUNT(*) FROM settings') === 0) {
-            $stmt = $pdo->prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (:key, :value)');
-            $defaults = self::DEFAULT_SETTINGS;
-            $defaults['site_name'] = (string)env('APP_NAME', 'Booking Appointment');
-            foreach ($defaults as $key => $value) {
-                $stmt->execute([':key' => $key, ':value' => (string)$value]);
-            }
+        if ($version !== self::SCHEMA_VERSION) {
+            self::migrate(Db::pdo());
+            Db::execute(
+                "INSERT INTO settings (key, value) VALUES ('schema_version', :v)
+                 ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                [':v' => self::SCHEMA_VERSION]
+            );
+            self::$settings = null;
         }
 
         // Seed halaman contoh hanya jika belum ada halaman sama sekali.
-        if (Db::count('SELECT COUNT(*) FROM pages') === 0) {
+        $freshInstall = Db::count('SELECT COUNT(*) FROM pages') === 0;
+        if ($freshInstall) {
             self::seedPages();
+        }
+        if ($freshInstall && Db::count('SELECT COUNT(*) FROM posts') === 0) {
+            self::seedPosts();
         }
 
         self::$installed = true;
+    }
+
+    /**
+     * Buat tabel yang belum ada dan lengkapi pengaturan default.
+     * Aman dijalankan berulang; hanya berjalan saat versi skema berubah.
+     */
+    private static function migrate(PDO $pdo): void
+    {
+        $pdo->exec('CREATE TABLE IF NOT EXISTS settings (
+            key   TEXT PRIMARY KEY,
+            value TEXT NOT NULL DEFAULT \'\'
+        )');
+        $pdo->exec('CREATE TABLE IF NOT EXISTS pages (
+            id               INTEGER PRIMARY KEY AUTOINCREMENT,
+            title            TEXT NOT NULL,
+            slug             TEXT NOT NULL UNIQUE,
+            excerpt          TEXT NOT NULL DEFAULT \'\',
+            content          TEXT NOT NULL DEFAULT \'\',
+            template         TEXT NOT NULL DEFAULT \'default\',
+            status           TEXT NOT NULL DEFAULT \'draft\',
+            is_home          INTEGER NOT NULL DEFAULT 0,
+            meta_title       TEXT NOT NULL DEFAULT \'\',
+            meta_description TEXT NOT NULL DEFAULT \'\',
+            og_image         TEXT NOT NULL DEFAULT \'\',
+            sort_order       INTEGER NOT NULL DEFAULT 0,
+            created_at       TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at       TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )');
+        $pdo->exec('CREATE TABLE IF NOT EXISTS blocks (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            page_id    INTEGER NOT NULL,
+            type       TEXT NOT NULL,
+            content    TEXT NOT NULL DEFAULT \'{}\',
+            sort_order INTEGER NOT NULL DEFAULT 0,
+            is_active  INTEGER NOT NULL DEFAULT 1,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (page_id) REFERENCES pages(id) ON DELETE CASCADE
+        )');
+        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_blocks_page ON blocks(page_id)');
+        $pdo->exec('CREATE TABLE IF NOT EXISTS media (
+            id            INTEGER PRIMARY KEY AUTOINCREMENT,
+            filename      TEXT NOT NULL,
+            original_name TEXT NOT NULL,
+            mime          TEXT NOT NULL,
+            size          INTEGER NOT NULL DEFAULT 0,
+            alt           TEXT NOT NULL DEFAULT \'\',
+            created_at    TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )');
+        $pdo->exec('CREATE TABLE IF NOT EXISTS posts (
+            id               INTEGER PRIMARY KEY AUTOINCREMENT,
+            title            TEXT NOT NULL,
+            slug             TEXT NOT NULL UNIQUE,
+            excerpt          TEXT NOT NULL DEFAULT \'\',
+            content          TEXT NOT NULL DEFAULT \'\',
+            cover            TEXT NOT NULL DEFAULT \'\',
+            category         TEXT NOT NULL DEFAULT \'\',
+            tags             TEXT NOT NULL DEFAULT \'\',
+            status           TEXT NOT NULL DEFAULT \'draft\',
+            published_at     TEXT NOT NULL DEFAULT \'\',
+            meta_title       TEXT NOT NULL DEFAULT \'\',
+            meta_description TEXT NOT NULL DEFAULT \'\',
+            og_image         TEXT NOT NULL DEFAULT \'\',
+            created_at       TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at       TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )');
+        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_posts_status ON posts(status, published_at)');
+
+        // Lengkapi pengaturan yang belum ada tanpa menimpa nilai yang sudah diisi.
+        $stmt = $pdo->prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (:key, :value)');
+        $defaults = self::DEFAULT_SETTINGS;
+        $defaults['site_name'] = (string)env('APP_NAME', 'Booking Appointment');
+        foreach ($defaults as $key => $value) {
+            $stmt->execute([':key' => $key, ':value' => (string)$value]);
+        }
     }
 
     private static function seedPages(): void
@@ -259,6 +309,32 @@ class Cms
         ]);
     }
 
+    private static function seedPosts(): void
+    {
+        Db::execute(
+            'INSERT INTO posts (title, slug, excerpt, content, cover, category, tags, status, published_at,
+                meta_title, meta_description) VALUES (:title, :slug, :excerpt, :content, :cover, :category, :tags,
+                :status, :published_at, :meta_title, :meta_description)',
+            [
+                ':title' => 'Cara menyiapkan jadwal yang tidak bentrok',
+                ':slug' => 'cara-menyiapkan-jadwal-yang-tidak-bentrok',
+                ':excerpt' => 'Tiga kebiasaan sederhana agar setiap sesi berjalan tepat waktu dan tidak saling menimpa.',
+                ':content' => '<p>Jadwal yang rapi bukan soal aplikasi yang rumit, tetapi soal kebiasaan kecil yang konsisten.</p>'
+                    . '<h2>1. Tentukan durasi sejak awal</h2><p>Setiap layanan sebaiknya punya durasi tetap. Dengan begitu, slot berikutnya bisa dihitung otomatis dan tidak ada sesi yang bertabrakan.</p>'
+                    . '<h2>2. Beri jeda antar sesi</h2><p>Jeda 10–15 menit memberi ruang untuk bersiap, mencatat, atau beristirahat sebelum sesi berikutnya.</p>'
+                    . '<h2>3. Sinkronkan dengan kalender</h2><p>Hubungkan jadwal ke Google Calendar agar bentrok terdeteksi sebelum pelanggan memesan.</p>'
+                    . '<blockquote>Jadwal yang jelas membuat pelanggan percaya dan tim bekerja lebih tenang.</blockquote>',
+                ':cover' => '',
+                ':category' => 'Panduan',
+                ':tags' => 'jadwal, tips',
+                ':status' => 'published',
+                ':published_at' => date('Y-m-d H:i:s'),
+                ':meta_title' => 'Cara menyiapkan jadwal yang tidak bentrok',
+                ':meta_description' => 'Tiga kebiasaan sederhana agar setiap sesi berjalan tepat waktu dan tidak saling menimpa.',
+            ]
+        );
+    }
+
     private static function insertSeedPage(array $data): int
     {
         return Db::execute(
@@ -322,6 +398,37 @@ class Cms
             $stmt->execute([':key' => $key, ':value' => trim((string)$input[$key])]);
         }
         self::$settings = null;
+    }
+
+    /** Pengaturan yang aman dibagikan ke API publik. */
+    public static function publicSettings(): array
+    {
+        $out = [];
+        foreach (self::DEFAULT_SETTINGS as $key => $_) {
+            $out[$key] = self::setting($key);
+        }
+        return $out;
+    }
+
+    /** Item navigasi publik (halaman + blog bila ada postingan). */
+    public static function navItems(): array
+    {
+        $items = [];
+        foreach (self::navPages() as $page) {
+            $items[] = [
+                'title' => (string)$page['title'],
+                'slug' => (string)$page['slug'],
+                'url' => self::pageUrl($page),
+            ];
+        }
+        if (self::postsCount(true) > 0) {
+            $items[] = [
+                'title' => self::setting('blog_title', 'Blog'),
+                'slug' => 'blog',
+                'url' => self::blogUrl(),
+            ];
+        }
+        return $items;
     }
 
     /* ===================== halaman ===================== */
@@ -600,22 +707,283 @@ class Cms
         Db::affect('DELETE FROM media WHERE id = :id', [':id' => $id]);
     }
 
+    /* ===================== blog ===================== */
+
+    public static function posts(bool $onlyPublished = true, ?string $category = null, ?int $limit = null, int $offset = 0): array
+    {
+        self::install();
+        $sql = 'SELECT * FROM posts';
+        $where = [];
+        $params = [];
+        if ($onlyPublished) {
+            $where[] = "status = 'published'";
+        }
+        if ($category !== null && $category !== '') {
+            $where[] = 'category = :category';
+            $params[':category'] = $category;
+        }
+        if ($where) {
+            $sql .= ' WHERE ' . implode(' AND ', $where);
+        }
+        $sql .= " ORDER BY COALESCE(NULLIF(published_at, ''), created_at) DESC, id DESC";
+        if ($limit !== null && $limit > 0) {
+            $sql .= ' LIMIT ' . (int)$limit . ' OFFSET ' . max(0, $offset);
+        }
+        $rows = Db::query($sql, $params);
+        foreach ($rows as &$row) {
+            $row['tags'] = self::splitTags((string)$row['tags']);
+        }
+        return $rows;
+    }
+
+    public static function postsCount(bool $onlyPublished = true, ?string $category = null): int
+    {
+        self::install();
+        $sql = 'SELECT COUNT(*) FROM posts';
+        $where = [];
+        $params = [];
+        if ($onlyPublished) {
+            $where[] = "status = 'published'";
+        }
+        if ($category !== null && $category !== '') {
+            $where[] = 'category = :category';
+            $params[':category'] = $category;
+        }
+        if ($where) {
+            $sql .= ' WHERE ' . implode(' AND ', $where);
+        }
+        return Db::count($sql, $params);
+    }
+
+    public static function post(int $id): ?array
+    {
+        self::install();
+        $row = Db::find('SELECT * FROM posts WHERE id = :id', [':id' => $id]);
+        return $row ? self::hydratePost($row) : null;
+    }
+
+    public static function postBySlug(string $slug, bool $onlyPublished = true): ?array
+    {
+        self::install();
+        $sql = 'SELECT * FROM posts WHERE slug = :slug';
+        if ($onlyPublished) {
+            $sql .= " AND status = 'published'";
+        }
+        $row = Db::find($sql, [':slug' => $slug]);
+        return $row ? self::hydratePost($row) : null;
+    }
+
+    public static function savePost(array $data, ?int $id = null): int
+    {
+        self::install();
+        $title = trim((string)($data['title'] ?? ''));
+        if ($title === '') {
+            throw new RuntimeException('Judul postingan wajib diisi.');
+        }
+        $slug = self::slugify((string)($data['slug'] ?? ''));
+        if ($slug === '') {
+            $slug = self::slugify($title);
+        }
+        $slug = self::uniquePostSlug($slug, $id);
+
+        $status = ($data['status'] ?? 'draft') === 'published' ? 'published' : 'draft';
+        $publishedAt = self::normalizeDateTime((string)($data['published_at'] ?? ''));
+        if ($status === 'published' && $publishedAt === '') {
+            $publishedAt = date('Y-m-d H:i:s');
+        }
+
+        $params = [
+            ':title' => $title,
+            ':slug' => $slug,
+            ':excerpt' => trim((string)($data['excerpt'] ?? '')),
+            ':content' => (string)($data['content'] ?? ''),
+            ':cover' => trim((string)($data['cover'] ?? '')),
+            ':category' => trim((string)($data['category'] ?? '')),
+            ':tags' => implode(', ', self::splitTags((string)($data['tags'] ?? ''))),
+            ':status' => $status,
+            ':published_at' => $publishedAt,
+            ':meta_title' => trim((string)($data['meta_title'] ?? '')),
+            ':meta_description' => trim((string)($data['meta_description'] ?? '')),
+            ':og_image' => trim((string)($data['og_image'] ?? '')),
+        ];
+
+        if ($id !== null) {
+            $params[':id'] = $id;
+            $params[':updated_at'] = date('Y-m-d H:i:s');
+            Db::affect('UPDATE posts SET title = :title, slug = :slug, excerpt = :excerpt, content = :content,
+                cover = :cover, category = :category, tags = :tags, status = :status, published_at = :published_at,
+                meta_title = :meta_title, meta_description = :meta_description, og_image = :og_image,
+                updated_at = :updated_at WHERE id = :id', $params);
+            return $id;
+        }
+
+        return Db::execute('INSERT INTO posts (title, slug, excerpt, content, cover, category, tags, status,
+            published_at, meta_title, meta_description, og_image) VALUES (:title, :slug, :excerpt, :content,
+            :cover, :category, :tags, :status, :published_at, :meta_title, :meta_description, :og_image)', $params);
+    }
+
+    public static function deletePost(int $id): void
+    {
+        self::install();
+        Db::affect('DELETE FROM posts WHERE id = :id', [':id' => $id]);
+    }
+
+    public static function uniquePostSlug(string $slug, ?int $ignoreId = null): string
+    {
+        $base = $slug !== '' ? $slug : 'postingan';
+        $candidate = $base;
+        $i = 2;
+        while (true) {
+            $row = $ignoreId !== null
+                ? Db::find('SELECT id FROM posts WHERE slug = :slug AND id != :id', [':slug' => $candidate, ':id' => $ignoreId])
+                : Db::find('SELECT id FROM posts WHERE slug = :slug', [':slug' => $candidate]);
+            if (!$row) {
+                return $candidate;
+            }
+            $candidate = $base . '-' . $i++;
+        }
+    }
+
+    public static function postCategories(): array
+    {
+        self::install();
+        $rows = Db::query("SELECT DISTINCT category FROM posts WHERE category != '' ORDER BY category ASC");
+        return array_map(static fn(array $r): string => (string)$r['category'], $rows);
+    }
+
+    public static function postUrl(array $post): string
+    {
+        return '/blog/' . ltrim((string)$post['slug'], '/');
+    }
+
+    public static function blogUrl(): string
+    {
+        return '/blog';
+    }
+
+    public static function blogPageUrl(int $page): string
+    {
+        return $page <= 1 ? '/blog' : '/blog/page/' . $page;
+    }
+
+    private static function hydratePost(array $row): array
+    {
+        $row['tags'] = self::splitTags((string)($row['tags'] ?? ''));
+        return $row;
+    }
+
+    /** Ubah "a, b, a" menjadi ["a", "b"]. */
+    public static function splitTags(string $tags): array
+    {
+        $parts = preg_split('/[,;]+/', $tags) ?: [];
+        $out = [];
+        foreach ($parts as $part) {
+            $part = trim($part);
+            if ($part !== '' && !in_array($part, $out, true)) {
+                $out[] = $part;
+            }
+        }
+        return $out;
+    }
+
+    private static function normalizeDateTime(string $value): string
+    {
+        $value = trim($value);
+        if ($value === '') {
+            return '';
+        }
+        $value = str_replace('T', ' ', $value);
+        if (preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/', $value)) {
+            $value .= ':00';
+        }
+        $ts = strtotime($value);
+        return $ts === false ? '' : date('Y-m-d H:i:s', $ts);
+    }
+
+    /** Format tanggal dengan nama bulan Indonesia. */
+    public static function formatDate(?string $value, string $format = 'j F Y'): string
+    {
+        $value = trim((string)$value);
+        if ($value === '') {
+            return '';
+        }
+        $ts = strtotime($value);
+        if ($ts === false) {
+            return '';
+        }
+        if ($format === 'j F Y') {
+            $months = [1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+                'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+            return date('j', $ts) . ' ' . $months[(int)date('n', $ts)] . ' ' . date('Y', $ts);
+        }
+        return date($format, $ts);
+    }
+
+    /* ===================== tema ===================== */
+
+    /** Daftar tema kustom yang punya page.php. */
+    public static function themes(): array
+    {
+        $dir = APP_ROOT . '/theme';
+        if (!is_dir($dir)) {
+            return [];
+        }
+        $out = [];
+        foreach (scandir($dir) ?: [] as $entry) {
+            if ($entry === '.' || $entry === '..' || !is_dir($dir . '/' . $entry)) {
+                continue;
+            }
+            if (is_file($dir . '/' . $entry . '/page.php')) {
+                $out[$entry] = $entry;
+            }
+        }
+        ksort($out);
+        return $out;
+    }
+
+    public static function activeTheme(): string
+    {
+        $theme = (string)preg_replace('/[^A-Za-z0-9_-]/', '', trim(self::setting('active_theme')));
+        if ($theme === '' || !is_file(APP_ROOT . '/theme/' . $theme . '/page.php')) {
+            return '';
+        }
+        return $theme;
+    }
+
+    public static function themeFile(string $name): ?string
+    {
+        $theme = self::activeTheme();
+        if ($theme === '') {
+            return null;
+        }
+        $file = APP_ROOT . '/theme/' . $theme . '/' . $name;
+        return is_file($file) ? $file : null;
+    }
+
     /* ===================== helper URL & teks ===================== */
 
     /**
      * Prefix URL untuk aset publik. Mendukung document root = project root
-     * maupun document root = public/.
+     * maupun document root = public/. Bisa dipaksa lewat setPublicBase().
      */
     public static function publicBase(): string
     {
-        static $base = null;
-        if ($base !== null) {
-            return $base;
+        if (self::$publicBaseOverride !== null) {
+            return self::$publicBaseOverride;
+        }
+        if (self::$publicBaseDetected !== null) {
+            return self::$publicBaseDetected;
         }
         $docroot = realpath((string)($_SERVER['DOCUMENT_ROOT'] ?? '')) ?: '';
         $public = realpath(APP_ROOT . '/public') ?: '';
-        $base = ($docroot !== '' && $public !== '' && $docroot === $public) ? '' : '/public';
-        return $base;
+        self::$publicBaseDetected = ($docroot !== '' && $public !== '' && $docroot === $public) ? '' : '/public';
+        return self::$publicBaseDetected;
+    }
+
+    /** Paksa base URL aset, mis. '' untuk export statis. Null = deteksi otomatis. */
+    public static function setPublicBase(?string $base): void
+    {
+        self::$publicBaseOverride = $base;
     }
 
     public static function url(string $path = ''): string

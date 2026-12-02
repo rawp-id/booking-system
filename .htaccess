@@ -2,8 +2,9 @@
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
-    RewriteRule ^(config|src|database|storage|schema\.sql|vendor)($|/) - [F,L]
+    RewriteRule ^(config|src|database|storage|bin|schema\.sql|vendor)($|/) - [F,L]
     RewriteRule ^(\.env|\.git|\.htaccess|composer\.(json|lock))($|/) - [F,L]
+    RewriteRule ^theme/.*\.php$ - [F,L]
 
     # File / folder yang benar-benar ada disajikan apa adanya
     RewriteCond %{REQUEST_FILENAME} -f [OR]

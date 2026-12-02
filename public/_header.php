@@ -10,6 +10,7 @@ $ogImage = $ogImage ?? Cms::mediaUrl(Cms::setting('og_image'));
 $page = $page ?? ['slug' => '', 'is_home' => 0, 'template' => 'default'];
 $isHome = $isHome ?? false;
 $is404 = $is404 ?? false;
+$isBlog = $isBlog ?? false;
 $primary = Cms::setting('primary_color', '#0f766e');
 if (!preg_match('/^#[0-9a-f]{6}$/i', $primary)) {
     $primary = '#0f766e';
@@ -43,7 +44,7 @@ $socials = [
 <link rel="stylesheet" href="<?= h(Cms::url('assets/site.css')) ?>">
 <style>:root{--brand:<?= h($primary) ?>}</style>
 </head>
-<body class="template-<?= h($template) ?><?= $isHome ? ' is-home' : '' ?>">
+<body class="template-<?= h($template) ?><?= $isHome ? ' is-home' : '' ?><?= $isBlog ? ' is-blog' : '' ?>">
 <a class="skip-link" href="#main">Lewati ke konten</a>
 <header class="site-header" id="siteHeader">
   <div class="container site-header__inner">
@@ -61,6 +62,9 @@ $socials = [
       <?php foreach ($navPages as $navPage): ?>
         <a class="site-nav__link <?= $currentSlug === $navPage['slug'] ? 'is-active' : '' ?>" href="<?= h(Cms::pageUrl($navPage)) ?>"><?= h($navPage['title']) ?></a>
       <?php endforeach; ?>
+      <?php if (Cms::postsCount(true) > 0): ?>
+        <a class="site-nav__link <?= $isBlog ? 'is-active' : '' ?>" href="<?= h(Cms::blogUrl()) ?>"><?= h(Cms::setting('blog_title', 'Blog')) ?></a>
+      <?php endif; ?>
       <a class="button button--primary site-nav__cta" href="<?= h(Cms::bookingUrl()) ?>"><?= h($bookingLabel) ?></a>
     </nav>
 

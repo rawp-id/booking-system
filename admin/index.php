@@ -17,6 +17,8 @@ $pages = Cms::pages(false);
 $publishedPages = count(array_filter($pages, static fn(array $p): bool => $p['status'] === 'published'));
 $draftPages = count($pages) - $publishedPages;
 $mediaCount = Db::count('SELECT COUNT(*) FROM media');
+$publishedPosts = Cms::postsCount(true);
+$draftPosts = Cms::postsCount(false) - $publishedPosts;
 $recentPages = array_slice($pages, 0, 5);
 $calendar = new App\Calendar();
 $googleConnected = $calendar->isConnected();
@@ -28,6 +30,7 @@ $googleConnected = $calendar->isConnected();
   <div class="stat"><div class="v"><?= (int)$totalConfirmed ?></div><div class="l">Booking aktif</div></div>
   <div class="stat"><div class="v"><?= (int)$totalToday ?></div><div class="l">Booking hari ini</div></div>
   <div class="stat"><div class="v"><?= (int)$publishedPages ?></div><div class="l">Halaman terbit<?= $draftPages > 0 ? ' · ' . (int)$draftPages . ' draf' : '' ?></div></div>
+  <div class="stat"><div class="v"><?= (int)$publishedPosts ?></div><div class="l">Postingan terbit<?= $draftPosts > 0 ? ' · ' . (int)$draftPosts . ' draf' : '' ?></div></div>
   <div class="stat"><div class="v"><?= (int)$mediaCount ?></div><div class="l">Media tersimpan</div></div>
 </div>
 
@@ -86,6 +89,7 @@ $googleConnected = $calendar->isConnected();
       <h3 style="margin:0 0 10px">Aksi cepat</h3>
       <div class="actions-row">
         <a class="btn small primary" href="page-edit.php">+ Halaman</a>
+        <a class="btn small primary" href="post-edit.php">+ Postingan</a>
         <a class="btn small" href="media.php">Media</a>
         <a class="btn small" href="settings.php">Pengaturan</a>
         <a class="btn small" href="<?= h(Cms::bookingUrl()) ?>" target="_blank" rel="noopener">Halaman booking</a>

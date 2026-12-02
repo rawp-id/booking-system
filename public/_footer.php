@@ -41,6 +41,9 @@ $bookingLabel = Cms::setting('booking_cta_label', 'Booking Sekarang');
         <?php foreach ($navPages as $navPage): ?>
           <li><a href="<?= h(Cms::pageUrl($navPage)) ?>"><?= h($navPage['title']) ?></a></li>
         <?php endforeach; ?>
+        <?php if (Cms::postsCount(true) > 0): ?>
+          <li><a href="<?= h(Cms::blogUrl()) ?>"><?= h(Cms::setting('blog_title', 'Blog')) ?></a></li>
+        <?php endif; ?>
       </ul>
     </div>
 

@@ -21,9 +21,9 @@ class Auth
     public static function requireLogin(): void
     {
         if (!self::isLoggedIn()) {
-            $login = (str_ends_with($_SERVER['SCRIPT_NAME'] ?? '/admin/login.php', 'login.php'))
-                ? 'login.php' : 'admin/login.php';
-            header('Location: ' . $login);
+            $script = str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? '/admin/login.php'));
+            $dir = rtrim(str_replace('\\', '/', dirname($script)), '/');
+            header('Location: ' . ($dir === '' ? '' : $dir) . '/login.php');
             exit;
         }
     }

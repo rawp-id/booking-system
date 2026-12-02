@@ -33,6 +33,7 @@ if (isset($_GET['saved'])) {
 
 $s = Cms::settings();
 $color = preg_match('/^#[0-9a-f]{6}$/i', (string)$s['primary_color']) ? (string)$s['primary_color'] : '#0f766e';
+$themes = Cms::themes();
 
 require __DIR__ . '/_header.php';
 ?>
@@ -159,6 +160,49 @@ require __DIR__ . '/_header.php';
         <label for="footerText">Teks footer</label>
         <textarea id="footerText" name="footer_text" style="min-height:70px"><?= h($s['footer_text']) ?></textarea>
         <div class="help">Kosongkan untuk teks otomatis.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <h3 style="margin:0 0 14px">Blog</h3>
+      <div class="field" style="margin-bottom:12px">
+        <label for="blogTitle">Judul halaman blog</label>
+        <input id="blogTitle" name="blog_title" value="<?= h($s['blog_title']) ?>">
+      </div>
+      <div class="field" style="margin-bottom:12px">
+        <label for="blogSubtitle">Deskripsi blog</label>
+        <textarea id="blogSubtitle" name="blog_subtitle" style="min-height:64px"><?= h($s['blog_subtitle']) ?></textarea>
+      </div>
+      <div class="field">
+        <label for="blogPerPage">Postingan per halaman</label>
+        <input id="blogPerPage" type="number" min="1" max="48" name="blog_per_page" value="<?= h($s['blog_per_page']) ?>">
+        <div class="help">Dipakai untuk daftar <code>/blog</code> dan pagination.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 14px">Tema &amp; situs statis</h3>
+      <div class="field" style="margin-bottom:12px">
+        <label for="activeTheme">Tema landing</label>
+        <select id="activeTheme" name="active_theme">
+          <option value="" <?= $s['active_theme'] === '' ? 'selected' : '' ?>>Bawaan CMS</option>
+          <?php foreach ($themes as $themeName): ?>
+            <option value="<?= h($themeName) ?>" <?= $s['active_theme'] === $themeName ? 'selected' : '' ?>><?= h($themeName) ?></option>
+          <?php endforeach; ?>
+        </select>
+        <div class="help">Taruh tema kustom di <code>theme/&lt;nama&gt;/page.php</code>. Tema boleh memakai framework frontend apa pun.</div>
+      </div>
+      <div class="field" style="margin-bottom:12px">
+        <label for="staticBookingUrl">URL booking untuk situs statis</label>
+        <input id="staticBookingUrl" name="static_booking_url" value="<?= h($s['static_booking_url']) ?>" placeholder="https://app.contoh.com/booking">
+        <div class="help">Dipakai saat export statis. Booking tetap butuh server PHP; arahkan ke instance dinamis.</div>
+      </div>
+      <div class="field">
+        <label>Export statis</label>
+        <input value="php bin/export.php --out=dist" readonly onclick="this.select()">
+        <div class="help">Menghasilkan HTML, aset, dan JSON API di folder <code>dist/</code>.</div>
       </div>
     </div>
   </div>
