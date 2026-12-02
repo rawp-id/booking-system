@@ -72,7 +72,8 @@ Aplikasi **CMS + booking** dalam PHP murni (tanpa Composer/framework) dengan dat
 │   ├── media.php         # media library
 │   └── settings.php      # pengaturan situs
 ├── bin/
-│   └── export.php        # exporter situs statis ke dist/
+│   ├── export.php        # exporter situs statis ke dist/
+│   └── api-snapshot.php  # snapshot JSON untuk build tema (tanpa server)
 ├── theme/
 │   ├── README.md         # panduan membuat tema
 │   ├── example/          # tema contoh (page.php + blog + aset)
@@ -240,10 +241,19 @@ Jika `page.php` tidak ada atau tema tidak valid, situs kembali ke tampilan bawaa
 ```bash
 cd theme/landing-astro/astro
 npm install
-CMS_BASE_URL=http://127.0.0.1:8080 npm run build
+npm run build
 ```
 
-Build menghasilkan satu `theme/landing-astro/index.html` (CSS/JS inline) dengan konten dari JSON API. Karena konten diambil saat build, jalankan ulang build setelah mengubah konten lewat admin. Panduan lengkap ada di `theme/landing-astro/README.md`.
+Build tidak memerlukan server CMS yang hidup: `npm run snapshot` menulis snapshot JSON dari database lewat CLI (`bin/api-snapshot.php`), lalu Astro merendernya. Jika ingin memakai CMS lewat HTTP, set `CMS_BASE_URL=http://127.0.0.1:8080`.
+
+Build menghasilkan satu `theme/landing-astro/index.html` (CSS/JS inline). Karena konten diambil saat build, jalankan ulang build setelah mengubah konten lewat admin. Panduan lengkap ada di `theme/landing-astro/README.md`.
+
+### Performa
+
+- Beranda yang punya `theme/<aktif>/index.html` disajikan langsung sebagai file statis, dengan `ETag` dan `Cache-Control`, sehingga tidak melewati render blok CMS.
+- Permintaan dengan `If-None-Match` yang cocok dibalas `304` tanpa body.
+- SQLite memakai `journal_mode=WAL`, `synchronous=NORMAL`, `busy_timeout`, dan `temp_store=MEMORY`.
+- Apache mengaktifkan kompresi teks dan cache aset statis lewat `.htaccess`; aset tetap boleh direvalidasi karena nama file tidak ber-hash.
 
 ## Google Calendar
 

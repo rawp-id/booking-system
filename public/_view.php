@@ -62,6 +62,41 @@ function sitePageMeta(array $page, bool $is404 = false): array
     ];
 }
 
+/**
+ * Sajikan beranda HTML statis dengan ETag. True bila output sudah dikirim.
+ * Dipakai front controller (jalur cepat) dan exporter/tema.
+ */
+function siteServeStaticHome(string $file): bool
+{
+    if (!is_file($file)) {
+        return false;
+    }
+
+    $mtime = (int)filemtime($file);
+    $size = (int)filesize($file);
+    $etag = '"' . dechex($mtime) . '-' . dechex($size) . '"';
+    $lastModified = gmdate('D, d M Y H:i:s', $mtime) . ' GMT';
+
+    header('Content-Type: text/html; charset=utf-8');
+    header('Cache-Control: public, max-age=60, must-revalidate');
+    header('ETag: ' . $etag);
+    header('Last-Modified: ' . $lastModified);
+
+    $ifNoneMatch = trim((string)($_SERVER['HTTP_IF_NONE_MATCH'] ?? ''));
+    $ifModifiedSince = trim((string)($_SERVER['HTTP_IF_MODIFIED_SINCE'] ?? ''));
+    $notModified = $ifNoneMatch === $etag
+        || ($ifNoneMatch === '' && $ifModifiedSince !== '' && (int)strtotime($ifModifiedSince) >= $mtime);
+
+    if ($notModified) {
+        http_response_code(304);
+        return true;
+    }
+
+    header('Content-Length: ' . $size);
+    readfile($file);
+    return true;
+}
+
 /** Halaman CMS (beranda, halaman biasa, atau 404). */
 function siteRenderPage(array $page, array $blocks = [], bool $is404 = false): string
 {

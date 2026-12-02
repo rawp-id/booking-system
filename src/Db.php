@@ -43,6 +43,16 @@ class Db
             }
 
             self::$pdo = new PDO($dsn, $username, $password, $options);
+
+            if (str_starts_with($dsn, 'sqlite:')) {
+                // WAL: pembaca tidak diblokir penulis; NORMAL cukup aman dan jauh
+                // lebih cepat daripada FULL untuk setiap commit.
+                self::$pdo->exec('PRAGMA journal_mode = WAL');
+                self::$pdo->exec('PRAGMA synchronous = NORMAL');
+                self::$pdo->exec('PRAGMA busy_timeout = 5000');
+                self::$pdo->exec('PRAGMA temp_store = MEMORY');
+                self::$pdo->exec('PRAGMA cache_size = -8000');
+            }
         }
         return self::$pdo;
     }

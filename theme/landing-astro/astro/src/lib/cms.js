@@ -1,26 +1,69 @@
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+
 const DEFAULT_BASE = 'http://127.0.0.1:8080';
+const cacheDir = process.env.CMS_SNAPSHOT_DIR
+  ? resolve(process.env.CMS_SNAPSHOT_DIR)
+  : resolve(process.cwd(), '.cms-cache');
 
 /** Basis URL CMS saat build. Bisa dioverride lewat env CMS_BASE_URL. */
 export const cmsBase = (process.env.CMS_BASE_URL || DEFAULT_BASE).replace(/\/+$/, '');
 
-async function get(path) {
-  const url = `${cmsBase}${path}`;
-  let response;
+/** Saat build, pakai snapshot lokal lebih dulu supaya tidak butuh server HTTP. */
+const preferSnapshot = Boolean(import.meta.env?.PROD);
+
+function snapshotFile(path) {
+  if (path === '/api/settings') return 'settings.json';
+  if (path === '/api/nav') return 'nav.json';
+  if (path === '/api/pages') return 'pages.json';
+  if (path === '/api/posts') return 'posts.json';
+
+  const page = path.match(/^\/api\/pages\/([^/?]+)$/);
+  if (page) return `pages/${decodeURIComponent(page[1])}.json`;
+
+  const post = path.match(/^\/api\/posts\/([^/?]+)$/);
+  if (post) return `posts/${decodeURIComponent(post[1])}.json`;
+
+  return null;
+}
+
+async function readSnapshot(path) {
+  const file = snapshotFile(path);
+  if (!file) return undefined;
 
   try {
-    response = await fetch(url, { headers: { accept: 'application/json' } });
+    const raw = await readFile(resolve(cacheDir, file), 'utf8');
+    return JSON.parse(raw)?.data;
+  } catch {
+    return undefined;
+  }
+}
+
+async function get(path) {
+  if (preferSnapshot) {
+    const cached = await readSnapshot(path);
+    if (cached !== undefined) return cached;
+  }
+
+  const url = `${cmsBase}${path}`;
+
+  try {
+    const response = await fetch(url, { headers: { accept: 'application/json' } });
+    if (!response.ok) throw new Error(`CMS membalas ${response.status}`);
+
+    const payload = await response.json();
+    return payload.data;
   } catch (error) {
+    const cached = await readSnapshot(path);
+    if (cached !== undefined) {
+      console.warn(`[astro] ${url} gagal (${error.message}); memakai snapshot lokal.`);
+      return cached;
+    }
+
     throw new Error(
-      `Tidak bisa menghubungi CMS di ${url}. Jalankan server PHP atau set CMS_BASE_URL. (${error.message})`
+      `Data CMS tidak tersedia di ${url}. Jalankan "npm run snapshot" atau hidupkan server CMS. (${error.message})`
     );
   }
-
-  if (!response.ok) {
-    throw new Error(`CMS membalas ${response.status} untuk ${url}`);
-  }
-
-  const payload = await response.json();
-  return payload.data;
 }
 
 /** Ambil semua data yang dibutuhkan beranda dari JSON API. */
@@ -34,8 +77,11 @@ export async function loadHome() {
   const homeRef = Array.isArray(pages)
     ? pages.find((item) => item.is_home) || pages[0] || null
     : null;
-  const page = homeRef ? await get(`/api/pages/${encodeURIComponent(homeRef.slug)}`) : null;
-  const posts = (await get('/api/posts?per_page=4')) || [];
+
+  const [page, posts] = await Promise.all([
+    homeRef ? get(`/api/pages/${encodeURIComponent(homeRef.slug)}`) : Promise.resolve(null),
+    get('/api/posts'),
+  ]);
 
   const blocks = Array.isArray(page?.blocks) ? page.blocks : [];
   const block = (type) => blocks.find((item) => item.type === type)?.data ?? null;

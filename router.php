@@ -13,7 +13,7 @@ if (preg_match('~^/(config|src|database|storage|bin)(/|$)~', $uri)
     || preg_match('~^/(\.env|\.git|\.htaccess|schema\.sql|composer\.(json|lock))~', $uri)
     || preg_match('~^/theme/[^/]+/(astro|node_modules)(/|$)~i', $uri)
     || preg_match('~^/theme/.*\.php$~i', $uri)
-    || preg_match('~\.(sqlite|sqlite-journal|log|ini|bak)$~i', $uri)) {
+    || preg_match('~\.(sqlite|sqlite-journal|sqlite-wal|sqlite-shm|log|ini|bak)$~i', $uri)) {
     http_response_code(403);
     header('Content-Type: text/plain; charset=utf-8');
     echo 'Forbidden';

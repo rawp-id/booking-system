@@ -11,9 +11,7 @@ declare(strict_types=1);
 use App\Blocks;
 
 if ($isHome && !$is404) {
-    $landing = __DIR__ . '/index.html';
-    if (is_file($landing)) {
-        readfile($landing);
+    if (siteServeStaticHome(__DIR__ . '/index.html')) {
         return;
     }
 }

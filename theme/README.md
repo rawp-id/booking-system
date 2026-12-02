@@ -22,14 +22,18 @@ Tema `landing/` adalah contoh lengkap: seluruh CSS dan JS ditulis inline di
 
 ```php
 if ($isHome && !$is404) {
-    readfile(__DIR__ . '/index.html');
-    return;
+    if (siteServeStaticHome(__DIR__ . '/index.html')) {
+        return;
+    }
 }
 // Halaman lain memakai layout CMS.
 require __DIR__ . '/../../public/_header.php';
 // ... render $blocks ...
 require __DIR__ . '/../../public/_footer.php';
 ```
+
+`siteServeStaticHome()` mengirim `ETag` dan membalas `304` bila browser sudah
+punya versi terbaru, jadi beranda tidak perlu melewati render blok CMS.
 
 `index.html` mengambil konten dari JSON API:
 
@@ -53,12 +57,17 @@ ada di `astro/`, hasil build-nya satu file `index.html`:
 ```bash
 cd theme/landing-astro/astro
 npm install
-CMS_BASE_URL=http://127.0.0.1:8080 npm run build
+npm run build
 ```
 
-Astro mengambil blok halaman dari JSON API saat build, merender komponen menjadi
-HTML statis, lalu `scripts/publish.mjs` menyalin hasilnya ke folder tema.
-`page.php` menyajikannya untuk beranda.
+`npm run snapshot` (otomatis lewat `prebuild`) menulis snapshot JSON dari
+database ke `.cms-cache/`, jadi build tidak butuh server HTTP. Set
+`CMS_BASE_URL` hanya jika ingin mengambil data langsung dari server CMS.
+
+Astro mengambil blok halaman dari snapshot/JSON API saat build, merender
+komponen menjadi HTML statis, lalu `scripts/publish.mjs` menyalin hasilnya ke
+folder tema. `page.php` menyajikannya untuk beranda lewat jalur cepat statis
+(ETag + `304`).
 
 Karena konten dibaca saat build, perubahan di admin baru muncul setelah build
 ulang. Tema `landing/` memakai pendekatan lain: HTML yang sama menghidrasi API

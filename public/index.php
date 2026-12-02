@@ -42,6 +42,14 @@ if ($route === '' && !isset($_GET['__route']) && !isset($_GET['p'])) {
     $route = trim(rawurldecode($path), '/');
 }
 
+/* ---------- Beranda statis dari tema (mis. index.html hasil build Astro) ---------- */
+if ($route === '') {
+    $staticHome = Cms::themeFile('index.html');
+    if ($staticHome !== null && siteServeStaticHome($staticHome)) {
+        return;
+    }
+}
+
 /* ---------- JSON API ---------- */
 if ($route === 'api' || str_starts_with($route, 'api/')) {
     require __DIR__ . '/api.php';

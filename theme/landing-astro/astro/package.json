@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "snapshot": "php ../../../bin/api-snapshot.php --out=.cms-cache",
+    "prebuild": "npm run snapshot",
     "dev": "astro dev",
     "build": "astro build && node scripts/publish.mjs",
     "preview": "astro preview"
