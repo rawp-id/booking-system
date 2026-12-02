@@ -76,7 +76,8 @@ Aplikasi **CMS + booking** dalam PHP murni (tanpa Composer/framework) dengan dat
 ├── theme/
 │   ├── README.md         # panduan membuat tema
 │   ├── example/          # tema contoh (page.php + blog + aset)
-│   └── landing/          # contoh landing index.html mandiri
+│   ├── landing/          # contoh landing index.html mandiri
+│   └── landing-astro/    # contoh landing yang dibangun dengan Astro
 ├── database/
 │   └── bookings.sqlite
 └── storage/              # token Google Calendar admin
@@ -231,6 +232,18 @@ Landing page bisa ditulis sendiri tanpa menyentuh inti CMS:
 5. Pilih tema di **Admin → Pengaturan → Tema & situs statis**.
 
 Jika `page.php` tidak ada atau tema tidak valid, situs kembali ke tampilan bawaan CMS. Tema contoh tersedia di `theme/example/`; contoh landing mandiri ada di `theme/landing/` (`index.html` dengan CSS/JS inline + `page.php`). Panduan variabel dan helper ada di `theme/README.md`.
+
+### Landing dengan Astro
+
+`theme/landing-astro/` adalah contoh landing yang dibangun dengan Astro. Sumber dan perintah build ada di dalamnya:
+
+```bash
+cd theme/landing-astro/astro
+npm install
+CMS_BASE_URL=http://127.0.0.1:8080 npm run build
+```
+
+Build menghasilkan satu `theme/landing-astro/index.html` (CSS/JS inline) dengan konten dari JSON API. Karena konten diambil saat build, jalankan ulang build setelah mengubah konten lewat admin. Panduan lengkap ada di `theme/landing-astro/README.md`.
 
 ## Google Calendar
 

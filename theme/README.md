@@ -45,6 +45,25 @@ Halaman selain beranda sengaja memakai layout CMS agar blog, kontak, dan
 halaman statis tetap konsisten. Export hanya menyalin folder `assets/`; HTML
 beranda dihasilkan dari `page.php`, jadi `index.html` tidak perlu ikut disalin.
 
+## Pola Astro
+
+`theme/landing-astro/` menunjukkan cara memakai framework build. Sumber Astro
+ada di `astro/`, hasil build-nya satu file `index.html`:
+
+```bash
+cd theme/landing-astro/astro
+npm install
+CMS_BASE_URL=http://127.0.0.1:8080 npm run build
+```
+
+Astro mengambil blok halaman dari JSON API saat build, merender komponen menjadi
+HTML statis, lalu `scripts/publish.mjs` menyalin hasilnya ke folder tema.
+`page.php` menyajikannya untuk beranda.
+
+Karena konten dibaca saat build, perubahan di admin baru muncul setelah build
+ulang. Tema `landing/` memakai pendekatan lain: HTML yang sama menghidrasi API
+di browser, jadi selalu mengikuti data terbaru tanpa build.
+
 ## Variabel yang tersedia
 
 `page.php` menerima:

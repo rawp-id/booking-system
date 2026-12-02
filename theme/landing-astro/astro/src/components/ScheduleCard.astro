@@ -1,0 +1,77 @@
+---
+const days = [
+  ['Senin', 'Sen'],
+  ['Selasa', 'Sel'],
+  ['Rabu', 'Rab'],
+  ['Kamis', 'Kam'],
+  ['Jumat', 'Jum'],
+];
+const times = ['09:00', '10:30', '13:00', '14:30', '16:00'];
+const activeDay = 'Kamis';
+const activeTime = '14:30';
+---
+
+<div class="schedule-card">
+  <div class="schedule-card__head">
+    <div>
+      <p class="schedule-card__eyebrow">Pratinjau pemilihan waktu</p>
+      <p class="schedule-card__title" data-slot-summary>{activeDay}, {activeTime}</p>
+    </div>
+    <span class="schedule-card__label">Contoh tampilan</span>
+  </div>
+
+  <div class="schedule-days" role="group" aria-label="Pilih hari">
+    {days.map(([day, short]) => (
+      <button type="button" data-day={day} aria-pressed={day === activeDay ? 'true' : 'false'}>{short}</button>
+    ))}
+  </div>
+
+  <div class="schedule-times" role="group" aria-label="Pilih waktu">
+    {times.map((time) => (
+      <button type="button" data-time={time} aria-pressed={time === activeTime ? 'true' : 'false'}>{time}</button>
+    ))}
+  </div>
+
+  <div class="schedule-card__foot">
+    <span>Pratinjau ini bukan ketersediaan sebenarnya.</span>
+    <a href="/booking">Buka booking</a>
+  </div>
+</div>
+
+<script is:inline>
+  (function () {
+    'use strict';
+
+    var summary = document.querySelector('[data-slot-summary]');
+    var days = Array.prototype.slice.call(document.querySelectorAll('[data-day]'));
+    var times = Array.prototype.slice.call(document.querySelectorAll('[data-time]'));
+    if (!summary || !days.length || !times.length) return;
+
+    function selected(list) {
+      return list.filter(function (button) {
+        return button.getAttribute('aria-pressed') === 'true';
+      })[0] || list[0];
+    }
+
+    function render() {
+      var day = selected(days).getAttribute('data-day') || 'Kamis';
+      var time = selected(times).getAttribute('data-time') || '14:30';
+      summary.textContent = day + ', ' + time;
+    }
+
+    function bind(list) {
+      list.forEach(function (button) {
+        button.addEventListener('click', function () {
+          list.forEach(function (item) {
+            item.setAttribute('aria-pressed', String(item === button));
+          });
+          render();
+        });
+      });
+    }
+
+    bind(days);
+    bind(times);
+    render();
+  })();
+</script>

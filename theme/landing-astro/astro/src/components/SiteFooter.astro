@@ -1,0 +1,55 @@
+---
+import { resolveLink, phoneHref } from '../lib/cms.js';
+
+const {
+  siteName,
+  description = '',
+  contacts = {},
+  socials = [],
+  nav = [],
+} = Astro.props;
+
+const hasContact = Boolean(contacts.email || contacts.phone || contacts.address);
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div class="footer-brand">
+      <a class="wordmark" href="/">{siteName}</a>
+      {description && <p>{description}</p>}
+
+      {hasContact && (
+        <div class="footer-contact">
+          {contacts.email && <a href={`mailto:${contacts.email}`}>{contacts.email}</a>}
+          {contacts.phone && <a href={phoneHref(contacts.phone)}>{contacts.phone}</a>}
+          {contacts.address && <span>{contacts.address}</span>}
+        </div>
+      )}
+    </div>
+
+    <nav class="footer-nav" aria-label="Navigasi footer">
+      <p class="footer-label">Halaman</p>
+      <div data-footer-nav>
+        {nav.map((item) => (
+          <a href={resolveLink(item.url, '/')}>{item.title}</a>
+        ))}
+      </div>
+    </nav>
+
+    {socials.length > 0 && (
+      <div>
+        <p class="footer-label">Sosial</p>
+        <div data-social-links>
+          {socials.map((social) => (
+            <a href={social.url} target="_blank" rel="noopener">{social.label}</a>
+          ))}
+        </div>
+      </div>
+    )}
+  </div>
+
+  <div class="wrap footer-bottom">
+    <p class="footer-copy">© <span data-year>{year}</span> {siteName}.</p>
+  </div>
+</footer>

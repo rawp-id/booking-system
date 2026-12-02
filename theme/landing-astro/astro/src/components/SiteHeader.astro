@@ -1,0 +1,80 @@
+---
+const {
+  siteName,
+  bookingHref,
+  bookingLabel,
+  blogHref,
+  blogLabel,
+  hasFeatures = false,
+  hasFaq = false,
+} = Astro.props;
+---
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="wordmark" href="/">{siteName}</a>
+
+    <nav class="desktop-nav" aria-label="Navigasi utama">
+      <a href="#cara-kerja">Cara kerja</a>
+      {hasFeatures && <a href="#fitur">Fitur</a>}
+      <a href={blogHref}>{blogLabel}</a>
+      {hasFaq && <a href="#faq">FAQ</a>}
+    </nav>
+
+    <div class="header-actions">
+      <a class="button button--primary header-cta" href={bookingHref}>{bookingLabel}</a>
+      <button class="menu-button" type="button" aria-expanded="false" aria-controls="mobile-menu" data-menu-button>
+        <span class="menu-button__label" data-menu-label>Menu</span>
+        <span class="menu-button__icon" aria-hidden="true"><span></span><span></span></span>
+      </button>
+    </div>
+  </div>
+
+  <div class="mobile-menu" id="mobile-menu" hidden data-mobile-menu>
+    <div class="wrap">
+      <nav aria-label="Navigasi seluler">
+        <a href="#cara-kerja">Cara kerja</a>
+        {hasFeatures && <a href="#fitur">Fitur</a>}
+        <a href={blogHref}>{blogLabel}</a>
+        {hasFaq && <a href="#faq">FAQ</a>}
+        <a class="button button--primary" href={bookingHref}>{bookingLabel}</a>
+      </nav>
+    </div>
+  </div>
+</header>
+
+<script is:inline>
+  (function () {
+    'use strict';
+
+    var button = document.querySelector('[data-menu-button]');
+    var menu = document.querySelector('[data-mobile-menu]');
+    var label = document.querySelector('[data-menu-label]');
+    if (!button || !menu) return;
+
+    function setOpen(open) {
+      button.setAttribute('aria-expanded', String(open));
+      menu.hidden = !open;
+      if (label) label.textContent = open ? 'Tutup' : 'Menu';
+    }
+
+    button.addEventListener('click', function () {
+      setOpen(menu.hidden);
+    });
+
+    menu.addEventListener('click', function (event) {
+      if (event.target.closest('a')) setOpen(false);
+    });
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && !menu.hidden) {
+        setOpen(false);
+        button.focus();
+      }
+    });
+
+    window.addEventListener('resize', function () {
+      if (window.innerWidth > 900 && !menu.hidden) setOpen(false);
+    });
+  })();
+</script>

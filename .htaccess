@@ -4,6 +4,7 @@
 
     RewriteRule ^(config|src|database|storage|bin|schema\.sql|vendor)($|/) - [F,L]
     RewriteRule ^(\.env|\.git|\.htaccess|composer\.(json|lock))($|/) - [F,L]
+    RewriteRule ^theme/[^/]+/(astro|node_modules)(/|$) - [F,L]
     RewriteRule ^theme/.*\.php$ - [F,L]
 
     # File / folder yang benar-benar ada disajikan apa adanya

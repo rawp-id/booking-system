@@ -192,7 +192,7 @@ require __DIR__ . '/_header.php';
             <option value="<?= h($themeName) ?>" <?= $s['active_theme'] === $themeName ? 'selected' : '' ?>><?= h($themeName) ?></option>
           <?php endforeach; ?>
         </select>
-        <div class="help">Taruh tema kustom di <code>theme/&lt;nama&gt;/page.php</code>. Untuk landing mandiri, simpan CSS/JS di <code>index.html</code> dan sajikan lewat <code>page.php</code> saat <code>$isHome</code>. Contoh: <code>theme/landing/</code>.</div>
+        <div class="help">Taruh tema kustom di <code>theme/&lt;nama&gt;/page.php</code>. Untuk landing mandiri, simpan CSS/JS di <code>index.html</code> dan sajikan lewat <code>page.php</code> saat <code>$isHome</code>. Contoh: <code>theme/landing/</code> atau build Astro di <code>theme/landing-astro/</code>.</div>
       </div>
       <div class="field" style="margin-bottom:12px">
         <label for="staticBookingUrl">URL booking untuk situs statis</label>

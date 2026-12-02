@@ -1,0 +1,272 @@
+---
+import Base from '../layouts/Base.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import ScheduleCard from '../components/ScheduleCard.astro';
+import PostCard from '../components/PostCard.astro';
+import { loadHome, resolveLink, splitParagraphs } from '../lib/cms.js';
+
+const { settings, nav, page, posts, blocks } = await loadHome();
+
+const siteName = settings.site_name || 'Booking Appointment';
+const tagline = String(settings.site_tagline || '').trim();
+const metaTitle = tagline ? `${siteName} — ${tagline}` : siteName;
+const metaDescription = page?.meta_description || page?.excerpt || settings.site_description || '';
+const ogImage = page?.og_image || settings.og_image || '';
+
+const bookingHref = resolveLink(settings.booking_url, '/booking');
+const bookingLabel = settings.booking_cta_label || 'Booking sekarang';
+const blogHref = '/blog';
+const blogLabel = settings.blog_title || 'Blog';
+
+const hero = blocks.hero || {
+  eyebrow: 'Booking tanpa bolak-balik chat',
+  title: page?.title || 'Jadwal yang rapi, tanpa saling menunggu.',
+  subtitle: metaDescription,
+  primary_label: bookingLabel,
+  primary_url: settings.booking_url || 'booking',
+  secondary_label: '',
+  secondary_url: '',
+};
+const heroPrimaryHref = resolveLink(hero.primary_url, bookingHref);
+const heroSecondaryHref = hero.secondary_url ? resolveLink(hero.secondary_url) : '';
+
+const features = blocks.features;
+const featureItems = Array.isArray(features?.items) ? features.items : [];
+
+const detail = blocks.imageText;
+const detailParagraphs = detail ? splitParagraphs(detail.html) : [];
+const detailHref = resolveLink(detail?.button_url, bookingHref);
+
+const faq = blocks.faq;
+const faqItems = Array.isArray(faq?.items) ? faq.items : [];
+
+const cta = blocks.booking;
+const postsBlock = blocks.posts;
+const blogTitle = postsBlock?.title || settings.blog_title || 'Blog';
+const blogSubtitle = postsBlock?.subtitle || settings.blog_subtitle || '';
+
+const footerNav = nav.length ? nav : [
+  { title: 'Tentang', url: '/tentang' },
+  { title: 'Layanan', url: '/layanan' },
+  { title: 'Kontak', url: '/kontak' },
+  { title: 'Blog', url: '/blog' },
+];
+
+const contacts = {
+  email: settings.contact_email || '',
+  phone: settings.contact_phone || '',
+  address: settings.contact_address || '',
+};
+
+const socials = [
+  ['Instagram', settings.social_instagram],
+  ['Facebook', settings.social_facebook],
+  ['TikTok', settings.social_tiktok],
+  ['YouTube', settings.social_youtube],
+  ['X', settings.social_x],
+]
+  .filter(([, url]) => String(url || '').trim() !== '')
+  .map(([label, url]) => ({ label, url }));
+
+const blogGridClass = ['blog-grid', posts.length === 1 && 'is-single', posts.length === 2 && 'is-double']
+  .filter(Boolean)
+  .join(' ');
+---
+
+<Base title={metaTitle} description={metaDescription} ogImage={ogImage}>
+  <SiteHeader
+    siteName={siteName}
+    bookingHref={bookingHref}
+    bookingLabel={bookingLabel}
+    blogHref={blogHref}
+    blogLabel={blogLabel}
+    hasFeatures={featureItems.length > 0}
+    hasFaq={faqItems.length > 0}
+  />
+
+  <main id="main">
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          {hero.eyebrow && <p class="kicker">{hero.eyebrow}</p>}
+          <h1>{hero.title}</h1>
+          {hero.subtitle && <p class="hero-lead">{hero.subtitle}</p>}
+          <div class="hero-actions">
+            <a class="button button--primary" href={heroPrimaryHref}>{hero.primary_label || bookingLabel}</a>
+            {hero.secondary_label && hero.secondary_url && (
+              <a class="button button--quiet" href={heroSecondaryHref}>{hero.secondary_label}</a>
+            )}
+          </div>
+          <p class="hero-note">Slot yang sudah terisi tidak ditampilkan. Jeda antar sesi sudah dihitung agar tidak ada jadwal yang bertabrakan.</p>
+        </div>
+
+        <div class="hero-visual">
+          <ScheduleCard />
+        </div>
+      </div>
+    </section>
+
+    <section class="process" id="cara-kerja" data-reveal>
+      <div class="wrap process-grid">
+        <div class="process-intro">
+          <p class="section-label">Cara kerja</p>
+          <h2 class="section-title">Tiga langkah, satu jadwal yang pasti.</h2>
+          <p class="section-lead">Alurnya pendek supaya Anda tidak perlu menebak apa yang terjadi setelah memesan.</p>
+          <p class="process-note">Butuh waktu di luar slot? <a href="/kontak">Hubungi kami</a>.</p>
+        </div>
+
+        <ol class="steps">
+          <li>
+            <span class="step-number" aria-hidden="true">01</span>
+            <div>
+              <h3>Pilih layanan</h3>
+              <p>Tentukan jenis sesi dan durasinya. Setiap layanan punya slot yang jelas, jadi Anda tahu berapa lama waktu yang perlu disiapkan.</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-number" aria-hidden="true">02</span>
+            <div>
+              <h3>Tentukan waktu</h3>
+              <p>Slot yang sudah terisi tidak ditampilkan. Jeda antar sesi dihitung otomatis agar tidak ada jadwal yang bertabrakan.</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-number" aria-hidden="true">03</span>
+            <div>
+              <h3>Konfirmasi</h3>
+              <p>Isi data, kirim, lalu terima undangan kalender. Detail jadwal juga bisa diakses kembali dari email.</p>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    {featureItems.length > 0 && (
+      <section class="features" id="fitur" data-reveal>
+        <div class="wrap features-grid">
+          <div class="features-intro">
+            <p class="section-label">Fitur</p>
+            <h2 class="section-title">{features.title}</h2>
+            {features.subtitle && <p class="section-lead">{features.subtitle}</p>}
+          </div>
+
+          <div class="feature-list">
+            {featureItems.map((item, index) => (
+              <article class="feature-row">
+                <span class="feature-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+                <div>
+                  <h3>{item.title}</h3>
+                  <p>{item.text}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+    )}
+
+    {detail && (
+      <section class="detail" data-reveal>
+        <div class="wrap detail-grid">
+          <div>
+            {detail.eyebrow && <p class="section-label section-label--light">{detail.eyebrow}</p>}
+            <h2 class="section-title">{detail.title}</h2>
+            {detailParagraphs.length > 0 && (
+              <div class="detail-text">
+                {detailParagraphs.map((paragraph) => <p>{paragraph}</p>)}
+              </div>
+            )}
+            <p><a class="text-link text-link--light" href={detailHref}>{detail.button_label || 'Mulai booking'}</a></p>
+          </div>
+
+          <div class="day-sheet" aria-hidden="true">
+            <div class="day-sheet__head">
+              <span>Kamis</span>
+              <span>4 slot</span>
+            </div>
+            <div class="day-row"><span>09:00</span><span>Tersedia</span></div>
+            <div class="day-row"><span>10:30</span><span>Tersedia</span></div>
+            <div class="day-row day-row--active"><span>13:00</span><span>Sesi Anda</span></div>
+            <div class="day-row"><span>14:30</span><span>Tersedia</span></div>
+          </div>
+        </div>
+      </section>
+    )}
+
+    <section class="blog" id="blog" data-reveal>
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <p class="section-label">Blog</p>
+            <h2 class="section-title">{blogTitle}</h2>
+            {blogSubtitle && <p class="section-lead">{blogSubtitle}</p>}
+          </div>
+          <a class="text-link" href={blogHref}>Semua tulisan</a>
+        </div>
+
+        {posts.length === 0 ? (
+          <div class="blog-state">Belum ada postingan yang diterbitkan. <a href={blogHref}>Buka halaman blog</a>.</div>
+        ) : (
+          <div class={blogGridClass}>
+            {posts.map((post, index) => (
+              <PostCard
+                post={post}
+                href={resolveLink(post.url, blogHref)}
+                featured={index === 0}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+
+    {faqItems.length > 0 && (
+      <section class="faq" id="faq" data-reveal>
+        <div class="wrap faq-grid">
+          <div>
+            <p class="section-label">FAQ</p>
+            <h2 class="section-title">{faq.title}</h2>
+            {faq.subtitle && <p class="section-lead">{faq.subtitle}</p>}
+            <p class="faq-note">Masih ada pertanyaan? <a href="/kontak">Hubungi kami</a>.</p>
+          </div>
+
+          <div class="faq-list">
+            {faqItems.map((item) => (
+              <details class="faq-item">
+                <summary>{item.q}</summary>
+                <p>{item.a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+    )}
+
+    {cta && (
+      <section class="cta" id="booking" data-reveal>
+        <div class="wrap">
+          <div class="cta-panel">
+            <div>
+              {cta.eyebrow && <p class="section-label section-label--light">{cta.eyebrow}</p>}
+              <h2 class="section-title">{cta.title}</h2>
+              {cta.text && <p>{cta.text}</p>}
+            </div>
+            <div class="cta-actions">
+              <a class="button button--light" href={bookingHref}>{cta.button_label || 'Buka halaman booking'}</a>
+              <a class="text-link text-link--light" href="/layanan">Lihat layanan</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    )}
+  </main>
+
+  <SiteFooter
+    siteName={siteName}
+    description={settings.site_description || settings.site_tagline || ''}
+    contacts={contacts}
+    socials={socials}
+    nav={footerNav}
+  />
+</Base>

@@ -1,0 +1,13 @@
+{
+  "name": "landing-astro",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build && node scripts/publish.mjs",
+    "preview": "astro preview"
+  },
+  "devDependencies": {
+    "astro": "^7.4.14"
+  }
+}
