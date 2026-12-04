@@ -30,6 +30,7 @@ Aplikasi **booking SaaS multi-bisnis** dalam PHP murni (tanpa Composer/framework
 - Event otomatis dibuat di Google Calendar dan undangan dikirim ke pelanggan.
 - Login Google untuk pelanggan (opsional) atau isi formulir manual.
 - Admin dapat melihat dan membatalkan booking.
+- **Embed booking**: halaman booking bisa dipasang di website lain lewat iframe `?embed=1`, dengan tinggi otomatis. Kode embed tersedia di **Admin → Embed Booking** (`/admin/embed.php`).
 
 ## Struktur project
 
@@ -78,6 +79,7 @@ Aplikasi **booking SaaS multi-bisnis** dalam PHP murni (tanpa Composer/framework
 │   ├── logout.php
 │   ├── index.php         # dashboard (booking + konten)
 │   ├── bookings.php      # kelola booking
+│   ├── embed.php         # kode iframe booking untuk web client
 │   ├── services.php      # kelola layanan
 │   ├── calendar.php      # koneksi Google Calendar
 │   ├── pages.php         # daftar halaman CMS
@@ -205,6 +207,7 @@ Modul master:
 | `/b/{slug}/blog/{post}` | Detail postingan |
 | `/b/{slug}/api/...` | JSON API read-only per bisnis |
 | `/b/{slug}/booking` | Halaman booking pelanggan bisnis |
+| `/b/{slug}/booking?embed=1` | Mode iframe: tanpa chrome situs, tinggi otomatis |
 | `/admin/` | Dashboard pemilik bisnis (perlu login) |
 | `/master/` | Panel admin platform / master (perlu login) |
 | `/booking` | Kompatibilitas: diarahkan ke booking bisnis dari sesi/default |

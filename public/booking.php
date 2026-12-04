@@ -54,6 +54,7 @@ if (Tenant::id() <= 0) {
 Cms::install();
 
 $bookingBase = Tenant::url('booking');
+$embed = isset($_GET['embed']) && (string)$_GET['embed'] !== '0';
 $siteName = Cms::setting('site_name', Tenant::name());
 
 $tzName = Tenant::timezone();
@@ -126,7 +127,7 @@ try {
     // 2. Action Logout Google Client
     if (isset($_GET['action']) && $_GET['action'] === 'logout_google') {
         unset($_SESSION['client_user']);
-        header('Location: ' . $bookingBase . ($selectedDate ? '?date=' . urlencode($selectedDate) : ''));
+        header('Location: ' . $bookingBase . ($selectedDate ? '?date=' . urlencode($selectedDate) : '') . ($embed ? ($selectedDate ? '&' : '?') . 'embed=1' : ''));
         exit;
     }
 
@@ -144,6 +145,7 @@ try {
             'service' => (string)($_GET['service'] ?? $selectedServiceName),
             'date' => (string)($_GET['date'] ?? $selectedDate),
             'time' => (string)($_GET['time'] ?? ''),
+            'embed' => $embed,
         ];
 
         $params = [
@@ -216,6 +218,9 @@ try {
         if (!empty($ctx['time'])) {
             $redirectUrl .= '&time=' . urlencode($ctx['time']);
         }
+        if (!empty($ctx['embed'])) {
+            $redirectUrl .= '&embed=1';
+        }
         header('Location: ' . $redirectUrl);
         exit;
     }
@@ -279,7 +284,7 @@ try {
             'google_admin_link' => $booking['google_admin_link'] ?? '',
             'is_google_user' => !empty($clientUser),
         ];
-        header('Location: ' . $bookingBase . '?booked=1');
+        header('Location: ' . $bookingBase . '?booked=1' . ($embed ? '&embed=1' : ''));
         exit;
     }
 
@@ -309,6 +314,7 @@ if (!function_exists('h')) {
 // Generate web direct Add to Google Calendar link untuk konfirmasi
 function makeGoogleCalendarWebLink(array $c): string
 {
+    global $siteName;
     try {
         $tz = new DateTimeZone(Tenant::timezone());
         $start = new DateTimeImmutable($c['date'] . ' ' . $c['time'], $tz);
@@ -1063,6 +1069,23 @@ body {
   font-weight: 600;
 }
 
+/* Mode iframe: tanpa chrome halaman, latar transparan */
+body.is-embed {
+  background: transparent;
+  padding: 0;
+  min-height: 0;
+  display: block;
+}
+body.is-embed .cal-container {
+  max-width: 100%;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+body.is-embed .cal-page-footer {
+  display: none;
+}
+
 /* Responsive */
 @media (max-width: 900px) {
   body { padding: 16px 8px; }
@@ -1091,7 +1114,7 @@ body {
 }
 </style>
 </head>
-<body>
+<body class="<?= $embed ? 'is-embed' : '' ?>">
 
 <div class="cal-container">
   <?php if ($notice): ?>
@@ -1561,5 +1584,35 @@ body {
 
 })();
 </script>
+<?php if ($embed): ?>
+<script>
+(function() {
+  const slug = <?= json_encode(Tenant::slug(), JSON_UNESCAPED_SLASHES) ?>;
+  let lastHeight = 0;
+  function sendHeight() {
+    if (window.parent === window) return;
+    const height = Math.max(
+      document.documentElement.scrollHeight,
+      document.documentElement.offsetHeight,
+      document.body ? document.body.scrollHeight : 0
+    );
+    if (!height || Math.abs(height - lastHeight) < 2) return;
+    lastHeight = height;
+    window.parent.postMessage({ type: 'booking:resize', height: height, slug: slug }, '*');
+  }
+  window.addEventListener('load', sendHeight);
+  window.addEventListener('resize', sendHeight);
+  document.addEventListener('DOMContentLoaded', sendHeight);
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(sendHeight).observe(document.body);
+  } else {
+    setInterval(sendHeight, 400);
+  }
+  window.addEventListener('message', function(event) {
+    if (event.data && event.data.type === 'booking:refresh') sendHeight();
+  });
+})();
+</script>
+<?php endif; ?>
 </body>
 </html>
