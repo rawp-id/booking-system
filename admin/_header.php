@@ -6,6 +6,12 @@ requireAdmin();
 $__nav = basename($_SERVER['SCRIPT_NAME'] ?? '');
 $__is = static fn(array $names): string => in_array($__nav, $names, true) ? 'active' : '';
 $__siteName = App\Cms::setting('site_name', env('APP_NAME', 'Booking Appointment'));
+$__business = currentBusiness();
+$__planKey = (string)($__business['plan'] ?? 'trial');
+$__plan = App\Saas::plan($__planKey);
+$__isTrial = $__planKey === 'trial';
+$__trialLeft = $__business ? App\Saas::trialDaysLeft($__business) : 0;
+$__publicUrl = App\Tenant::url('');
 ?>
 <!doctype html>
 <html lang="id">
@@ -24,6 +30,10 @@ html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:14px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 a{color:inherit}
 .shell{display:flex;min-height:100vh}
+.impersonate-bar{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;background:#312e81;color:#e7e9ff;font-size:13px;padding:9px 16px}
+.impersonate-bar strong{color:#fff}
+.impersonate-bar a{color:#fff;font-weight:700;text-decoration:none;border:1px solid #ffffff55;padding:4px 10px;border-radius:999px}
+.impersonate-bar a:hover{background:#ffffff1a}
 .sidebar{width:236px;flex:0 0 236px;background:var(--sidebar);color:#c8d3cf;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;z-index:40}
 .sidebar__brand{display:flex;align-items:center;gap:10px;padding:20px 18px 16px;text-decoration:none;color:#fff;font-weight:700;font-size:16px;letter-spacing:-.01em}
 .sidebar__brand .dot{width:26px;height:26px;border-radius:8px;background:var(--accent);display:grid;place-items:center;color:#fff;font-size:13px;font-weight:800}
@@ -181,11 +191,17 @@ textarea.code{font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;min-he
 </style>
 </head>
 <body>
+<?php if (!empty($_SESSION['platform_impersonator'])): ?>
+  <div class="impersonate-bar">
+    <span>Anda masuk sebagai <strong><?= h($__siteName) ?></strong> melalui panel master.</span>
+    <a href="/master/stop-impersonate.php">← Kembali ke master</a>
+  </div>
+<?php endif; ?>
 <div class="shell">
   <aside class="sidebar" id="sidebar">
     <a class="sidebar__brand" href="index.php">
       <span class="dot"><?= h(mb_strtoupper(mb_substr($__siteName, 0, 1))) ?></span>
-      <span><?= h($__siteName) ?><small>Panel Admin</small></span>
+      <span><?= h($__siteName) ?><small><?= h($__plan['label']) ?> · <?= $__isTrial ? max(0, $__trialLeft) . ' hari trial' : 'Panel Admin' ?></small></span>
     </a>
     <nav class="sidebar__nav">
       <div class="sidebar__label">Operasional</div>
@@ -223,9 +239,13 @@ textarea.code{font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;min-he
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6h.09A1.65 1.65 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
         Pengaturan
       </a>
+      <a class="sidebar__link <?= $__is(['billing.php']) ?>" href="billing.php">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
+        Langganan
+      </a>
     </nav>
     <div class="sidebar__foot">
-      <a href="/" target="_blank" rel="noopener">
+      <a href="<?= h($__publicUrl) ?>" target="_blank" rel="noopener">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
         Lihat situs
       </a>
@@ -240,9 +260,9 @@ textarea.code{font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;min-he
     <header class="topbar">
       <div class="topbar__inner">
         <button type="button" class="topbar__toggle" id="sidebarToggle" aria-label="Buka menu">☰</button>
-        <span class="topbar__crumb">CMS &amp; Booking</span>
+        <span class="topbar__crumb"><?= h($__siteName) ?> · <?= h($__plan['label']) ?></span>
         <div class="topbar__actions">
-          <a class="btn small" href="pages.php">Kelola konten</a>
+          <a class="btn small" href="<?= h($__publicUrl) ?>" target="_blank" rel="noopener">Lihat situs</a>
           <a class="btn small primary" href="<?= h(App\Cms::bookingUrl()) ?>" target="_blank" rel="noopener">Halaman booking</a>
         </div>
       </div>

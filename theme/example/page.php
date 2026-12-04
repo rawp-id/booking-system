@@ -43,12 +43,12 @@ $bookingLabel = Cms::setting('booking_cta_label', 'Booking Sekarang');
 <body class="theme-example">
 <header class="tx-header">
   <div class="tx-wrap tx-header__inner">
-    <a class="tx-brand" href="/">
+    <a class="tx-brand" href="<?= h(\App\Cms::homeUrl()) ?>">
       <span class="tx-brand__mark"><?= h(mb_strtoupper(mb_substr($siteName, 0, 1))) ?></span>
       <span><?= h($siteName) ?></span>
     </a>
     <nav class="tx-nav" aria-label="Navigasi utama">
-      <a href="/">Beranda</a>
+      <a href="<?= h(\App\Cms::homeUrl()) ?>">Beranda</a>
       <?php foreach ($navPages as $navPage): ?>
         <a href="<?= h(Cms::pageUrl($navPage)) ?>"><?= h($navPage['title']) ?></a>
       <?php endforeach; ?>
@@ -67,7 +67,7 @@ $bookingLabel = Cms::setting('booking_cta_label', 'Booking Sekarang');
       <span class="eyebrow">404</span>
       <h1 class="tx-title">Halaman tidak ditemukan</h1>
       <p class="tx-lead">Alamat yang Anda buka tidak tersedia atau sudah dipindahkan.</p>
-      <a class="button button--primary" href="/">Kembali ke beranda</a>
+      <a class="button button--primary" href="<?= h(\App\Cms::homeUrl()) ?>">Kembali ke beranda</a>
     </div>
   </section>
 <?php elseif ($blocks): ?>

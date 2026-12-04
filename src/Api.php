@@ -11,18 +11,20 @@ class Api
 {
     public static function index(): array
     {
+        $base = Tenant::basePath();
+        $prefix = ($base === '' ? '' : $base) . '/api';
         return [
             'name' => 'CMS + Booking API',
             'version' => Cms::SCHEMA_VERSION,
             'endpoints' => [
-                '/api/settings',
-                '/api/nav',
-                '/api/pages',
-                '/api/pages/{slug}',
-                '/api/posts?page=1&per_page=10&category=',
-                '/api/posts/{slug}',
-                '/api/categories',
-                '/api/blocks/types',
+                $prefix . '/settings',
+                $prefix . '/nav',
+                $prefix . '/pages',
+                $prefix . '/pages/{slug}',
+                $prefix . '/posts?page=1&per_page=10&category=',
+                $prefix . '/posts/{slug}',
+                $prefix . '/categories',
+                $prefix . '/blocks/types',
             ],
         ];
     }

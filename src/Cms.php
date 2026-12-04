@@ -12,12 +12,13 @@ use RuntimeException;
 class Cms
 {
     private static ?array $settings = null;
-    private static bool $installed = false;
+    private static ?int $settingsBusinessId = null;
+    private static ?int $installedFor = null;
     private static ?string $publicBaseOverride = null;
     private static ?string $publicBaseDetected = null;
 
     /** Versi skema CMS. Naikkan saat ada tabel/kolom/pengaturan baru. */
-    public const SCHEMA_VERSION = '3';
+    public const SCHEMA_VERSION = '4';
 
     /** Pengaturan default. Nilai ini dipakai jika baris di tabel settings belum ada. */
     public const DEFAULT_SETTINGS = [
@@ -64,136 +65,76 @@ class Cms
     /* ===================== instalasi & migrasi ===================== */
 
     /**
-     * Buat tabel CMS bila belum ada, lalu isi data contoh pada instalasi baru.
-     * Idempotent dan aman dipanggil di setiap request CMS.
+     * Siapkan data CMS untuk tenant aktif. Migrasi multi-tenant ditangani
+     * oleh Saas::install(); di sini hanya melengkapi pengaturan dan seed
+     * halaman contoh agar setiap bisnis baru punya situs siap pakai.
      */
     public static function install(): void
     {
-        if (self::$installed) {
+        Saas::install();
+
+        $businessId = Tenant::id();
+        if ($businessId <= 0) {
+            return;
+        }
+        if (self::$installedFor === $businessId) {
             return;
         }
 
-        $hasSettings = Db::count("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'settings'") > 0;
-        $version = '';
-        if ($hasSettings) {
-            $row = Db::find("SELECT value FROM settings WHERE key = 'schema_version'");
-            $version = (string)($row['value'] ?? '');
+        self::ensureSettings($businessId);
+
+        $hasPages = Db::count('SELECT COUNT(*) FROM pages WHERE business_id = :bid', [':bid' => $businessId]) > 0;
+        if (!$hasPages) {
+            self::seedPages($businessId);
+        }
+        $hasPosts = Db::count('SELECT COUNT(*) FROM posts WHERE business_id = :bid', [':bid' => $businessId]) > 0;
+        if (!$hasPosts) {
+            self::seedPosts($businessId);
         }
 
-        if ($version !== self::SCHEMA_VERSION) {
-            self::migrate(Db::pdo());
-            Db::execute(
-                "INSERT INTO settings (key, value) VALUES ('schema_version', :v)
-                 ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-                [':v' => self::SCHEMA_VERSION]
-            );
-            self::$settings = null;
-        }
-
-        // Seed halaman contoh hanya jika belum ada halaman sama sekali.
-        $freshInstall = Db::count('SELECT COUNT(*) FROM pages') === 0;
-        if ($freshInstall) {
-            self::seedPages();
-        }
-        if ($freshInstall && Db::count('SELECT COUNT(*) FROM posts') === 0) {
-            self::seedPosts();
-        }
-
-        self::$installed = true;
+        self::$installedFor = $businessId;
     }
 
-    /**
-     * Buat tabel yang belum ada dan lengkapi pengaturan default.
-     * Aman dijalankan berulang; hanya berjalan saat versi skema berubah.
-     */
-    private static function migrate(PDO $pdo): void
+    public static function forgetTenantCache(): void
     {
-        $pdo->exec('CREATE TABLE IF NOT EXISTS settings (
-            key   TEXT PRIMARY KEY,
-            value TEXT NOT NULL DEFAULT \'\'
-        )');
-        $pdo->exec('CREATE TABLE IF NOT EXISTS pages (
-            id               INTEGER PRIMARY KEY AUTOINCREMENT,
-            title            TEXT NOT NULL,
-            slug             TEXT NOT NULL UNIQUE,
-            excerpt          TEXT NOT NULL DEFAULT \'\',
-            content          TEXT NOT NULL DEFAULT \'\',
-            template         TEXT NOT NULL DEFAULT \'default\',
-            status           TEXT NOT NULL DEFAULT \'draft\',
-            is_home          INTEGER NOT NULL DEFAULT 0,
-            meta_title       TEXT NOT NULL DEFAULT \'\',
-            meta_description TEXT NOT NULL DEFAULT \'\',
-            og_image         TEXT NOT NULL DEFAULT \'\',
-            sort_order       INTEGER NOT NULL DEFAULT 0,
-            created_at       TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            updated_at       TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-        )');
-        $pdo->exec('CREATE TABLE IF NOT EXISTS blocks (
-            id         INTEGER PRIMARY KEY AUTOINCREMENT,
-            page_id    INTEGER NOT NULL,
-            type       TEXT NOT NULL,
-            content    TEXT NOT NULL DEFAULT \'{}\',
-            sort_order INTEGER NOT NULL DEFAULT 0,
-            is_active  INTEGER NOT NULL DEFAULT 1,
-            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY (page_id) REFERENCES pages(id) ON DELETE CASCADE
-        )');
-        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_blocks_page ON blocks(page_id)');
-        $pdo->exec('CREATE TABLE IF NOT EXISTS media (
-            id            INTEGER PRIMARY KEY AUTOINCREMENT,
-            filename      TEXT NOT NULL,
-            original_name TEXT NOT NULL,
-            mime          TEXT NOT NULL,
-            size          INTEGER NOT NULL DEFAULT 0,
-            alt           TEXT NOT NULL DEFAULT \'\',
-            created_at    TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-        )');
-        $pdo->exec('CREATE TABLE IF NOT EXISTS posts (
-            id               INTEGER PRIMARY KEY AUTOINCREMENT,
-            title            TEXT NOT NULL,
-            slug             TEXT NOT NULL UNIQUE,
-            excerpt          TEXT NOT NULL DEFAULT \'\',
-            content          TEXT NOT NULL DEFAULT \'\',
-            cover            TEXT NOT NULL DEFAULT \'\',
-            category         TEXT NOT NULL DEFAULT \'\',
-            tags             TEXT NOT NULL DEFAULT \'\',
-            status           TEXT NOT NULL DEFAULT \'draft\',
-            published_at     TEXT NOT NULL DEFAULT \'\',
-            meta_title       TEXT NOT NULL DEFAULT \'\',
-            meta_description TEXT NOT NULL DEFAULT \'\',
-            og_image         TEXT NOT NULL DEFAULT \'\',
-            created_at       TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            updated_at       TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-        )');
-        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_posts_status ON posts(status, published_at)');
+        self::$settings = null;
+        self::$settingsBusinessId = null;
+        self::$installedFor = null;
+    }
 
-        // Lengkapi pengaturan yang belum ada tanpa menimpa nilai yang sudah diisi.
-        $stmt = $pdo->prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (:key, :value)');
+    private static function ensureSettings(int $businessId): void
+    {
+        $business = Tenant::current() ?? [];
         $defaults = self::DEFAULT_SETTINGS;
-        $defaults['site_name'] = (string)env('APP_NAME', 'Booking Appointment');
+        $defaults['site_name'] = (string)($business['name'] ?? env('APP_NAME', 'Booking Appointment'));
+        $defaults['contact_email'] = (string)($business['owner_email'] ?? $defaults['contact_email']);
+        $defaults['contact_phone'] = (string)($business['phone'] ?? $defaults['contact_phone']);
+        $defaults['contact_whatsapp'] = preg_replace('/\D+/', '', (string)($business['phone'] ?? '')) ?: $defaults['contact_whatsapp'];
+
+        $stmt = Db::pdo()->prepare('INSERT OR IGNORE INTO settings (business_id, key, value) VALUES (:bid, :key, :value)');
         foreach ($defaults as $key => $value) {
-            $stmt->execute([':key' => $key, ':value' => (string)$value]);
+            $stmt->execute([':bid' => $businessId, ':key' => $key, ':value' => (string)$value]);
         }
     }
 
-    private static function seedPages(): void
+    private static function seedPages(int $businessId): void
     {
-        $homeId = self::insertSeedPage([
+        $homeId = self::insertSeedPage($businessId, [
             'title' => 'Beranda', 'slug' => 'beranda', 'is_home' => 1, 'status' => 'published',
             'sort_order' => 0, 'excerpt' => 'Jadwalkan konsultasi tanpa ribet.',
             'meta_title' => 'Beranda', 'meta_description' => 'Pesan jadwal konsultasi dengan mudah.',
         ]);
-        $aboutId = self::insertSeedPage([
+        $aboutId = self::insertSeedPage($businessId, [
             'title' => 'Tentang', 'slug' => 'tentang', 'status' => 'published', 'sort_order' => 1,
             'excerpt' => 'Kenali kami lebih dekat.',
             'meta_title' => 'Tentang Kami',
         ]);
-        $servicesId = self::insertSeedPage([
+        $servicesId = self::insertSeedPage($businessId, [
             'title' => 'Layanan', 'slug' => 'layanan', 'status' => 'published', 'sort_order' => 2,
             'excerpt' => 'Pilih layanan yang paling sesuai.',
             'meta_title' => 'Layanan',
         ]);
-        $contactId = self::insertSeedPage([
+        $contactId = self::insertSeedPage($businessId, [
             'title' => 'Kontak', 'slug' => 'kontak', 'status' => 'published', 'sort_order' => 3,
             'excerpt' => 'Hubungi kami.',
             'meta_title' => 'Kontak',
@@ -263,22 +204,22 @@ class Cms
             ],
         ];
         foreach ($home as $type => $content) {
-            self::insertSeedBlock($homeId, $type, $content);
+            self::insertSeedBlock($businessId, $homeId, $type, $content);
         }
 
-        self::insertSeedBlock($aboutId, 'rich_text', [
+        self::insertSeedBlock($businessId, $aboutId, 'rich_text', [
             'title' => 'Tentang kami',
             'html' => '<p>Kami adalah tim yang percaya bahwa waktu adalah bagian penting dari sebuah layanan. Karena itu kami membuat proses reservasi yang sederhana, jelas, dan bisa diandalkan.</p><p>Setiap sesi dirancang agar Anda mendapatkan perhatian penuh, tanpa distraksi administrasi.</p>',
             'width' => 'narrow',
         ]);
-        self::insertSeedBlock($aboutId, 'stats', [
+        self::insertSeedBlock($businessId, $aboutId, 'stats', [
             'items' => [
                 ['value' => '10+', 'label' => 'Tahun pengalaman'],
                 ['value' => '1.200+', 'label' => 'Sesi terlaksana'],
                 ['value' => '98%', 'label' => 'Pelanggan kembali'],
             ],
         ]);
-        self::insertSeedBlock($aboutId, 'cta', [
+        self::insertSeedBlock($businessId, $aboutId, 'cta', [
             'title' => 'Ingin mengenal kami lebih jauh?',
             'text' => 'Mulai dari percakapan singkat, tanpa komitmen.',
             'button_label' => 'Hubungi kami',
@@ -286,36 +227,37 @@ class Cms
             'theme' => 'dark',
         ]);
 
-        self::insertSeedBlock($servicesId, 'rich_text', [
+        self::insertSeedBlock($businessId, $servicesId, 'rich_text', [
             'title' => 'Layanan',
             'html' => '<p>Pilih durasi yang sesuai dengan kebutuhan Anda. Semua layanan bisa dipesan langsung melalui halaman booking.</p>',
             'width' => 'narrow',
         ]);
-        self::insertSeedBlock($servicesId, 'booking', [
+        self::insertSeedBlock($businessId, $servicesId, 'booking', [
             'eyebrow' => 'Daftar layanan',
             'title' => 'Temukan waktu yang cocok',
             'text' => 'Slot tersedia diperbarui secara otomatis mengikuti jadwal tim kami.',
             'button_label' => 'Lihat jadwal tersedia',
         ]);
 
-        self::insertSeedBlock($contactId, 'rich_text', [
+        self::insertSeedBlock($businessId, $contactId, 'rich_text', [
             'title' => 'Hubungi kami',
             'html' => '<p>Ada pertanyaan sebelum memesan? Kirim pesan melalui email atau WhatsApp. Kami biasanya membalas pada jam operasional.</p>',
             'width' => 'narrow',
         ]);
-        self::insertSeedBlock($contactId, 'contact', [
+        self::insertSeedBlock($businessId, $contactId, 'contact', [
             'title' => 'Kontak',
             'text' => 'Kami siap membantu Anda memilih jadwal yang tepat.',
         ]);
     }
 
-    private static function seedPosts(): void
+    private static function seedPosts(int $businessId): void
     {
         Db::execute(
-            'INSERT INTO posts (title, slug, excerpt, content, cover, category, tags, status, published_at,
-                meta_title, meta_description) VALUES (:title, :slug, :excerpt, :content, :cover, :category, :tags,
+            'INSERT INTO posts (business_id, title, slug, excerpt, content, cover, category, tags, status, published_at,
+                meta_title, meta_description) VALUES (:business_id, :title, :slug, :excerpt, :content, :cover, :category, :tags,
                 :status, :published_at, :meta_title, :meta_description)',
             [
+                ':business_id' => $businessId,
                 ':title' => 'Cara menyiapkan jadwal yang tidak bentrok',
                 ':slug' => 'cara-menyiapkan-jadwal-yang-tidak-bentrok',
                 ':excerpt' => 'Tiga kebiasaan sederhana agar setiap sesi berjalan tepat waktu dan tidak saling menimpa.',
@@ -335,12 +277,13 @@ class Cms
         );
     }
 
-    private static function insertSeedPage(array $data): int
+    private static function insertSeedPage(int $businessId, array $data): int
     {
         return Db::execute(
-            'INSERT INTO pages (title, slug, excerpt, content, template, status, is_home, meta_title, meta_description, sort_order)
-             VALUES (:title, :slug, :excerpt, :content, :template, :status, :is_home, :meta_title, :meta_description, :sort_order)',
+            'INSERT INTO pages (business_id, title, slug, excerpt, content, template, status, is_home, meta_title, meta_description, sort_order)
+             VALUES (:business_id, :title, :slug, :excerpt, :content, :template, :status, :is_home, :meta_title, :meta_description, :sort_order)',
             [
+                ':business_id' => $businessId,
                 ':title' => $data['title'], ':slug' => $data['slug'],
                 ':excerpt' => $data['excerpt'] ?? '', ':content' => $data['content'] ?? '',
                 ':template' => $data['template'] ?? 'default', ':status' => $data['status'] ?? 'published',
@@ -351,15 +294,16 @@ class Cms
         );
     }
 
-    private static function insertSeedBlock(int $pageId, string $type, array $content): void
+    private static function insertSeedBlock(int $businessId, int $pageId, string $type, array $content): void
     {
         Db::execute(
-            'INSERT INTO blocks (page_id, type, content, sort_order, is_active) VALUES (:page_id, :type, :content, :sort_order, 1)',
+            'INSERT INTO blocks (business_id, page_id, type, content, sort_order, is_active) VALUES (:business_id, :page_id, :type, :content, :sort_order, 1)',
             [
+                ':business_id' => $businessId,
                 ':page_id' => $pageId,
                 ':type' => $type,
                 ':content' => json_encode($content, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-                ':sort_order' => Db::count('SELECT COALESCE(MAX(sort_order), 0) + 1 FROM blocks WHERE page_id = :p', [':p' => $pageId]),
+                ':sort_order' => Db::count('SELECT COALESCE(MAX(sort_order), 0) + 1 FROM blocks WHERE page_id = :p AND business_id = :bid', [':p' => $pageId, ':bid' => $businessId]),
             ]
         );
     }
@@ -368,15 +312,20 @@ class Cms
 
     public static function settings(): array
     {
-        if (self::$settings !== null) {
+        $businessId = Tenant::id();
+        if ($businessId <= 0) {
+            return self::DEFAULT_SETTINGS;
+        }
+        if (self::$settings !== null && self::$settingsBusinessId === $businessId) {
             return self::$settings;
         }
         self::install();
-        $rows = Db::query('SELECT key, value FROM settings');
+        $rows = Db::query('SELECT key, value FROM settings WHERE business_id = :bid', [':bid' => $businessId]);
         $values = self::DEFAULT_SETTINGS;
         foreach ($rows as $row) {
             $values[$row['key']] = $row['value'];
         }
+        self::$settingsBusinessId = $businessId;
         return self::$settings = $values;
     }
 
@@ -389,15 +338,20 @@ class Cms
     public static function saveSettings(array $input): void
     {
         self::install();
-        $stmt = Db::pdo()->prepare('INSERT INTO settings (key, value) VALUES (:key, :value)
-            ON CONFLICT(key) DO UPDATE SET value = excluded.value');
+        $businessId = Tenant::id();
+        if ($businessId <= 0) {
+            throw new RuntimeException('Konteks bisnis tidak valid.');
+        }
+        $stmt = Db::pdo()->prepare('INSERT INTO settings (business_id, key, value) VALUES (:bid, :key, :value)
+            ON CONFLICT(business_id, key) DO UPDATE SET value = excluded.value');
         foreach (self::SETTING_KEYS as $key) {
             if (!array_key_exists($key, $input)) {
                 continue;
             }
-            $stmt->execute([':key' => $key, ':value' => trim((string)$input[$key])]);
+            $stmt->execute([':bid' => $businessId, ':key' => $key, ':value' => trim((string)$input[$key])]);
         }
         self::$settings = null;
+        self::$settingsBusinessId = null;
     }
 
     /** Pengaturan yang aman dibagikan ke API publik. */
@@ -436,49 +390,55 @@ class Cms
     public static function pages(bool $onlyPublished = true): array
     {
         self::install();
-        $sql = 'SELECT * FROM pages';
+        $businessId = Tenant::id();
+        $sql = 'SELECT * FROM pages WHERE business_id = :bid';
         if ($onlyPublished) {
-            $sql .= " WHERE status = 'published'";
+            $sql .= " AND status = 'published'";
         }
         $sql .= ' ORDER BY sort_order ASC, title ASC';
-        return Db::query($sql);
+        return Db::query($sql, [':bid' => $businessId]);
     }
 
     public static function page(int $id): ?array
     {
         self::install();
-        return Db::find('SELECT * FROM pages WHERE id = :id', [':id' => $id]);
+        return Db::find('SELECT * FROM pages WHERE id = :id AND business_id = :bid', [':id' => $id, ':bid' => Tenant::id()]);
     }
 
     public static function pageBySlug(string $slug, bool $onlyPublished = true): ?array
     {
         self::install();
-        $sql = 'SELECT * FROM pages WHERE slug = :slug';
+        $sql = 'SELECT * FROM pages WHERE slug = :slug AND business_id = :bid';
         if ($onlyPublished) {
             $sql .= " AND status = 'published'";
         }
-        return Db::find($sql, [':slug' => $slug]);
+        return Db::find($sql, [':slug' => $slug, ':bid' => Tenant::id()]);
     }
 
     public static function homePage(): ?array
     {
         self::install();
-        $page = Db::find("SELECT * FROM pages WHERE is_home = 1 AND status = 'published' LIMIT 1");
+        $businessId = Tenant::id();
+        $page = Db::find("SELECT * FROM pages WHERE business_id = :bid AND is_home = 1 AND status = 'published' LIMIT 1", [':bid' => $businessId]);
         if ($page) {
             return $page;
         }
-        return Db::find("SELECT * FROM pages WHERE status = 'published' ORDER BY sort_order ASC, id ASC LIMIT 1");
+        return Db::find("SELECT * FROM pages WHERE business_id = :bid AND status = 'published' ORDER BY sort_order ASC, id ASC LIMIT 1", [':bid' => $businessId]);
     }
 
     public static function navPages(): array
     {
         self::install();
-        return Db::query("SELECT * FROM pages WHERE status = 'published' AND is_home = 0 ORDER BY sort_order ASC, title ASC");
+        return Db::query("SELECT * FROM pages WHERE business_id = :bid AND status = 'published' AND is_home = 0 ORDER BY sort_order ASC, title ASC", [':bid' => Tenant::id()]);
     }
 
     public static function savePage(array $data, ?int $id = null): int
     {
         self::install();
+        $businessId = Tenant::id();
+        if ($businessId <= 0) {
+            throw new RuntimeException('Konteks bisnis tidak valid.');
+        }
         $title = trim((string)($data['title'] ?? ''));
         if ($title === '') {
             throw new RuntimeException('Judul halaman wajib diisi.');
@@ -495,6 +455,7 @@ class Cms
         $isHome = !empty($data['is_home']) ? 1 : 0;
 
         $params = [
+            ':business_id' => $businessId,
             ':title' => $title,
             ':slug' => $slug,
             ':excerpt' => trim((string)($data['excerpt'] ?? '')),
@@ -512,7 +473,7 @@ class Cms
         $pdo->beginTransaction();
         try {
             if ($isHome === 1) {
-                $pdo->exec('UPDATE pages SET is_home = 0');
+                Db::affect('UPDATE pages SET is_home = 0 WHERE business_id = :bid', [':bid' => $businessId]);
             }
             if ($id !== null) {
                 $params[':id'] = $id;
@@ -520,12 +481,12 @@ class Cms
                 Db::affect('UPDATE pages SET title = :title, slug = :slug, excerpt = :excerpt, content = :content,
                     template = :template, status = :status, is_home = :is_home, meta_title = :meta_title,
                     meta_description = :meta_description, og_image = :og_image, sort_order = :sort_order,
-                    updated_at = :updated_at WHERE id = :id', $params);
+                    updated_at = :updated_at WHERE id = :id AND business_id = :business_id', $params);
                 $pdo->commit();
                 return $id;
             }
-            $newId = Db::execute('INSERT INTO pages (title, slug, excerpt, content, template, status, is_home,
-                meta_title, meta_description, og_image, sort_order) VALUES (:title, :slug, :excerpt, :content,
+            $newId = Db::execute('INSERT INTO pages (business_id, title, slug, excerpt, content, template, status, is_home,
+                meta_title, meta_description, og_image, sort_order) VALUES (:business_id, :title, :slug, :excerpt, :content,
                 :template, :status, :is_home, :meta_title, :meta_description, :og_image, :sort_order)', $params);
             $pdo->commit();
             return $newId;
@@ -538,6 +499,7 @@ class Cms
     public static function deletePage(int $id): void
     {
         self::install();
+        $businessId = Tenant::id();
         $page = self::page($id);
         if (!$page) {
             return;
@@ -545,8 +507,8 @@ class Cms
         if ((int)$page['is_home'] === 1) {
             throw new RuntimeException('Halaman beranda tidak bisa dihapus. Jadikan halaman lain sebagai beranda terlebih dahulu.');
         }
-        Db::affect('DELETE FROM blocks WHERE page_id = :id', [':id' => $id]);
-        Db::affect('DELETE FROM pages WHERE id = :id', [':id' => $id]);
+        Db::affect('DELETE FROM blocks WHERE page_id = :id AND business_id = :bid', [':id' => $id, ':bid' => $businessId]);
+        Db::affect('DELETE FROM pages WHERE id = :id AND business_id = :bid', [':id' => $id, ':bid' => $businessId]);
     }
 
     /* ===================== blok ===================== */
@@ -554,12 +516,12 @@ class Cms
     public static function blocks(int $pageId, bool $onlyActive = true): array
     {
         self::install();
-        $sql = 'SELECT * FROM blocks WHERE page_id = :page_id';
+        $sql = 'SELECT * FROM blocks WHERE page_id = :page_id AND business_id = :bid';
         if ($onlyActive) {
             $sql .= ' AND is_active = 1';
         }
         $sql .= ' ORDER BY sort_order ASC, id ASC';
-        $rows = Db::query($sql, [':page_id' => $pageId]);
+        $rows = Db::query($sql, [':page_id' => $pageId, ':bid' => Tenant::id()]);
         foreach ($rows as &$row) {
             $row['data'] = json_decode((string)$row['content'], true) ?: [];
         }
@@ -569,7 +531,7 @@ class Cms
     public static function block(int $id): ?array
     {
         self::install();
-        $row = Db::find('SELECT * FROM blocks WHERE id = :id', [':id' => $id]);
+        $row = Db::find('SELECT * FROM blocks WHERE id = :id AND business_id = :bid', [':id' => $id, ':bid' => Tenant::id()]);
         if ($row) {
             $row['data'] = json_decode((string)$row['content'], true) ?: [];
         }
@@ -579,13 +541,18 @@ class Cms
     public static function addBlock(int $pageId, string $type): int
     {
         self::install();
+        $businessId = Tenant::id();
         if (!isset(Blocks::types()[$type])) {
             throw new RuntimeException('Jenis blok tidak dikenal.');
         }
-        $sort = Db::count('SELECT COALESCE(MAX(sort_order), 0) + 1 FROM blocks WHERE page_id = :p', [':p' => $pageId]);
+        if (!self::page($pageId)) {
+            throw new RuntimeException('Halaman tidak ditemukan.');
+        }
+        $sort = Db::count('SELECT COALESCE(MAX(sort_order), 0) + 1 FROM blocks WHERE page_id = :p AND business_id = :bid', [':p' => $pageId, ':bid' => $businessId]);
         return Db::execute(
-            'INSERT INTO blocks (page_id, type, content, sort_order, is_active) VALUES (:page_id, :type, :content, :sort, 1)',
+            'INSERT INTO blocks (business_id, page_id, type, content, sort_order, is_active) VALUES (:bid, :page_id, :type, :content, :sort, 1)',
             [
+                ':bid' => $businessId,
                 ':page_id' => $pageId,
                 ':type' => $type,
                 ':content' => json_encode(Blocks::defaultContent($type), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
@@ -597,22 +564,24 @@ class Cms
     public static function saveBlock(int $id, array $content, bool $active): void
     {
         self::install();
-        Db::affect('UPDATE blocks SET content = :content, is_active = :active WHERE id = :id', [
+        Db::affect('UPDATE blocks SET content = :content, is_active = :active WHERE id = :id AND business_id = :bid', [
             ':content' => json_encode($content, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             ':active' => $active ? 1 : 0,
             ':id' => $id,
+            ':bid' => Tenant::id(),
         ]);
     }
 
     public static function deleteBlock(int $id): void
     {
         self::install();
-        Db::affect('DELETE FROM blocks WHERE id = :id', [':id' => $id]);
+        Db::affect('DELETE FROM blocks WHERE id = :id AND business_id = :bid', [':id' => $id, ':bid' => Tenant::id()]);
     }
 
     public static function moveBlock(int $id, int $direction): void
     {
         self::install();
+        $businessId = Tenant::id();
         $block = self::block($id);
         if (!$block) {
             return;
@@ -620,17 +589,17 @@ class Cms
         $op = $direction < 0 ? '<' : '>';
         $order = $direction < 0 ? 'DESC' : 'ASC';
         $neighbor = Db::find(
-            "SELECT * FROM blocks WHERE page_id = :page_id AND sort_order $op :sort ORDER BY sort_order $order LIMIT 1",
-            [':page_id' => (int)$block['page_id'], ':sort' => (int)$block['sort_order']]
+            "SELECT * FROM blocks WHERE page_id = :page_id AND business_id = :bid AND sort_order $op :sort ORDER BY sort_order $order LIMIT 1",
+            [':page_id' => (int)$block['page_id'], ':bid' => $businessId, ':sort' => (int)$block['sort_order']]
         );
         if (!$neighbor) {
             return;
         }
-        Db::affect('UPDATE blocks SET sort_order = :sort WHERE id = :id', [
-            ':sort' => (int)$neighbor['sort_order'], ':id' => (int)$block['id'],
+        Db::affect('UPDATE blocks SET sort_order = :sort WHERE id = :id AND business_id = :bid', [
+            ':sort' => (int)$neighbor['sort_order'], ':id' => (int)$block['id'], ':bid' => $businessId,
         ]);
-        Db::affect('UPDATE blocks SET sort_order = :sort WHERE id = :id', [
-            ':sort' => (int)$block['sort_order'], ':id' => (int)$neighbor['id'],
+        Db::affect('UPDATE blocks SET sort_order = :sort WHERE id = :id AND business_id = :bid', [
+            ':sort' => (int)$block['sort_order'], ':id' => (int)$neighbor['id'], ':bid' => $businessId,
         ]);
     }
 
@@ -639,18 +608,22 @@ class Cms
     public static function media(): array
     {
         self::install();
-        return Db::query('SELECT * FROM media ORDER BY created_at DESC, id DESC');
+        return Db::query('SELECT * FROM media WHERE business_id = :bid ORDER BY created_at DESC, id DESC', [':bid' => Tenant::id()]);
     }
 
     public static function mediaItem(int $id): ?array
     {
         self::install();
-        return Db::find('SELECT * FROM media WHERE id = :id', [':id' => $id]);
+        return Db::find('SELECT * FROM media WHERE id = :id AND business_id = :bid', [':id' => $id, ':bid' => Tenant::id()]);
     }
 
     public static function addMedia(array $file, string $alt = ''): int
     {
         self::install();
+        $businessId = Tenant::id();
+        if ($businessId <= 0) {
+            throw new RuntimeException('Konteks bisnis tidak valid.');
+        }
         if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
             throw new RuntimeException('Upload gagal. Kode error: ' . (int)($file['error'] ?? -1));
         }
@@ -668,7 +641,8 @@ class Cms
         if (!isset($allowed[$mime])) {
             throw new RuntimeException('Format gambar harus JPG, PNG, WEBP, atau GIF.');
         }
-        $dir = APP_ROOT . '/public/uploads';
+        $folder = 'b' . $businessId;
+        $dir = APP_ROOT . '/public/uploads/' . $folder;
         if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
             throw new RuntimeException('Folder upload tidak bisa dibuat.');
         }
@@ -677,9 +651,10 @@ class Cms
             throw new RuntimeException('Gagal menyimpan file upload.');
         }
         return Db::execute(
-            'INSERT INTO media (filename, original_name, mime, size, alt) VALUES (:filename, :original_name, :mime, :size, :alt)',
+            'INSERT INTO media (business_id, filename, original_name, mime, size, alt) VALUES (:bid, :filename, :original_name, :mime, :size, :alt)',
             [
-                ':filename' => $filename,
+                ':bid' => $businessId,
+                ':filename' => $folder . '/' . $filename,
                 ':original_name' => (string)($file['name'] ?? $filename),
                 ':mime' => $mime,
                 ':size' => $size,
@@ -690,7 +665,7 @@ class Cms
 
     public static function updateMediaAlt(int $id, string $alt): void
     {
-        Db::affect('UPDATE media SET alt = :alt WHERE id = :id', [':alt' => trim($alt), ':id' => $id]);
+        Db::affect('UPDATE media SET alt = :alt WHERE id = :id AND business_id = :bid', [':alt' => trim($alt), ':id' => $id, ':bid' => Tenant::id()]);
     }
 
     public static function deleteMedia(int $id): void
@@ -704,7 +679,7 @@ class Cms
         if (is_file($path)) {
             @unlink($path);
         }
-        Db::affect('DELETE FROM media WHERE id = :id', [':id' => $id]);
+        Db::affect('DELETE FROM media WHERE id = :id AND business_id = :bid', [':id' => $id, ':bid' => Tenant::id()]);
     }
 
     /* ===================== blog ===================== */
@@ -712,18 +687,14 @@ class Cms
     public static function posts(bool $onlyPublished = true, ?string $category = null, ?int $limit = null, int $offset = 0): array
     {
         self::install();
-        $sql = 'SELECT * FROM posts';
-        $where = [];
-        $params = [];
+        $sql = 'SELECT * FROM posts WHERE business_id = :bid';
+        $params = [':bid' => Tenant::id()];
         if ($onlyPublished) {
-            $where[] = "status = 'published'";
+            $sql .= " AND status = 'published'";
         }
         if ($category !== null && $category !== '') {
-            $where[] = 'category = :category';
+            $sql .= ' AND category = :category';
             $params[':category'] = $category;
-        }
-        if ($where) {
-            $sql .= ' WHERE ' . implode(' AND ', $where);
         }
         $sql .= " ORDER BY COALESCE(NULLIF(published_at, ''), created_at) DESC, id DESC";
         if ($limit !== null && $limit > 0) {
@@ -739,18 +710,14 @@ class Cms
     public static function postsCount(bool $onlyPublished = true, ?string $category = null): int
     {
         self::install();
-        $sql = 'SELECT COUNT(*) FROM posts';
-        $where = [];
-        $params = [];
+        $sql = 'SELECT COUNT(*) FROM posts WHERE business_id = :bid';
+        $params = [':bid' => Tenant::id()];
         if ($onlyPublished) {
-            $where[] = "status = 'published'";
+            $sql .= " AND status = 'published'";
         }
         if ($category !== null && $category !== '') {
-            $where[] = 'category = :category';
+            $sql .= ' AND category = :category';
             $params[':category'] = $category;
-        }
-        if ($where) {
-            $sql .= ' WHERE ' . implode(' AND ', $where);
         }
         return Db::count($sql, $params);
     }
@@ -758,24 +725,28 @@ class Cms
     public static function post(int $id): ?array
     {
         self::install();
-        $row = Db::find('SELECT * FROM posts WHERE id = :id', [':id' => $id]);
+        $row = Db::find('SELECT * FROM posts WHERE id = :id AND business_id = :bid', [':id' => $id, ':bid' => Tenant::id()]);
         return $row ? self::hydratePost($row) : null;
     }
 
     public static function postBySlug(string $slug, bool $onlyPublished = true): ?array
     {
         self::install();
-        $sql = 'SELECT * FROM posts WHERE slug = :slug';
+        $sql = 'SELECT * FROM posts WHERE slug = :slug AND business_id = :bid';
         if ($onlyPublished) {
             $sql .= " AND status = 'published'";
         }
-        $row = Db::find($sql, [':slug' => $slug]);
+        $row = Db::find($sql, [':slug' => $slug, ':bid' => Tenant::id()]);
         return $row ? self::hydratePost($row) : null;
     }
 
     public static function savePost(array $data, ?int $id = null): int
     {
         self::install();
+        $businessId = Tenant::id();
+        if ($businessId <= 0) {
+            throw new RuntimeException('Konteks bisnis tidak valid.');
+        }
         $title = trim((string)($data['title'] ?? ''));
         if ($title === '') {
             throw new RuntimeException('Judul postingan wajib diisi.');
@@ -793,6 +764,7 @@ class Cms
         }
 
         $params = [
+            ':business_id' => $businessId,
             ':title' => $title,
             ':slug' => $slug,
             ':excerpt' => trim((string)($data['excerpt'] ?? '')),
@@ -813,19 +785,19 @@ class Cms
             Db::affect('UPDATE posts SET title = :title, slug = :slug, excerpt = :excerpt, content = :content,
                 cover = :cover, category = :category, tags = :tags, status = :status, published_at = :published_at,
                 meta_title = :meta_title, meta_description = :meta_description, og_image = :og_image,
-                updated_at = :updated_at WHERE id = :id', $params);
+                updated_at = :updated_at WHERE id = :id AND business_id = :business_id', $params);
             return $id;
         }
 
-        return Db::execute('INSERT INTO posts (title, slug, excerpt, content, cover, category, tags, status,
-            published_at, meta_title, meta_description, og_image) VALUES (:title, :slug, :excerpt, :content,
+        return Db::execute('INSERT INTO posts (business_id, title, slug, excerpt, content, cover, category, tags, status,
+            published_at, meta_title, meta_description, og_image) VALUES (:business_id, :title, :slug, :excerpt, :content,
             :cover, :category, :tags, :status, :published_at, :meta_title, :meta_description, :og_image)', $params);
     }
 
     public static function deletePost(int $id): void
     {
         self::install();
-        Db::affect('DELETE FROM posts WHERE id = :id', [':id' => $id]);
+        Db::affect('DELETE FROM posts WHERE id = :id AND business_id = :bid', [':id' => $id, ':bid' => Tenant::id()]);
     }
 
     public static function uniquePostSlug(string $slug, ?int $ignoreId = null): string
@@ -835,8 +807,8 @@ class Cms
         $i = 2;
         while (true) {
             $row = $ignoreId !== null
-                ? Db::find('SELECT id FROM posts WHERE slug = :slug AND id != :id', [':slug' => $candidate, ':id' => $ignoreId])
-                : Db::find('SELECT id FROM posts WHERE slug = :slug', [':slug' => $candidate]);
+                ? Db::find('SELECT id FROM posts WHERE slug = :slug AND business_id = :bid AND id != :id', [':slug' => $candidate, ':bid' => Tenant::id(), ':id' => $ignoreId])
+                : Db::find('SELECT id FROM posts WHERE slug = :slug AND business_id = :bid', [':slug' => $candidate, ':bid' => Tenant::id()]);
             if (!$row) {
                 return $candidate;
             }
@@ -847,23 +819,23 @@ class Cms
     public static function postCategories(): array
     {
         self::install();
-        $rows = Db::query("SELECT DISTINCT category FROM posts WHERE category != '' ORDER BY category ASC");
+        $rows = Db::query("SELECT DISTINCT category FROM posts WHERE business_id = :bid AND category != '' ORDER BY category ASC", [':bid' => Tenant::id()]);
         return array_map(static fn(array $r): string => (string)$r['category'], $rows);
     }
 
     public static function postUrl(array $post): string
     {
-        return '/blog/' . ltrim((string)$post['slug'], '/');
+        return Tenant::url('blog/' . ltrim((string)$post['slug'], '/'));
     }
 
     public static function blogUrl(): string
     {
-        return '/blog';
+        return Tenant::url('blog');
     }
 
     public static function blogPageUrl(int $page): string
     {
-        return $page <= 1 ? '/blog' : '/blog/page/' . $page;
+        return $page <= 1 ? Tenant::url('blog') : Tenant::url('blog/page/' . $page);
     }
 
     private static function hydratePost(array $row): array
@@ -1013,9 +985,14 @@ class Cms
     public static function pageUrl(array $page): string
     {
         if ((int)($page['is_home'] ?? 0) === 1) {
-            return '/';
+            return Tenant::url('');
         }
-        return '/' . ltrim((string)$page['slug'], '/');
+        return Tenant::url((string)$page['slug']);
+    }
+
+    public static function homeUrl(): string
+    {
+        return Tenant::url('');
     }
 
     public static function bookingUrl(): string
@@ -1025,9 +1002,9 @@ class Cms
             return $custom;
         }
         if ($custom !== '' && $custom !== 'booking') {
-            return '/' . ltrim($custom, '/');
+            return Tenant::url(ltrim($custom, '/'));
         }
-        return '/booking';
+        return Tenant::bookingUrl();
     }
 
     public static function slugify(string $text): string
@@ -1044,8 +1021,8 @@ class Cms
         $i = 2;
         while (true) {
             $row = $ignoreId !== null
-                ? Db::find('SELECT id FROM pages WHERE slug = :slug AND id != :id', [':slug' => $candidate, ':id' => $ignoreId])
-                : Db::find('SELECT id FROM pages WHERE slug = :slug', [':slug' => $candidate]);
+                ? Db::find('SELECT id FROM pages WHERE slug = :slug AND business_id = :bid AND id != :id', [':slug' => $candidate, ':bid' => Tenant::id(), ':id' => $ignoreId])
+                : Db::find('SELECT id FROM pages WHERE slug = :slug AND business_id = :bid', [':slug' => $candidate, ':bid' => Tenant::id()]);
             if (!$row) {
                 return $candidate;
             }

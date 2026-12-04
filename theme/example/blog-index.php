@@ -22,9 +22,9 @@ use App\Cms;
 <body class="theme-example">
 <header class="tx-header">
   <div class="tx-wrap tx-header__inner">
-    <a class="tx-brand" href="/"><span class="tx-brand__mark"><?= h(mb_strtoupper(mb_substr($siteName, 0, 1))) ?></span><span><?= h($siteName) ?></span></a>
+    <a class="tx-brand" href="<?= h(\App\Cms::homeUrl()) ?>"><span class="tx-brand__mark"><?= h(mb_strtoupper(mb_substr($siteName, 0, 1))) ?></span><span><?= h($siteName) ?></span></a>
     <nav class="tx-nav" aria-label="Navigasi utama">
-      <a href="/">Beranda</a>
+      <a href="<?= h(\App\Cms::homeUrl()) ?>">Beranda</a>
       <a class="is-active" href="<?= h(Cms::blogUrl()) ?>"><?= h($blogTitle) ?></a>
     </nav>
     <a class="button button--primary" href="<?= h(Cms::bookingUrl()) ?>"><?= h(Cms::setting('booking_cta_label', 'Booking Sekarang')) ?></a>
@@ -68,7 +68,7 @@ use App\Cms;
 <footer class="tx-footer">
   <div class="tx-wrap tx-footer__inner">
     <span>© <?= date('Y') ?> <?= h($siteName) ?></span>
-    <a href="/">Beranda</a>
+    <a href="<?= h(\App\Cms::homeUrl()) ?>">Beranda</a>
   </div>
 </footer>
 </body>

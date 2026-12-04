@@ -89,8 +89,9 @@ require __DIR__ . '/_header.php';
 
 <div class="card">
 <h3 style="margin:0 0 10px">Pengaturan kalender</h3>
-<p class="muted">ID kalender: <code><?= h(env('GOOGLE_CALENDAR_ID', 'primary')) ?></code></p>
-<p class="muted">Token disimpan di: <code><?= h(env('GOOGLE_ADMIN_TOKEN_FILE', APP_ROOT . '/storage/booking-admin-token.json')) ?></code></p>
+<p class="muted">ID kalender: <code><?= h(App\Tenant::setting('google_calendar_id', env('GOOGLE_CALENDAR_ID', 'primary'))) ?></code></p>
+<p class="muted">Token disimpan di: <code><?= h($calendar->tokenPath()) ?></code></p>
+<p class="muted" style="margin-bottom:0">Setiap bisnis menghubungkan akun Google Calendar-nya sendiri. Token tidak dibagikan antar bisnis.</p>
 </div>
 
 <?php require __DIR__ . '/_footer.php'; ?>

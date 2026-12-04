@@ -26,12 +26,6 @@ if ($uri !== '/' && is_file($target)) {
     return false;
 }
 
-// Halaman booking (dukung URL bersih dan nama file lama).
-if ($uri === '/booking' || $uri === '/booking/' || $uri === '/booking.php') {
-    require __DIR__ . '/public/booking.php';
-    return true;
-}
-
 // Folder publik tanpa index: biarkan server menanganinya.
 if ($uri !== '/' && is_dir($target) && is_file(rtrim($target, '/') . '/index.php')) {
     return false;

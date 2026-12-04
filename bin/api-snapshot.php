@@ -5,6 +5,7 @@
  *
  * Dipakai build Astro agar tidak membutuhkan server HTTP yang hidup:
  *   php bin/api-snapshot.php --out=theme/landing-astro/astro/.cms-cache
+ *   php bin/api-snapshot.php --business=nama-bisnis --out=.cms-cache
  */
 declare(strict_types=1);
 
@@ -18,20 +19,27 @@ $root = dirname(__DIR__);
 require $root . '/config/env.php';
 require_once $root . '/src/helpers.php';
 require_once $root . '/src/Db.php';
+require_once $root . '/src/Tenant.php';
+require_once $root . '/src/Saas.php';
 require_once $root . '/src/Cms.php';
 require_once $root . '/src/Blocks.php';
 require_once $root . '/src/Api.php';
 
 use App\Api;
 use App\Cms;
+use App\Saas;
+use App\Tenant;
 
 $out = $root . '/storage/api-snapshot';
+$businessSlug = '';
 
 foreach (array_slice($argv, 1) as $arg) {
     if (str_starts_with($arg, '--out=')) {
         $out = substr($arg, 6);
+    } elseif (str_starts_with($arg, '--business=')) {
+        $businessSlug = substr($arg, 11);
     } elseif ($arg === '--help' || $arg === '-h') {
-        fwrite(STDOUT, "Pemakaian: php bin/api-snapshot.php [--out=DIR]\n");
+        fwrite(STDOUT, "Pemakaian: php bin/api-snapshot.php [--out=DIR] [--business=slug]\n");
         exit(0);
     } else {
         fwrite(STDERR, "Opsi tidak dikenal: {$arg}\n");
@@ -51,6 +59,23 @@ if ($out === '' || $out === '/' || $out === $root) {
 }
 
 try {
+    Saas::install();
+
+    if ($businessSlug !== '') {
+        $business = Tenant::setBySlug($businessSlug);
+        if (!$business) {
+            throw new RuntimeException("Bisnis tidak ditemukan: {$businessSlug}");
+        }
+    } else {
+        $business = Tenant::defaultBusiness();
+        if (!$business) {
+            throw new RuntimeException('Belum ada bisnis di database.');
+        }
+        Tenant::set($business);
+    }
+
+    Tenant::setBasePathOverride('');
+    Cms::setPublicBase('');
     Cms::install();
     $count = 0;
 

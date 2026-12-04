@@ -10,8 +10,8 @@ declare(strict_types=1);
 
 use App\Blocks;
 
-if ($isHome && !$is404) {
-    if (siteServeStaticHome(__DIR__ . '/index.html')) {
+if ($isHome && !$is404 && siteStaticHomeForTenant()) {
+    if (siteServeStaticHome(__DIR__ . '/index.html', \App\Tenant::basePath())) {
         return;
     }
 }
@@ -25,7 +25,7 @@ if ($is404): ?>
       <h1 class="hero__title" style="font-size:clamp(2rem,5vw,3.2rem)">Halaman tidak ditemukan</h1>
       <p class="hero__lead" style="margin-inline:auto">Alamat yang Anda buka tidak tersedia atau sudah dipindahkan.</p>
       <div class="button-row" style="justify-content:center">
-        <a class="button button--primary" href="/">Kembali ke beranda</a>
+        <a class="button button--primary" href="<?= h(\App\Cms::homeUrl()) ?>">Kembali ke beranda</a>
         <a class="button button--ghost" href="<?= h(\App\Cms::bookingUrl()) ?>">Booking jadwal</a>
       </div>
     </div>

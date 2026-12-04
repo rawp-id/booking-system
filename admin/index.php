@@ -4,19 +4,20 @@ require __DIR__ . '/_header.php';
 
 use App\{Cms, Db, Booking};
 
-$today = (new DateTimeImmutable('today', new DateTimeZone(env('APP_TIMEZONE', 'Asia/Jakarta'))))->format('Y-m-d');
-$totalToday = Db::count('SELECT COUNT(*) FROM bookings WHERE date = :date AND status != "cancelled"', [':date' => $today]);
+$today = (new DateTimeImmutable('today', new DateTimeZone(App\Tenant::timezone())))->format('Y-m-d');
+$bid = App\Tenant::id();
+$totalToday = Db::count('SELECT COUNT(*) FROM bookings WHERE business_id = :bid AND date = :date AND status != "cancelled"', [':bid' => $bid, ':date' => $today]);
 $totalConfirmed = Booking::countByStatus('confirmed');
 $totalCancelled = Booking::countByStatus('cancelled');
 $upcoming = Db::query(
     'SELECT b.*, s.name AS service_db_name FROM bookings b LEFT JOIN services s ON s.id = b.service_id
-     WHERE b.status != "cancelled" AND b.date >= :today ORDER BY b.date ASC, b.time ASC LIMIT 8',
-    [':today' => $today]
+     WHERE b.business_id = :bid AND b.status != "cancelled" AND b.date >= :today ORDER BY b.date ASC, b.time ASC LIMIT 8',
+    [':bid' => $bid, ':today' => $today]
 );
 $pages = Cms::pages(false);
 $publishedPages = count(array_filter($pages, static fn(array $p): bool => $p['status'] === 'published'));
 $draftPages = count($pages) - $publishedPages;
-$mediaCount = Db::count('SELECT COUNT(*) FROM media');
+$mediaCount = Db::count('SELECT COUNT(*) FROM media WHERE business_id = :bid', [':bid' => $bid]);
 $publishedPosts = Cms::postsCount(true);
 $draftPosts = Cms::postsCount(false) - $publishedPosts;
 $recentPages = array_slice($pages, 0, 5);

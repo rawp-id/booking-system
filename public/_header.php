@@ -48,7 +48,7 @@ $socials = [
 <a class="skip-link" href="#main">Lewati ke konten</a>
 <header class="site-header" id="siteHeader">
   <div class="container site-header__inner">
-    <a class="brand" href="/" aria-label="<?= h($siteName) ?> — beranda">
+    <a class="brand" href="<?= h(Cms::homeUrl()) ?>" aria-label="<?= h($siteName) ?> — beranda">
       <?php if ($logo !== ''): ?>
         <img class="brand__logo" src="<?= h($logo) ?>" alt="<?= h($siteName) ?>">
       <?php else: ?>
@@ -58,7 +58,7 @@ $socials = [
     </a>
 
     <nav class="site-nav" id="siteNav" aria-label="Navigasi utama">
-      <a class="site-nav__link <?= $isHome ? 'is-active' : '' ?>" href="/">Beranda</a>
+      <a class="site-nav__link <?= $isHome ? 'is-active' : '' ?>" href="<?= h(Cms::homeUrl()) ?>">Beranda</a>
       <?php foreach ($navPages as $navPage): ?>
         <a class="site-nav__link <?= $currentSlug === $navPage['slug'] ? 'is-active' : '' ?>" href="<?= h(Cms::pageUrl($navPage)) ?>"><?= h($navPage['title']) ?></a>
       <?php endforeach; ?>

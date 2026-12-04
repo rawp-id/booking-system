@@ -6,7 +6,8 @@
  * Pemakaian:
  *   php bin/export.php --out=dist
  *   php bin/export.php --out=dist --clean
- *   php bin/export.php --out=dist --booking-url=https://app.contoh.com/booking
+ *   php bin/export.php --out=dist --business=nama-bisnis
+ *   php bin/export.php --out=dist --booking-url=https://app.contoh.com/b/nama-bisnis/booking
  *
  * Hasil: HTML semua halaman + blog, aset, tema aktif, dan snapshot JSON API.
  * Booking tidak bisa statis; exporter membuat halaman pengalihan ke instance
@@ -24,6 +25,8 @@ $root = dirname(__DIR__);
 require $root . '/config/env.php';
 require_once $root . '/src/helpers.php';
 require_once $root . '/src/Db.php';
+require_once $root . '/src/Tenant.php';
+require_once $root . '/src/Saas.php';
 require_once $root . '/src/Cms.php';
 require_once $root . '/src/Blocks.php';
 require_once $root . '/src/Api.php';
@@ -31,10 +34,13 @@ require_once $root . '/public/_view.php';
 
 use App\Api;
 use App\Cms;
+use App\Saas;
+use App\Tenant;
 
 $options = [
     'out' => $root . '/dist',
     'booking-url' => '',
+    'business' => '',
     'clean' => false,
 ];
 
@@ -43,10 +49,12 @@ foreach (array_slice($argv, 1) as $arg) {
         $options['clean'] = true;
     } elseif (str_starts_with($arg, '--out=')) {
         $options['out'] = substr($arg, 6);
+    } elseif (str_starts_with($arg, '--business=')) {
+        $options['business'] = substr($arg, 11);
     } elseif (str_starts_with($arg, '--booking-url=')) {
         $options['booking-url'] = substr($arg, 14);
     } elseif ($arg === '--help' || $arg === '-h') {
-        fwrite(STDOUT, "Pemakaian: php bin/export.php --out=dist [--clean] [--booking-url=URL]\n");
+        fwrite(STDOUT, "Pemakaian: php bin/export.php --out=dist [--clean] [--business=slug] [--booking-url=URL]\n");
         exit(0);
     } else {
         fwrite(STDERR, "Opsi tidak dikenal: {$arg}\n");
@@ -68,6 +76,26 @@ if ($options['clean'] && is_dir($out)) {
     exportRrmdir($out);
 }
 
+Saas::install();
+
+$business = null;
+if ($options['business'] !== '') {
+    $business = Tenant::setBySlug($options['business']);
+    if (!$business) {
+        fwrite(STDERR, "Bisnis tidak ditemukan: {$options['business']}\n");
+        exit(1);
+    }
+} else {
+    $business = Tenant::defaultBusiness();
+    if (!$business) {
+        fwrite(STDERR, "Belum ada bisnis di database. Daftarkan bisnis terlebih dahulu.\n");
+        exit(1);
+    }
+    Tenant::set($business);
+}
+
+// Export statis memakai URL root-relative milik situs itu sendiri.
+Tenant::setBasePathOverride('');
 Cms::setPublicBase('');
 Cms::install();
 

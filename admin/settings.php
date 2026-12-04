@@ -7,7 +7,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/_init.php';
 requireAdmin();
 
-use App\Cms;
+use App\{Cms, Saas, Tenant};
 
 $notice = '';
 $error = '';
@@ -18,6 +18,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         try {
             Cms::saveSettings($_POST);
+            Saas::updateBusiness(Tenant::id(), [
+                'name' => (string)($_POST['site_name'] ?? ''),
+                'owner_email' => (string)($_POST['contact_email'] ?? ''),
+                'phone' => (string)($_POST['contact_phone'] ?? ''),
+                'timezone' => (string)($_POST['timezone'] ?? Tenant::timezone()),
+                'currency' => (string)($_POST['currency'] ?? Tenant::currency()),
+                'opening_time' => (string)($_POST['opening_time'] ?? '09:00'),
+                'closing_time' => (string)($_POST['closing_time'] ?? '17:00'),
+                'working_days' => (string)($_POST['working_days'] ?? '1,2,3,4,5,6'),
+                'slot_interval' => (string)($_POST['slot_interval'] ?? '30'),
+                'min_notice_minutes' => (string)($_POST['min_notice_minutes'] ?? '60'),
+                'max_days_ahead' => (string)($_POST['max_days_ahead'] ?? '60'),
+                'google_calendar_id' => (string)($_POST['google_calendar_id'] ?? 'primary'),
+            ]);
             $_SESSION['admin_csrf'] = bin2hex(random_bytes(32));
             header('Location: settings.php?saved=1');
             exit;
@@ -43,7 +57,7 @@ require __DIR__ . '/_header.php';
     <p class="sub">Identitas, kontak, sosial, dan SEO yang dipakai di seluruh halaman publik.</p>
   </div>
   <div class="actions-row">
-    <a class="btn" href="/" target="_blank" rel="noopener">Lihat situs</a>
+    <a class="btn" href="<?= h(Tenant::url('')) ?>" target="_blank" rel="noopener">Lihat situs</a>
   </div>
 </div>
 
@@ -203,6 +217,61 @@ require __DIR__ . '/_header.php';
         <label>Export statis</label>
         <input value="php bin/export.php --out=dist" readonly onclick="this.select()">
         <div class="help">Menghasilkan HTML, aset, dan JSON API di folder <code>dist/</code>.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin:0 0 14px">Operasional booking &amp; bisnis</h3>
+    <p class="muted" style="margin:0 0 14px">Pengaturan ini berlaku untuk situs dan halaman booking bisnis Anda.</p>
+    <div class="settings-grid">
+      <div class="field">
+        <label>Alamat situs publik</label>
+        <input value="<?= h(Tenant::url('')) ?>" readonly onclick="this.select()">
+        <div class="help">Bagikan tautan ini ke pelanggan.</div>
+      </div>
+      <div class="field">
+        <label>Slug bisnis</label>
+        <input value="<?= h(Tenant::slug()) ?>" readonly>
+        <div class="help">Dipakai pada URL <code>/b/<?= h(Tenant::slug()) ?></code>.</div>
+      </div>
+      <div class="field">
+        <label for="timezone">Zona waktu</label>
+        <input id="timezone" name="timezone" value="<?= h(Tenant::timezone()) ?>" placeholder="Asia/Jakarta">
+      </div>
+      <div class="field">
+        <label for="currency">Mata uang</label>
+        <input id="currency" name="currency" value="<?= h(Tenant::currency()) ?>" placeholder="IDR">
+      </div>
+      <div class="field">
+        <label for="openingTime">Jam buka</label>
+        <input id="openingTime" type="time" name="opening_time" value="<?= h(Tenant::setting('opening_time', '09:00')) ?>">
+      </div>
+      <div class="field">
+        <label for="closingTime">Jam tutup</label>
+        <input id="closingTime" type="time" name="closing_time" value="<?= h(Tenant::setting('closing_time', '17:00')) ?>">
+      </div>
+      <div class="field">
+        <label for="workingDays">Hari operasional</label>
+        <input id="workingDays" name="working_days" value="<?= h(Tenant::setting('working_days', '1,2,3,4,5,6')) ?>" placeholder="1,2,3,4,5,6">
+        <div class="help">1=Senin … 7=Minggu, pisahkan dengan koma.</div>
+      </div>
+      <div class="field">
+        <label for="slotInterval">Interval slot (menit)</label>
+        <input id="slotInterval" type="number" min="5" name="slot_interval" value="<?= h(Tenant::setting('slot_interval', '30')) ?>">
+      </div>
+      <div class="field">
+        <label for="minNotice">Minimal pemberitahuan (menit)</label>
+        <input id="minNotice" type="number" min="0" name="min_notice_minutes" value="<?= h(Tenant::setting('min_notice_minutes', '60')) ?>">
+      </div>
+      <div class="field">
+        <label for="maxDays">Booking maksimal (hari ke depan)</label>
+        <input id="maxDays" type="number" min="1" name="max_days_ahead" value="<?= h(Tenant::setting('max_days_ahead', '60')) ?>">
+      </div>
+      <div class="field">
+        <label for="calendarId">ID Google Calendar</label>
+        <input id="calendarId" name="google_calendar_id" value="<?= h(Tenant::setting('google_calendar_id', 'primary')) ?>" placeholder="primary">
+        <div class="help">Gunakan <code>primary</code> atau ID kalender bisnis.</div>
       </div>
     </div>
   </div>

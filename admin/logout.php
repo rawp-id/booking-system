@@ -4,6 +4,23 @@ require __DIR__ . '/../config/env.php';
 require __DIR__ . '/../src/Auth.php';
 use App\Auth;
 session_start();
+
+// Jika admin tenant ini dibuka lewat impersonasi master, jangan hancurkan
+// sesi master — cukup lepaskan sesi pemilik dan kembali ke panel master.
+if (!empty($_SESSION['platform_impersonator'])) {
+    $businessId = (int)($_SESSION['platform_impersonator_business'] ?? 0);
+    unset(
+        $_SESSION['user_id'],
+        $_SESSION['admin_logged_in'],
+        $_SESSION['admin_user'],
+        $_SESSION['admin_login_at'],
+        $_SESSION['platform_impersonator'],
+        $_SESSION['platform_impersonator_business']
+    );
+    header('Location: ' . ($businessId > 0 ? '/master/business-edit.php?id=' . $businessId : '/master/businesses.php'));
+    exit;
+}
+
 Auth::logout();
 header('Location: login.php');
 exit;

@@ -77,7 +77,7 @@ require __DIR__ . '/_header.php';
 <input name="duration" type="number" min="5" value="<?= h($edit['duration'] ?? '') ?>" required>
 </div>
 <div>
-<label>Harga (<?= h(env('APP_CURRENCY', 'IDR')) ?>)</label>
+<label>Harga (<?= h(App\Tenant::currency()) ?>)</label>
 <input name="price" type="number" min="0" value="<?= h($edit['price'] ?? '') ?>">
 </div>
 <div>
@@ -115,7 +115,7 @@ require __DIR__ . '/_header.php';
 <td><?= (int)$s['id'] ?></td>
 <td><?= h($s['name']) ?></td>
 <td><?= (int)$s['duration'] ?> menit</td>
-<td><?= h(env('APP_CURRENCY', 'IDR')) ?> <?= (int)$s['price'] ?></td>
+<td><?= h(App\Tenant::currency()) ?> <?= (int)$s['price'] ?></td>
 <td><?= (int)$s['sort_order'] ?></td>
 <td><span class="badge badge<?= $s['is_active'] ? 'Confirmed' : 'Cancelled' ?>"><?= $s['is_active'] ? 'Aktif' : 'Nonaktif' ?></span></td>
 <td>

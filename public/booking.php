@@ -12,24 +12,56 @@ declare(strict_types=1);
 require __DIR__ . '/../config/env.php';
 require_once __DIR__ . '/../src/helpers.php';
 require_once __DIR__ . '/../src/Db.php';
+require_once __DIR__ . '/../src/Tenant.php';
+require_once __DIR__ . '/../src/Saas.php';
+require_once __DIR__ . '/../src/Auth.php';
 require_once __DIR__ . '/../src/Booking.php';
 require_once __DIR__ . '/../src/Calendar.php';
 require_once __DIR__ . '/../src/Cms.php';
 
-use App\{Db, Booking, Calendar, Cms};
+use App\{Db, Booking, Calendar, Cms, Saas, Tenant};
 
-session_start();
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_start();
+}
+Saas::install();
+
 if (empty($_SESSION['booking_csrf'])) {
     $_SESSION['booking_csrf'] = bin2hex(random_bytes(32));
 }
 
-$siteName = Cms::setting('site_name', (string)env('APP_NAME', 'Booking Appointment'));
+// Jika diakses langsung (mis. Apache memetakan /booking ke file ini),
+// tentukan tenant dari URL /b/{slug}/booking atau sesi terakhir.
+if (Tenant::id() <= 0) {
+    $path = (string)(parse_url((string)($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?? '/');
+    if (preg_match('~^/b/([a-z0-9][a-z0-9-]*)/booking(?:\.php)?/?$~', $path, $m)) {
+        Tenant::setBySlug($m[1]);
+    }
+    if (Tenant::id() <= 0) {
+        $slug = (string)($_SESSION['booking_business_slug'] ?? '');
+        $business = $slug !== '' ? Tenant::findBySlug($slug) : null;
+        if (!$business) {
+            $business = Tenant::defaultBusiness();
+        }
+        Tenant::set($business);
+    }
+}
+if (Tenant::id() <= 0) {
+    http_response_code(404);
+    echo 'Bisnis tidak ditemukan.';
+    exit;
+}
+Cms::install();
 
-$tzName = env('APP_TIMEZONE', 'Asia/Jakarta');
+$bookingBase = Tenant::url('booking');
+$siteName = Cms::setting('site_name', Tenant::name());
+
+$tzName = Tenant::timezone();
 $tz = new DateTimeZone($tzName);
+$tzLabel = ['Asia/Jakarta' => 'WIB', 'Asia/Makassar' => 'WITA', 'Asia/Jayapura' => 'WIT'][$tzName] ?? $tzName;
 $todayObj = new DateTimeImmutable('today', $tz);
 $today = $todayObj->format('Y-m-d');
-$maxDays = (int)env('MAX_DAYS_AHEAD', 60);
+$maxDays = (int)Tenant::setting('max_days_ahead', 60);
 $maxDateObj = $todayObj->modify('+' . $maxDays . ' days');
 $maxDate = $maxDateObj->format('Y-m-d');
 
@@ -68,7 +100,8 @@ unset($_SESSION['booking_confirmation']);
 $clientUser = $_SESSION['client_user'] ?? null;
 
 // Helper untuk URL redirect Google Client OAuth
-// Prioritas: GOOGLE_CLIENT_REDIRECT_URI di .env jika ada, jika tidak otomatis ke /booking.php
+// Prioritas: GOOGLE_CLIENT_REDIRECT_URI di .env jika ada, jika tidak otomatis
+// ke halaman booking bisnis ini (/b/{slug}/booking).
 $clientRedirectUri = env('GOOGLE_CLIENT_REDIRECT_URI', '');
 if ($clientRedirectUri === '') {
     $appUrl = rtrim((string)env('APP_URL', ''), '/');
@@ -77,7 +110,7 @@ if ($clientRedirectUri === '') {
         $host = $_SERVER['HTTP_HOST'] ?? '127.0.0.1:8080';
         $appUrl = $scheme . '://' . $host;
     }
-    $clientRedirectUri = $appUrl . '/booking.php';
+    $clientRedirectUri = $appUrl . $bookingBase;
 }
 
 try {
@@ -93,7 +126,7 @@ try {
     // 2. Action Logout Google Client
     if (isset($_GET['action']) && $_GET['action'] === 'logout_google') {
         unset($_SESSION['client_user']);
-        header('Location: booking.php' . ($selectedDate ? '?date=' . urlencode($selectedDate) : ''));
+        header('Location: ' . $bookingBase . ($selectedDate ? '?date=' . urlencode($selectedDate) : ''));
         exit;
     }
 
@@ -105,6 +138,7 @@ try {
         }
         $state = bin2hex(random_bytes(16));
         $_SESSION['client_oauth_state'] = $state;
+        $_SESSION['booking_business_slug'] = Tenant::slug();
         // Simpan context pilihan saat ini agar setelah kembali tetap di slot yang dipilih
         $_SESSION['client_oauth_context'] = [
             'service' => (string)($_GET['service'] ?? $selectedServiceName),
@@ -172,7 +206,7 @@ try {
         // Pulihkan konteks booking jika ada
         $ctx = $_SESSION['client_oauth_context'] ?? [];
         unset($_SESSION['client_oauth_context']);
-        $redirectUrl = 'booking.php?logged_in=1';
+        $redirectUrl = $bookingBase . '?logged_in=1';
         if (!empty($ctx['service'])) {
             $redirectUrl .= '&service=' . urlencode($ctx['service']);
         }
@@ -229,7 +263,7 @@ try {
             'date' => $postDate,
             'time' => $time,
             'duration' => (int)$svc['duration'],
-            'business_name' => env('APP_NAME', 'Booking Appointment'),
+            'business_name' => $siteName,
         ]);
 
         $_SESSION['booking_csrf'] = bin2hex(random_bytes(32));
@@ -245,7 +279,7 @@ try {
             'google_admin_link' => $booking['google_admin_link'] ?? '',
             'is_google_user' => !empty($clientUser),
         ];
-        header('Location: booking.php?booked=1');
+        header('Location: ' . $bookingBase . '?booked=1');
         exit;
     }
 
@@ -276,7 +310,7 @@ if (!function_exists('h')) {
 function makeGoogleCalendarWebLink(array $c): string
 {
     try {
-        $tz = new DateTimeZone(env('APP_TIMEZONE', 'Asia/Jakarta'));
+        $tz = new DateTimeZone(Tenant::timezone());
         $start = new DateTimeImmutable($c['date'] . ' ' . $c['time'], $tz);
         $end = $start->modify('+' . (int)$c['duration'] . ' minutes');
         $startUtc = $start->setTimezone(new DateTimeZone('UTC'))->format('Ymd\THis\Z');
@@ -284,7 +318,7 @@ function makeGoogleCalendarWebLink(array $c): string
         
         $params = [
             'action' => 'TEMPLATE',
-            'text' => env('APP_NAME', 'Booking Appointment') . ' — ' . $c['service'],
+            'text' => $siteName . ' — ' . $c['service'],
             'dates' => $startUtc . '/' . $endUtc,
             'details' => 'Janji temu untuk ' . $c['name'] . ' (' . $c['service'] . '). Dibuat melalui sistem booking.',
         ];
@@ -1100,7 +1134,7 @@ body {
         </div>
         <div class="confirm-row">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-          <span><?= h($confirmation['date']) ?> · <strong><?= h($confirmation['time']) ?> WIB</strong></span>
+          <span><?= h($confirmation['date']) ?> · <strong><?= h($confirmation['time']) ?> <?= h($tzLabel) ?></strong></span>
         </div>
       </div>
 
@@ -1109,7 +1143,7 @@ body {
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
           Buka di Google Calendar
         </a>
-        <a href="booking.php" class="btn-reset">Jadwalkan Sesi Lain</a>
+        <a href="<?= h($bookingBase) ?>" class="btn-reset">Jadwalkan Sesi Lain</a>
       </div>
     </div>
 
@@ -1122,7 +1156,7 @@ body {
       <aside class="cal-sidebar">
         <div class="brand-badge">
           <div class="brand-avatar">
-            <?= strtoupper(substr(env('APP_NAME', 'Booking'), 0, 1)) ?>
+            <?= h(strtoupper(substr($siteName !== '' ? $siteName : 'Booking', 0, 1))) ?>
           </div>
           <div class="brand-info">
             <span class="brand-org"><?= h($siteName) ?></span>
@@ -1222,7 +1256,7 @@ body {
                   <span><?= h($clientUser['email']) ?></span>
                 </div>
               </div>
-              <a href="booking.php?action=logout_google" class="btn-logout-client">Ganti Akun</a>
+              <a href="<?= h($bookingBase) ?>?action=logout_google" class="btn-logout-client">Ganti Akun</a>
             </div>
           <?php else: ?>
             <a href="#" id="googleLoginBtn" class="btn-google-auth">
@@ -1277,7 +1311,7 @@ body {
 </div>
 
 <div class="cal-page-footer">
-  <a href="/">← Kembali ke situs</a>
+  <a href="<?= h(Tenant::url('')) ?>">← Kembali ke situs</a>
   <span><?= h($siteName) ?></span>
 </div>
 
@@ -1473,7 +1507,7 @@ body {
       const s = encodeURIComponent(serviceSelect.value);
       const d = encodeURIComponent(selectedDate);
       const t = encodeURIComponent(selectedTime || '');
-      location.href = `booking.php?action=login_google&service=${s}&date=${d}&time=${t}`;
+      location.href = `<?= h($bookingBase) ?>?action=login_google&service=${s}&date=${d}&time=${t}`;
     });
   }
 

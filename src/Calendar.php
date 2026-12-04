@@ -22,15 +22,24 @@ class Calendar
 
     public function __construct(array $cfg = [])
     {
+        $businessId = Tenant::id();
+        $defaultToken = $businessId > 0
+            ? APP_ROOT . '/storage/google/business-' . $businessId . '.json'
+            : env('GOOGLE_ADMIN_TOKEN_FILE', APP_ROOT . '/storage/booking-admin-token.json');
         $this->cfg = array_merge([
             'google_client_id'     => env('GOOGLE_CLIENT_ID', ''),
             'google_client_secret' => env('GOOGLE_CLIENT_SECRET', ''),
             'redirect_uri'         => env('GOOGLE_REDIRECT_URI', ''),
-            'calendar_id'          => env('GOOGLE_CALENDAR_ID', 'primary'),
-            'admin_token_file'     => env('GOOGLE_ADMIN_TOKEN_FILE', APP_ROOT . '/storage/booking-admin-token.json'),
-            'timezone'             => env('APP_TIMEZONE', 'Asia/Jakarta'),
+            'calendar_id'          => Tenant::setting('google_calendar_id', env('GOOGLE_CALENDAR_ID', 'primary')),
+            'admin_token_file'     => $defaultToken,
+            'timezone'             => Tenant::timezone(),
         ], $cfg);
         $this->tokenFile = (string)$this->cfg['admin_token_file'];
+    }
+
+    public function tokenPath(): string
+    {
+        return $this->tokenFile;
     }
 
     /* ===================== OAuth: connect admin ===================== */

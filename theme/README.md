@@ -21,8 +21,8 @@ Tema `landing/` adalah contoh lengkap: seluruh CSS dan JS ditulis inline di
 `theme/landing/index.html`, lalu `page.php` menyajikannya hanya untuk beranda.
 
 ```php
-if ($isHome && !$is404) {
-    if (siteServeStaticHome(__DIR__ . '/index.html')) {
+if ($isHome && !$is404 && siteStaticHomeForTenant()) {
+    if (siteServeStaticHome(__DIR__ . '/index.html', \App\Tenant::basePath())) {
         return;
     }
 }
@@ -33,15 +33,20 @@ require __DIR__ . '/../../public/_footer.php';
 ```
 
 `siteServeStaticHome()` mengirim `ETag` dan membalas `304` bila browser sudah
-punya versi terbaru, jadi beranda tidak perlu melewati render blok CMS.
+punya versi terbaru, jadi beranda tidak perlu melewati render blok CMS. Tautan
+root-relative di `index.html` ditulis ulang ke prefix bisnis (`/b/{slug}`).
 
-`index.html` mengambil konten dari JSON API:
+Beranda statis hanya dipakai bisnis default. Bisnis lain merender blok CMS agar
+setiap tenant tetap menampilkan kontennya sendiri. Saat export statis
+(`bin/export.php`), prefix dikosongkan sehingga tautan kembali root-relative.
 
-- `/api/settings` dan `/api/nav` untuk identitas serta navigasi;
-- `/api/pages` dan `/api/pages/{slug}` untuk blok halaman;
-- `/api/posts?per_page=4` untuk kartu blog.
+`index.html` mengambil konten dari JSON API per bisnis:
 
-Fetch mencoba snapshot `.json` lebih dulu (mis. `/api/settings.json`), lalu
+- `/b/{slug}/api/settings` dan `/b/{slug}/api/nav` untuk identitas serta navigasi;
+- `/b/{slug}/api/pages` dan `/b/{slug}/api/pages/{slug}` untuk blok halaman;
+- `/b/{slug}/api/posts?per_page=4` untuk kartu blog.
+
+Fetch mencoba snapshot `.json` lebih dulu (mis. `/b/{slug}/api/settings.json`), lalu
 endpoint dinamis. Pola ini membuat file yang sama bekerja di server PHP maupun
 di hasil `bin/export.php`; endpoint dinamis juga menerima akhiran `.json`.
 

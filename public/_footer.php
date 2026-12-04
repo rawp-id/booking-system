@@ -26,7 +26,7 @@ $bookingLabel = Cms::setting('booking_cta_label', 'Booking Sekarang');
 <footer class="site-footer">
   <div class="container site-footer__grid">
     <div class="site-footer__brand">
-      <a class="brand" href="/">
+      <a class="brand" href="<?= h(Cms::homeUrl()) ?>">
         <span class="brand__mark"><?= h(mb_strtoupper(mb_substr($siteName, 0, 1))) ?></span>
         <span class="brand__name"><?= h($siteName) ?></span>
       </a>
@@ -37,7 +37,7 @@ $bookingLabel = Cms::setting('booking_cta_label', 'Booking Sekarang');
     <div class="site-footer__col">
       <h4>Halaman</h4>
       <ul>
-        <li><a href="/">Beranda</a></li>
+        <li><a href="<?= h(Cms::homeUrl()) ?>">Beranda</a></li>
         <?php foreach ($navPages as $navPage): ?>
           <li><a href="<?= h(Cms::pageUrl($navPage)) ?>"><?= h($navPage['title']) ?></a></li>
         <?php endforeach; ?>

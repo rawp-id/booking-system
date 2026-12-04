@@ -1,8 +1,15 @@
-# CMS + Booking Appointment
+# CMS + Booking SaaS
 
-Aplikasi **CMS + booking** dalam PHP murni (tanpa Composer/framework) dengan database **SQLite**. Situs publik dikelola penuh dari admin: halaman, blok konten (page builder), blog, media, dan pengaturan situs. Booking janji temu tetap menjadi modul inti dengan integrasi **Google Calendar**.
+Aplikasi **booking SaaS multi-bisnis** dalam PHP murni (tanpa Composer/framework) dengan database **SQLite**. Satu instalasi melayani banyak bisnis; setiap bisnis punya situs publik, halaman booking, layanan, jadwal, pengguna, dan koneksi Google Calendar sendiri. Situs publik dikelola penuh dari admin: halaman, blok konten (page builder), blog, media, dan pengaturan situs.
 
 ## Fitur utama
+
+### SaaS multi-bisnis
+- **Pendaftaran mandiri** di `/signup`: bisnis baru langsung mendapat sub-situs `/b/{slug}`, akun pemilik, layanan awal, dan halaman contoh.
+- **Isolasi data per bisnis** pada layanan, booking, halaman, blok, media, postingan, pengaturan, dan token Google Calendar.
+- **Paket langganan** `trial`, `starter`, `pro`, `business` dengan kuota booking dan jumlah pengguna; halaman `/admin/billing.php` untuk melihat pemakaian dan mengganti paket.
+- **Login pemilik** berbasis tabel `users` (email atau username). Satu email hanya boleh terdaftar sekali.
+- **Panel admin platform (master)** di `/master/`: melihat seluruh bisnis, pengguna, dan estimasi MRR; menambah/mengubah/menghapus bisnis; mengelola akun pengguna lintas bisnis; mengelola admin platform; serta masuk sebagai pemilik (impersonasi) untuk bantuan.
 
 ### CMS
 - **Halaman dinamis** dengan slug, status draf/terbit, template, dan satu halaman beranda.
@@ -13,7 +20,7 @@ Aplikasi **CMS + booking** dalam PHP murni (tanpa Composer/framework) dengan dat
 - **Situs publik** yang dirender dari database, lengkap dengan navigasi otomatis, meta/OG tags, dan layout responsif.
 
 ### Untuk developer
-- **JSON API read-only** (`/api/...`) untuk landing page yang dibangun dengan framework apa pun.
+- **JSON API read-only** (`/b/{slug}/api/...`) untuk landing page yang dibangun dengan framework apa pun.
 - **Export statis** (`bin/export.php`) ke folder `dist/`: HTML semua halaman + blog, aset, tema aktif, dan snapshot JSON.
 - **Tema kustom** di `theme/<nama>/page.php`, termasuk pola `index.html` mandiri dengan CSS/JS inline, bebas memakai framework frontend apa pun.
 
@@ -39,14 +46,21 @@ Aplikasi **CMS + booking** dalam PHP murni (tanpa Composer/framework) dengan dat
 ├── src/
 │   ├── helpers.php       # helper h() dll.
 │   ├── Db.php            # PDO SQLite wrapper
-│   ├── Auth.php          # login admin (sesi)
-│   ├── Booking.php       # logika bisnis booking & jadwal
-│   ├── Calendar.php      # klien Google Calendar OAuth
+│   ├── Tenant.php        # konteks bisnis aktif + helper URL tenant
+│   ├── Saas.php          # migrasi multi-tenant, pendaftaran, paket
+│   ├── Auth.php          # login pengguna bisnis (sesi)
+│   ├── PlatformAuth.php  # login admin platform (master)
+│   ├── Platform.php      # operasi lintas bisnis: bisnis, pengguna, admin
+│   ├── Booking.php       # logika bisnis booking & jadwal (per bisnis)
+│   ├── Calendar.php      # klien Google Calendar OAuth (token per bisnis)
 │   ├── Cms.php           # data CMS: halaman, blok, blog, pengaturan, media, tema
 │   ├── Blocks.php        # skema & render blok page builder
 │   └── Api.php           # payload JSON publik (dipakai API & export statis)
 ├── public/
 │   ├── index.php         # front controller situs publik (CMS + blog + API)
+│   ├── landing.php       # landing page SaaS di root domain
+│   ├── signup.php        # pendaftaran bisnis baru
+│   ├── login.php         # login pemilik dari domain utama
 │   ├── _view.php         # render halaman/blog (dipakai web & exporter)
 │   ├── api.php           # endpoint JSON API publik
 │   ├── _header.php       # layout header situs publik
@@ -70,7 +84,23 @@ Aplikasi **CMS + booking** dalam PHP murni (tanpa Composer/framework) dengan dat
 │   ├── posts.php         # daftar postingan blog
 │   ├── post-edit.php     # editor postingan blog
 │   ├── media.php         # media library
-│   └── settings.php      # pengaturan situs
+│   ├── billing.php       # paket langganan & pemakaian kuota
+│   └── settings.php      # pengaturan situs & operasional bisnis
+├── master/
+│   ├── _init.php         # bootstrap panel master + require login
+│   ├── _header.php       # layout panel master
+│   ├── _footer.php
+│   ├── login.php         # login admin platform
+│   ├── logout.php
+│   ├── index.php         # dashboard platform (bisnis, pengguna, MRR)
+│   ├── businesses.php    # daftar seluruh bisnis
+│   ├── business-new.php  # tambah bisnis + akun pemilik
+│   ├── business-edit.php # kelola bisnis, status, paket, impersonasi
+│   ├── users.php         # daftar pengguna lintas bisnis
+│   ├── user-edit.php     # kelola akun pengguna
+│   ├── admins.php        # daftar admin platform
+│   ├── admin-edit.php    # kelola admin platform
+│   └── stop-impersonate.php
 ├── bin/
 │   ├── export.php        # exporter situs statis ke dist/
 │   └── api-snapshot.php  # snapshot JSON untuk build tema (tanpa server)
@@ -92,51 +122,78 @@ Aplikasi **CMS + booking** dalam PHP murni (tanpa Composer/framework) dengan dat
    ```
 2. Sesuaikan `.env`:
    - `DB_DATABASE` — path absolut ke `database/bookings.sqlite`.
-   - `ADMIN_USER` / `ADMIN_PASS_HASH`.
+   - `ADMIN_USER`, `ADMIN_EMAIL`, `ADMIN_PASS_HASH` — akun pemilik bisnis default saat migrasi.
+   - `MASTER_USER`, `MASTER_EMAIL`, `MASTER_PASS_HASH` — akun admin platform (master). Jika `MASTER_PASS_HASH` kosong, aplikasi memakai `ADMIN_PASS_HASH`; jika keduanya kosong, memakai `MASTER_PASSWORD` (default `admin123`).
+   - `SAAS_NAME`, `SAAS_TAGLINE`, `SAAS_SUPPORT_EMAIL` — merek SaaS.
    - Google OAuth (opsional, lihat bagian di bawah).
-   - Jam operasional, interval slot, dan hari kerja.
+   - Jam operasional, interval slot, dan hari kerja (default global; tiap bisnis dapat menimpanya di admin).
 3. Buat database:
    ```bash
    sqlite3 database/bookings.sqlite < schema.sql
    ```
-   > Tabel CMS (`settings`, `pages`, `blocks`, `media`, `posts`) juga dibuat otomatis saat situs pertama kali diakses jika belum ada. Data contoh (beranda, tentang, layanan, kontak, dan satu postingan blog) di-seed otomatis pada instalasi baru. Migrasi berbasis `schema_version` berjalan otomatis saat kode diperbarui.
+   > Skema baru sudah multi-tenant. Jika Anda memperbarui dari versi single-tenant, cukup jalankan aplikasi: `src/Saas.php` otomatis memigrasikan tabel lama, memindahkan data ke bisnis default, dan membuat akun pemilik dari `ADMIN_USER`/`ADMIN_EMAIL`/`ADMIN_PASS_HASH`. **Backup database terlebih dahulu.**
 4. Jalankan server development:
    ```bash
    php -S 127.0.0.1:8080 router.php
    ```
    Buka:
-   - Situs publik: `http://127.0.0.1:8080/`
-   - Booking: `http://127.0.0.1:8080/booking`
-   - Admin: `http://127.0.0.1:8080/admin/login.php`
+   - Landing SaaS: `http://127.0.0.1:8080/`
+   - Daftar bisnis: `http://127.0.0.1:8080/signup`
+   - Login pemilik: `http://127.0.0.1:8080/login`
+   - Panel master: `http://127.0.0.1:8080/master/login.php`
+   - Admin bisnis: `http://127.0.0.1:8080/admin/`
+   - Situs bisnis: `http://127.0.0.1:8080/b/{slug}`
+   - Booking bisnis: `http://127.0.0.1:8080/b/{slug}/booking`
 
    > `router.php` bersifat opsional. `php -S 127.0.0.1:8080` tanpa router juga berjalan karena front controller membaca rute langsung dari URL. Gunakan `router.php` bila ingin file sensitif (`config/`, `src/`, `database/`, `storage/`, `.env`) otomatis diblokir saat memakai built-in server.
 
    > Untuk Apache, arahkan DocumentRoot ke root project (bukan `public/`) agar `/admin` dan rute CMS berjalan. File `.htaccess` sudah menangani rewrite. Alternatif lain: DocumentRoot ke `public/` dan gunakan `public/.htaccess`, tetapi folder `admin/` harus dipindahkan ke dalam `public/`.
 
-## Login admin (default)
+## Login (default)
 
-- Username: `admin`
+Bisnis yang dimigrasikan dari instalasi lama memakai akun default:
+
+- Email: `ADMIN_EMAIL` (default `admin@example.com`)
+- Username: `ADMIN_USER` (default `admin`)
 - Password: `admin123`
 
-**Ubah password segera di production.** Generate hash baru dan simpan di `ADMIN_PASS_HASH`:
+**Ubah password segera di production.** Generate hash baru dan simpan di `ADMIN_PASS_HASH`, lalu perbarui baris `users`:
 ```bash
 php -r 'echo password_hash("password-baru", PASSWORD_DEFAULT), PHP_EOL;'
 ```
+
+Bisnis baru yang mendaftar lewat `/signup` memakai email dan password yang mereka pilih sendiri.
+
+### Admin platform (master)
+
+Panel master memakai tabel terpisah `platform_admins`, sehingga tidak terikat pada satu bisnis.
+
+- URL: `/master/login.php`
+- Email default: `MASTER_EMAIL` (default `master@example.com`)
+- Username default: `MASTER_USER` (default `master`)
+- Password default: mengikuti `ADMIN_PASS_HASH` (default `admin123`) atau `MASTER_PASSWORD`
+
+Admin platform dapat menambah bisnis baru beserta akun pemiliknya, mengganti paket/status, mengelola pengguna lintas bisnis, mengelola admin platform lain, dan memakai tombol **Masuk sebagai pemilik** untuk impersonasi. Saat impersonasi aktif, banner di admin bisnis menyediakan tautan kembali ke panel master.
 
 ## Rute publik
 
 | URL | Keterangan |
 | --- | --- |
-| `/` | Beranda (halaman yang ditandai `is_home`) |
-| `/{slug}` | Halaman CMS (contoh `/tentang`, `/layanan`, `/kontak`) |
-| `/blog` | Daftar postingan blog (pagination) |
-| `/blog/page/{n}` | Halaman blog ke-n |
-| `/blog/{slug}` | Detail postingan |
-| `/api/...` | JSON API read-only (lihat bagian JSON API) |
-| `/booking` | Halaman booking pelanggan |
-| `/admin/login.php` | Login admin |
+| `/` | Landing page SaaS + daftar harga |
+| `/signup` | Pendaftaran bisnis baru |
+| `/login` | Login pemilik bisnis |
+| `/logout` | Keluar dari sesi |
+| `/b/{slug}` | Beranda situs bisnis (halaman `is_home`) |
+| `/b/{slug}/{page}` | Halaman CMS bisnis (contoh `/b/studio/tentang`) |
+| `/b/{slug}/blog` | Daftar postingan blog bisnis |
+| `/b/{slug}/blog/{post}` | Detail postingan |
+| `/b/{slug}/api/...` | JSON API read-only per bisnis |
+| `/b/{slug}/booking` | Halaman booking pelanggan bisnis |
+| `/admin/` | Dashboard pemilik bisnis (perlu login) |
+| `/master/` | Panel admin platform / master (perlu login) |
+| `/booking` | Kompatibilitas: diarahkan ke booking bisnis dari sesi/default |
 
-Slug halaman diatur di editor halaman. Halaman non-beranda otomatis muncul di navigasi sesuai **urutan navigasi**. Menu blog muncul otomatis di navigasi setelah ada minimal satu postingan terbit.
+Slug bisnis diatur saat pendaftaran dan dapat dilihat di halaman **Pengaturan**. Slug halaman diatur di editor halaman. Halaman non-beranda otomatis muncul di navigasi sesuai **urutan navigasi**. Menu blog muncul otomatis setelah ada minimal satu postingan terbit.
 
 ## Mengelola konten
 
@@ -161,31 +218,31 @@ Slug halaman diatur di editor halaman. Halaman non-beranda otomatis muncul di na
 1. Buka **Admin → Blog → + Postingan baru**.
 2. Isi judul, slug (otomatis dari judul), ringkasan, gambar sampul, dan isi artikel dalam HTML.
 3. Atur status **Terbit/Draf**, tanggal terbit, kategori, tag, dan SEO.
-4. Postingan terbit otomatis muncul di `/blog`, navigasi situs, dan bisa ditampilkan di landing lewat blok **Postingan terbaru**.
+4. Postingan terbit otomatis muncul di `/b/{slug}/blog`, navigasi situs, dan bisa ditampilkan di landing lewat blok **Postingan terbaru**.
 
 Isi artikel mendukung HTML (`<p>`, `<h2>`, `<ul>`, `<blockquote>`, `<img>`, dsb.). Tag `<script>` dan `<style>` dibersihkan otomatis. Blog tidak memakai page builder; tujuannya agar penulisan artikel tetap sederhana.
 
 ### JSON API
 
-API read-only untuk landing page yang dibangun dengan framework apa pun:
+API read-only per bisnis, berguna untuk landing page yang dibangun dengan framework apa pun. Semua endpoint berada di bawah `/b/{slug}`:
 
 | Endpoint | Keterangan |
 | --- | --- |
-| `GET /api` | Daftar endpoint |
-| `GET /api/settings` | Pengaturan situs publik |
-| `GET /api/nav` | Item navigasi |
-| `GET /api/pages` | Daftar halaman terbit |
-| `GET /api/pages/{slug}` | Detail halaman + blok + `content_html` |
-| `GET /api/posts?page=1&per_page=10&category=` | Daftar postingan (pagination) |
-| `GET /api/posts/{slug}` | Detail postingan + `content_html` |
-| `GET /api/categories` | Kategori postingan |
-| `GET /api/blocks/types` | Skema tipe blok |
+| `GET /b/{slug}/api` | Daftar endpoint |
+| `GET /b/{slug}/api/settings` | Pengaturan situs publik |
+| `GET /b/{slug}/api/nav` | Item navigasi |
+| `GET /b/{slug}/api/pages` | Daftar halaman terbit |
+| `GET /b/{slug}/api/pages/{slug}` | Detail halaman + blok + `content_html` |
+| `GET /b/{slug}/api/posts?page=1&per_page=10&category=` | Daftar postingan (pagination) |
+| `GET /b/{slug}/api/posts/{slug}` | Detail postingan + `content_html` |
+| `GET /b/{slug}/api/categories` | Kategori postingan |
+| `GET /b/{slug}/api/blocks/types` | Skema tipe blok |
 
-Semua respons berformat JSON dan mengirim header `Access-Control-Allow-Origin: *`, sehingga bisa dipanggil dari domain lain. Setiap endpoint juga menerima akhiran `.json` (mis. `/api/posts.json`) agar kode yang sama bisa memakai snapshot hasil export statis.
+Semua respons berformat JSON dan mengirim header `Access-Control-Allow-Origin: *`, sehingga bisa dipanggil dari domain lain. Setiap endpoint juga menerima akhiran `.json` (mis. `/b/{slug}/api/posts.json`) agar kode yang sama bisa memakai snapshot hasil export statis.
 
 Contoh:
 ```js
-const res = await fetch('https://domain-anda/api/posts?per_page=6');
+const res = await fetch('https://domain-anda/b/nama-bisnis/api/posts?per_page=6');
 const { data, meta } = await res.json();
 ```
 
@@ -194,12 +251,13 @@ const { data, meta } = await res.json();
 Hasilkan situs statis (HTML + aset + JSON) ke folder `dist/`:
 
 ```bash
-php bin/export.php --out=dist --clean
+php bin/export.php --out=dist --clean --business=nama-bisnis
 ```
 
 Opsi:
 - `--out=DIR` — folder output (default `dist`).
 - `--clean` — hapus isi folder output lebih dulu.
+- `--business=slug` — pilih bisnis yang diekspor (default: bisnis pertama).
 - `--booking-url=URL` — tujuan halaman booking di situs statis.
 
 Yang dihasilkan:
@@ -207,7 +265,7 @@ Yang dihasilkan:
 - `blog/index.html`, `blog/page/{n}/index.html`, dan `blog/{slug}/index.html`.
 - `api/*.json` — snapshot JSON (settings, nav, pages, posts, kategori, detail per slug).
 
-> Di situs statis, snapshot memakai akhiran `.json` (mis. `/api/posts.json`, `/api/posts/{slug}.json`). Endpoint dinamis menerima akhiran yang sama, jadi landing bisa mencoba snapshot lebih dulu tanpa error di server PHP.
+> Di situs statis, snapshot memakai akhiran `.json` (mis. `/b/{slug}/api/posts.json`). Endpoint dinamis menerima akhiran yang sama, jadi landing bisa mencoba snapshot lebih dulu tanpa error di server PHP.
 
 - `assets/`, `uploads/`, dan aset tema aktif.
 - `404.html` dan `.nojekyll`.
@@ -216,7 +274,7 @@ Booking tidak bisa berjalan statis. Exporter membuat `booking/index.html` yang m
 
 Contoh deploy:
 ```bash
-php bin/export.php --out=dist --clean --booking-url=https://app.contoh.com/booking
+php bin/export.php --out=dist --clean --booking-url=https://app.contoh.com/b/nama-bisnis/booking
 # unggah isi dist/ ke Netlify, Vercel, Cloudflare Pages, GitHub Pages, dsb.
 ```
 
@@ -250,7 +308,7 @@ Build menghasilkan satu `theme/landing-astro/index.html` (CSS/JS inline). Karena
 
 ### Performa
 
-- Beranda yang punya `theme/<aktif>/index.html` disajikan langsung sebagai file statis, dengan `ETag` dan `Cache-Control`, sehingga tidak melewati render blok CMS.
+- Beranda bisnis default yang punya `theme/<aktif>/index.html` disajikan langsung sebagai file statis, dengan `ETag` dan `Cache-Control`; tautan root-relative otomatis ditulis ulang ke prefix `/b/{slug}`. Bisnis lain merender blok CMS agar kontennya sendiri.
 - Permintaan dengan `If-None-Match` yang cocok dibalas `304` tanpa body.
 - SQLite memakai `journal_mode=WAL`, `synchronous=NORMAL`, `busy_timeout`, dan `temp_store=MEMORY`.
 - Apache mengaktifkan kompresi teks dan cache aset statis lewat `.htaccess`; aset tetap boleh direvalidasi karena nama file tidak ber-hash.
@@ -261,14 +319,14 @@ Build menghasilkan satu `theme/landing-astro/index.html` (CSS/JS inline). Karena
 2. Buat OAuth Client ID (tipe Web Application).
 3. Daftarkan redirect URI:
    - Admin: sesuai `GOOGLE_REDIRECT_URI` (contoh `http://127.0.0.1:8080/admin/calendar.php`).
-   - Pelanggan: sesuai `GOOGLE_CLIENT_REDIRECT_URI` (contoh `http://127.0.0.1:8080/booking.php`).
+   - Pelanggan: sesuai `GOOGLE_CLIENT_REDIRECT_URI` (contoh `http://127.0.0.1:8080/b/nama-bisnis/booking`).
 4. Isi `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, dan redirect URI di `.env`.
 5. Buka **Admin → Kalender → Hubungkan Google Calendar**, lalu berikan izin.
-6. Token admin disimpan di `GOOGLE_ADMIN_TOKEN_FILE` (sebaiknya di luar web root).
+6. Setiap bisnis menyimpan tokennya sendiri di `storage/google/business-{id}.json` (sebaiknya di luar web root).
 
 Fitur yang terhubung:
-- Cek ketersediaan slot otomatis dari event padat di kalender admin.
-- Setiap booking sukses membuat event di kalender admin.
+- Cek ketersediaan slot otomatis dari event padat di kalender bisnis.
+- Setiap booking sukses membuat event di kalender bisnis. Token dan kalender terpisah antar bisnis.
 - Pelanggan ditambahkan sebagai attendee dan menerima undangan Google Calendar.
 
 ## Persyaratan server

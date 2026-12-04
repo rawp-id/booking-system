@@ -69,7 +69,7 @@ if (!function_exists('load_env')) {
             } elseif (preg_match("/^'(.*)'$/s", $value, $m)) {
                 $value = $m[1];
             }
-            if (!array_key_exists($key, $_ENV) && !array_key_exists($key, $_SERVER)) {
+            if (getenv($key) === false && !array_key_exists($key, $_ENV) && !array_key_exists($key, $_SERVER)) {
                 putenv($key . '=' . $value);
                 $_ENV[$key] = $value;
                 $_SERVER[$key] = $value;

@@ -66,15 +66,16 @@ function sitePageMeta(array $page, bool $is404 = false): array
  * Sajikan beranda HTML statis dengan ETag. True bila output sudah dikirim.
  * Dipakai front controller (jalur cepat) dan exporter/tema.
  */
-function siteServeStaticHome(string $file): bool
+function siteServeStaticHome(string $file, string $base = ''): bool
 {
     if (!is_file($file)) {
         return false;
     }
 
+    $base = rtrim($base, '/');
     $mtime = (int)filemtime($file);
     $size = (int)filesize($file);
-    $etag = '"' . dechex($mtime) . '-' . dechex($size) . '"';
+    $etag = '"' . dechex($mtime) . '-' . dechex($size) . ($base !== '' ? '-' . dechex(crc32($base)) : '') . '"';
     $lastModified = gmdate('D, d M Y H:i:s', $mtime) . ' GMT';
 
     header('Content-Type: text/html; charset=utf-8');
@@ -92,9 +93,27 @@ function siteServeStaticHome(string $file): bool
         return true;
     }
 
-    header('Content-Length: ' . $size);
-    readfile($file);
+    if ($base === '') {
+        header('Content-Length: ' . $size);
+        readfile($file);
+        return true;
+    }
+
+    // Tema statis dibangun untuk root domain. Saat dipakai oleh tenant
+    // (/b/{slug}) atau export, tulis ulang tautan root-relative ke prefix
+    // bisnis agar navigasi tetap berada di situs yang benar.
+    $html = (string)file_get_contents($file);
+    $html = preg_replace('~(\b(?:href|src|action)=")/(?!/)~i', '$1' . $base . '/', $html) ?? $html;
+    header('Content-Length: ' . strlen($html));
+    echo $html;
     return true;
+}
+
+/** Beranda statis tema hanya untuk bisnis default agar tidak menimpa CMS tenant. */
+function siteStaticHomeForTenant(): bool
+{
+    $default = \App\Tenant::defaultBusiness();
+    return $default !== null && \App\Tenant::id() === (int)$default['id'];
 }
 
 /** Halaman CMS (beranda, halaman biasa, atau 404). */
@@ -131,7 +150,7 @@ function siteRenderPage(array $page, array $blocks = [], bool $is404 = false): s
               <h1 class="hero__title" style="font-size:clamp(2rem,5vw,3.2rem)">Halaman tidak ditemukan</h1>
               <p class="hero__lead" style="margin-inline:auto">Alamat yang Anda buka tidak tersedia atau sudah dipindahkan.</p>
               <div class="button-row" style="justify-content:center">
-                <a class="button button--primary" href="/">Kembali ke beranda</a>
+                <a class="button button--primary" href="<?= h(Cms::homeUrl()) ?>">Kembali ke beranda</a>
                 <a class="button button--ghost" href="<?= h(Cms::bookingUrl()) ?>">Booking jadwal</a>
               </div>
             </div>
