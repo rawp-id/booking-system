@@ -12,7 +12,7 @@ require_once __DIR__ . '/../src/Activity.php';
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
-$registrationOpen = Platform::registrationEnabled();
+$supportEmail = Platform::setting('support_email', env('SAAS_SUPPORT_EMAIL', 'halo@example.com'));
 if (empty($_SESSION['login_csrf'])) {
     $_SESSION['login_csrf'] = bin2hex(random_bytes(32));
 }
@@ -85,7 +85,7 @@ input:focus{outline:2px solid #b8ddd7;border-color:var(--accent)}
     </div>
     <button class="btn" type="submit">Masuk</button>
   </form>
-  <div class="footer"><?php if ($registrationOpen): ?>Belum punya akun? <a href="/signup">Daftarkan bisnis</a><?php else: ?>Pendaftaran bisnis sedang ditutup.<?php endif; ?></div>
+  <div class="footer">Akun bisnis dibuat oleh admin platform. Butuh akun? <a href="mailto:<?= htmlspecialchars($supportEmail) ?>">Hubungi admin</a>.</div>
 </div>
 </body>
 </html>

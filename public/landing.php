@@ -4,7 +4,7 @@
  */
 declare(strict_types=1);
 
-use App\{Db, Platform, Saas, Tenant};
+use App\{Db, Platform, Tenant};
 
 require_once __DIR__ . '/../src/Platform.php';
 
@@ -12,11 +12,9 @@ $platform = Platform::settings();
 $appName = (string)$platform['saas_name'];
 $appTagline = (string)$platform['saas_tagline'];
 $supportEmail = (string)$platform['support_email'];
-$registrationOpen = $platform['registration_enabled'] === '1';
 $default = Tenant::defaultBusiness();
 $demoUrl = $default ? '/b/' . $default['slug'] : '';
 $businessCount = Db::count('SELECT COUNT(*) FROM businesses');
-$plans = Saas::plans();
 ?>
 <!doctype html>
 <html lang="id">
@@ -84,16 +82,6 @@ section{padding:64px 0}
 .feature .ico{width:38px;height:38px;border-radius:10px;background:var(--soft);color:var(--accent-dark);display:grid;place-items:center;font-size:17px;margin-bottom:14px}
 .feature h3{margin:0 0 6px;font-size:15px}
 .feature p{margin:0;color:var(--muted);font-size:13.5px}
-.pricing{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;align-items:stretch}
-.price{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:10px}
-.price.featured{border-color:var(--accent);box-shadow:0 18px 50px -24px #0f766e55}
-.price h3{margin:0;font-size:15px}
-.price .amount{font-size:26px;font-weight:800;letter-spacing:-.03em}
-.price .amount small{font-size:12px;font-weight:500;color:var(--muted)}
-.price p{margin:0;color:var(--muted);font-size:12.5px;min-height:38px}
-.price ul{margin:4px 0 16px;padding-left:17px;color:var(--muted);font-size:12.5px;display:grid;gap:5px}
-.price form,.price a{margin-top:auto}
-.price .btn{width:100%}
 .band{background:var(--dark);color:#fff;border-radius:24px;padding:44px;display:flex;align-items:center;gap:30px;justify-content:space-between;flex-wrap:wrap}
 .band h2{margin:0 0 8px;font-size:clamp(1.5rem,3vw,2rem);letter-spacing:-.03em}
 .band p{margin:0;color:#a9b8b3;max-width:56ch}
@@ -101,8 +89,8 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--muted);font-s
 .footer-inner{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center}
 .footer-inner a{text-decoration:none;color:var(--muted);margin-left:16px}
 .footer-inner a:hover{color:var(--ink)}
-@media(max-width:900px){.hero{grid-template-columns:1fr;gap:30px;padding-top:52px}.features{grid-template-columns:1fr 1fr}.pricing{grid-template-columns:1fr 1fr}}
-@media(max-width:620px){.features,.pricing{grid-template-columns:1fr}.nav__links .hide{display:none}.band{padding:28px}.hero__actions .btn{width:100%}}
+@media(max-width:900px){.hero{grid-template-columns:1fr;gap:30px;padding-top:52px}.features{grid-template-columns:1fr 1fr}}
+@media(max-width:620px){.features{grid-template-columns:1fr}.nav__links .hide{display:none}.band{padding:28px}.hero__actions .btn{width:100%}}
 </style>
 </head>
 <body>
@@ -111,10 +99,9 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--muted);font-s
     <a class="brand" href="/"><span class="dot">B</span><span><?= htmlspecialchars($appName) ?></span></a>
     <nav class="nav__links">
       <a class="hide" href="#fitur">Fitur</a>
-      <a class="hide" href="#harga">Harga</a>
       <?php if ($demoUrl !== ''): ?><a class="hide" href="<?= htmlspecialchars($demoUrl) ?>">Situs contoh</a><?php endif; ?>
       <a href="/login">Masuk</a>
-      <a class="btn primary" href="<?= $registrationOpen ? '/signup' : '/login' ?>"><?= $registrationOpen ? 'Coba gratis' : 'Masuk' ?></a>
+      <a class="btn primary" href="mailto:<?= htmlspecialchars($supportEmail) ?>">Hubungi admin</a>
     </nav>
   </div>
 </header>
@@ -126,8 +113,8 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--muted);font-s
       <h1>Jadwal rapi.<br><span>Bisnis tumbuh.</span></h1>
       <p class="lead"><?= htmlspecialchars($appTagline) ?> Buat halaman booking sendiri, kelola layanan, sinkronkan Google Calendar, dan terima reservasi 24 jam — tanpa coding.</p>
       <div class="hero__actions">
-        <a class="btn primary" href="<?= $registrationOpen ? '/signup' : '/login' ?>"><?= $registrationOpen ? 'Buat akun bisnis gratis' : 'Masuk ke dashboard' ?></a>
-        <a class="btn ghost" href="/login">Masuk ke dashboard</a>
+        <a class="btn primary" href="/login">Masuk ke dashboard</a>
+        <?php if ($demoUrl !== ''): ?><a class="btn ghost" href="<?= htmlspecialchars($demoUrl) ?>">Lihat situs contoh</a><?php endif; ?>
       </div>
       <div class="hero__meta">
         <span><i></i> Trial 14 hari</span>
@@ -174,38 +161,12 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--muted);font-s
         <p>Dirancang untuk konsultan, klinik, studio, salon, kelas, dan bisnis jasa lainnya.</p>
       </div>
       <div class="features">
-        <div class="feature"><div class="ico">🗓️</div><h3>Halaman booking sendiri</h3><p>Setiap bisnis mendapat alamat unik, layanan, harga, dan slot waktu real-time.</p></div>
+        <div class="feature"><div class="ico">🗓️</div><h3>Halaman booking sendiri</h3><p>Setiap bisnis mendapat alamat unik, layanan, durasi, dan slot waktu real-time.</p></div>
         <div class="feature"><div class="ico">📅</div><h3>Google Calendar</h3><p>Hubungkan kalender bisnis. Slot bentrok terdeteksi otomatis dan undangan terkirim.</p></div>
         <div class="feature"><div class="ico">🌐</div><h3>CMS &amp; blog</h3><p>Kelola halaman, page builder, blog, media, dan SEO tanpa menyentuh kode.</p></div>
         <div class="feature"><div class="ico">👥</div><h3>Multi-bisnis</h3><p>Satu instalasi melayani banyak bisnis. Data, media, dan kalender terisolasi.</p></div>
-        <div class="feature"><div class="ico">📈</div><h3>Kuota &amp; paket</h3><p>Pantau pemakaian booking dan tingkatkan paket saat bisnis bertumbuh.</p></div>
+        <div class="feature"><div class="ico">📈</div><h3>Laporan &amp; pemakaian</h3><p>Pantau booking dan aktivitas bisnis langsung dari dashboard.</p></div>
         <div class="feature"><div class="ico">🔒</div><h3>Akun terpisah</h3><p>Setiap pemilik hanya melihat dan mengubah data bisnisnya sendiri.</p></div>
-      </div>
-    </div>
-  </section>
-
-  <section id="harga">
-    <div class="wrap">
-      <div class="section-head">
-        <span class="eyebrow">Harga sederhana</span>
-        <h2>Mulai gratis, upgrade saat siap.</h2>
-        <p>Semua paket termasuk halaman booking, CMS, dan koneksi Google Calendar.</p>
-      </div>
-      <div class="pricing">
-        <?php foreach ($plans as $key => $plan): ?>
-          <div class="price <?= $key === 'pro' ? 'featured' : '' ?>">
-            <h3><?= htmlspecialchars($plan['label']) ?></h3>
-            <div class="amount">
-              <?= (int)$plan['price'] === 0 ? 'Gratis' : 'Rp ' . number_format((int)$plan['price'], 0, ',', '.') ?>
-              <?php if ((int)$plan['price'] > 0): ?><small>/bulan</small><?php endif; ?>
-            </div>
-            <p><?= htmlspecialchars($plan['tagline']) ?></p>
-            <ul>
-              <?php foreach ($plan['features'] as $feature): ?><li><?= htmlspecialchars($feature) ?></li><?php endforeach; ?>
-            </ul>
-            <a class="btn <?= $key === 'pro' ? 'primary' : 'ghost' ?>" href="<?= $registrationOpen ? '/signup' : '/login' ?>"><?= $registrationOpen ? 'Mulai ' . htmlspecialchars($plan['label']) : 'Masuk' ?></a>
-          </div>
-        <?php endforeach; ?>
       </div>
     </div>
   </section>
@@ -214,10 +175,10 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--muted);font-s
     <div class="wrap">
       <div class="band">
         <div>
-          <h2>Siap menerima booking online?</h2>
-          <p>Buat bisnis pertama Anda dalam kurang dari dua menit. Gratis 14 hari, tanpa kartu kredit.</p>
+          <h2>Butuh akun bisnis?</h2>
+          <p>Pendaftaran dikelola oleh admin platform. Hubungi kami untuk membuat akun bisnis Anda.</p>
         </div>
-        <a class="btn light" href="<?= $registrationOpen ? '/signup' : '/login' ?>"><?= $registrationOpen ? 'Daftar sekarang' : 'Masuk sekarang' ?></a>
+        <a class="btn light" href="mailto:<?= htmlspecialchars($supportEmail) ?>">Hubungi admin</a>
       </div>
     </div>
   </section>
@@ -227,7 +188,6 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--muted);font-s
   <div class="wrap footer-inner">
     <span>© <?= date('Y') ?> <?= htmlspecialchars($appName) ?>. Semua hak dilindungi.</span>
     <span>
-      <?php if ($registrationOpen): ?><a href="/signup">Daftar</a><?php endif; ?>
       <a href="/login">Masuk</a>
       <a href="mailto:<?= htmlspecialchars($supportEmail) ?>">Kontak</a>
       <a href="/master/login.php">Admin platform</a>

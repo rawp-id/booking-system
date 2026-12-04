@@ -38,7 +38,7 @@ require __DIR__ . '/_header.php';
 <div class="page-title-row">
   <div>
     <h1>Pengaturan platform</h1>
-    <p class="sub">Identitas SaaS, pendaftaran, dan masa trial. Perubahan langsung dipakai landing page dan pendaftaran.</p>
+    <p class="sub">Identitas SaaS dan masa trial. Perubahan langsung dipakai landing page dan halaman login.</p>
   </div>
 </div>
 
@@ -62,7 +62,7 @@ require __DIR__ . '/_header.php';
         <div class="field">
           <label for="trialDays">Masa trial (hari)</label>
           <input id="trialDays" name="trial_days" type="number" min="1" max="365" value="<?= (int)$settings['trial_days'] ?>">
-          <div class="help">Dipakai saat bisnis baru mendaftar.</div>
+          <div class="help">Dipakai saat admin membuat bisnis baru dengan paket trial.</div>
         </div>
       </div>
       <div class="field" style="margin-bottom:0">
@@ -73,11 +73,8 @@ require __DIR__ . '/_header.php';
 
     <div class="card">
       <h3 style="margin:0 0 10px">Pendaftaran</h3>
-      <label style="display:flex;align-items:center;gap:8px;font-weight:600">
-        <input type="checkbox" name="registration_enabled" value="1" style="width:auto" <?= $settings['registration_enabled'] === '1' ? 'checked' : '' ?>>
-        Buka pendaftaran bisnis baru di /signup
-      </label>
-      <p class="help" style="margin-top:8px">Jika dimatikan, halaman pendaftaran menampilkan pesan bahwa pendaftaran sedang ditutup. Login pemilik tetap berjalan.</p>
+      <p class="muted" style="margin:0 0 8px">Pendaftaran mandiri dinonaktifkan. Akun bisnis baru hanya dibuat oleh admin platform.</p>
+      <a class="btn small" href="business-new.php">+ Buat bisnis baru</a>
     </div>
 
     <div class="actions-row">
@@ -101,7 +98,7 @@ require __DIR__ . '/_header.php';
 
     <div class="card" style="margin-bottom:0">
       <h3 style="margin:0 0 10px">Catatan</h3>
-      <p class="muted" style="margin:0 0 8px">Nama, tagline, dan email dukungan dipakai landing page publik. Nilai dari <code>.env</code> hanya menjadi default awal.</p>
+      <p class="muted" style="margin:0 0 8px">Nama, tagline, dan email dukungan dipakai landing page publik dan halaman login. Nilai dari <code>.env</code> hanya menjadi default awal.</p>
       <p class="muted" style="margin:0">Untuk mengganti password master, buka menu <a href="admins.php">Admin Platform</a>.</p>
     </div>
   </div>

@@ -4,7 +4,8 @@
  *
  * Rute:
  *   /                       landing SaaS
- *   /signup, /login         onboarding & login pemilik bisnis
+ *   /signup                 info: pendaftaran hanya lewat admin
+ *   /login                  login pemilik bisnis
  *   /b/{slug}               beranda situs bisnis
  *   /b/{slug}/{page}        halaman CMS bisnis
  *   /b/{slug}/blog...       blog bisnis

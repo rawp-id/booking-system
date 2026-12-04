@@ -11,8 +11,9 @@ require_once __DIR__ . '/../src/Tenant.php';
 require_once __DIR__ . '/../src/Saas.php';
 require_once __DIR__ . '/../src/Auth.php';
 require_once __DIR__ . '/../src/Activity.php';
+require_once __DIR__ . '/../src/Platform.php';
 
-use App\{Activity, Auth, Saas};
+use App\{Activity, Auth, Platform, Saas};
 
 session_start();
 Saas::install();
@@ -40,7 +41,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $error = 'Email/username atau password salah.';
 }
 
-$appName = (string)env('SAAS_NAME', 'BookingSaaS');
+$appName = (string)Platform::setting('saas_name', env('SAAS_NAME', 'BookingSaaS'));
+$supportEmail = (string)Platform::setting('support_email', env('SAAS_SUPPORT_EMAIL', 'halo@example.com'));
 ?>
 <!doctype html>
 <html lang="id">
@@ -85,7 +87,7 @@ input:focus{outline:2px solid #b8ddd7;border-color:var(--accent)}
     <button class="btn" type="submit">Masuk</button>
   </form>
   <div class="footer">
-    Belum punya akun? <a href="/signup">Daftarkan bisnis Anda</a>
+    Akun bisnis dibuat oleh admin platform. Butuh akun? <a href="mailto:<?= htmlspecialchars($supportEmail) ?>">Hubungi admin</a>.
   </div>
 </div>
 </body>

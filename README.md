@@ -5,11 +5,11 @@ Aplikasi **booking SaaS multi-bisnis** dalam PHP murni (tanpa Composer/framework
 ## Fitur utama
 
 ### SaaS multi-bisnis
-- **Pendaftaran mandiri** di `/signup`: bisnis baru langsung mendapat sub-situs `/b/{slug}`, akun pemilik, layanan awal, dan halaman contoh.
+- **Pendaftaran oleh admin**: bisnis baru dibuat dari panel master (`/master/business-new.php`) dan langsung mendapat sub-situs `/b/{slug}`, akun pemilik, layanan awal, dan halaman contoh. Pendaftaran mandiri tidak dibuka.
 - **Isolasi data per bisnis** pada layanan, booking, halaman, blok, media, postingan, pengaturan, dan token Google Calendar.
 - **Paket langganan** `trial`, `starter`, `pro`, `business` dengan kuota booking dan jumlah pengguna; halaman `/admin/billing.php` untuk melihat pemakaian dan mengganti paket.
 - **Login pemilik** berbasis tabel `users` (email atau username). Satu email hanya boleh terdaftar sekali.
-- **Panel admin platform (master)** di `/master/`: dashboard lintas bisnis, booking global, pembayaran langganan manual, laporan & ekspor CSV, log aktivitas, pengaturan platform (nama/tagline/email dukungan, masa trial, buka-tutup pendaftaran), pengelolaan bisnis/pengguna/admin, serta impersonasi pemilik.
+- **Panel admin platform (master)** di `/master/`: dashboard lintas bisnis, booking global, pembayaran langganan manual, laporan & ekspor CSV, log aktivitas, pengaturan platform (nama/tagline/email dukungan, masa trial), pengelolaan bisnis/pengguna/admin, serta impersonasi pemilik.
 
 ### CMS
 - **Halaman dinamis** dengan slug, status draf/terbit, template, dan satu halaman beranda.
@@ -60,7 +60,7 @@ Aplikasi **booking SaaS multi-bisnis** dalam PHP murni (tanpa Composer/framework
 ├── public/
 │   ├── index.php         # front controller situs publik (CMS + blog + API)
 │   ├── landing.php       # landing page SaaS di root domain
-│   ├── signup.php        # pendaftaran bisnis baru
+│   ├── signup.php        # halaman info: pendaftaran hanya lewat admin
 │   ├── login.php         # login pemilik dari domain utama
 │   ├── _view.php         # render halaman/blog (dipakai web & exporter)
 │   ├── api.php           # endpoint JSON API publik
@@ -145,7 +145,7 @@ Aplikasi **booking SaaS multi-bisnis** dalam PHP murni (tanpa Composer/framework
    ```
    Buka:
    - Landing SaaS: `http://127.0.0.1:8080/`
-   - Daftar bisnis: `http://127.0.0.1:8080/signup`
+   - Buat bisnis baru: `http://127.0.0.1:8080/master/business-new.php`
    - Login pemilik: `http://127.0.0.1:8080/login`
    - Panel master: `http://127.0.0.1:8080/master/login.php`
    - Admin bisnis: `http://127.0.0.1:8080/admin/`
@@ -169,7 +169,7 @@ Bisnis yang dimigrasikan dari instalasi lama memakai akun default:
 php -r 'echo password_hash("password-baru", PASSWORD_DEFAULT), PHP_EOL;'
 ```
 
-Bisnis baru yang mendaftar lewat `/signup` memakai email dan password yang mereka pilih sendiri.
+Bisnis baru dibuat oleh admin platform melalui panel master; pemilik menerima email dan password yang diatur admin. Pendaftaran mandiri tidak dibuka.
 
 ### Admin platform (master)
 
@@ -189,14 +189,14 @@ Modul master:
 - **Pembayaran** — pencatatan pembayaran langganan manual (tanpa payment gateway), nomor invoice otomatis, status lunas/tertunda/void, dan ekspor CSV.
 - **Laporan** — tren booking & pendaftaran 14 hari, pendapatan 6 bulan, distribusi paket, bisnis paling aktif, dan ekspor data.
 - **Log aktivitas** — jejak aksi master, pemilik bisnis, dan sistem (login, perubahan data, pembatalan booking, pembayaran).
-- **Pengaturan** — nama/tagline SaaS, email dukungan, masa trial, dan tombol buka-tutup pendaftaran. Nilai ini langsung dipakai landing page, `/signup`, dan `/login`; nilai `.env` hanya default awal.
+- **Pengaturan** — nama/tagline SaaS, email dukungan, dan masa trial. Nilai ini langsung dipakai landing page dan `/login`; nilai `.env` hanya default awal. Pendaftaran mandiri dinonaktifkan, bisnis baru dibuat dari menu **Bisnis**.
 
 ## Rute publik
 
 | URL | Keterangan |
 | --- | --- |
-| `/` | Landing page SaaS + daftar harga |
-| `/signup` | Pendaftaran bisnis baru |
+| `/` | Landing page SaaS |
+| `/signup` | Info: pendaftaran hanya melalui admin |
 | `/login` | Login pemilik bisnis |
 | `/logout` | Keluar dari sesi |
 | `/b/{slug}` | Beranda situs bisnis (halaman `is_home`) |
@@ -209,7 +209,7 @@ Modul master:
 | `/master/` | Panel admin platform / master (perlu login) |
 | `/booking` | Kompatibilitas: diarahkan ke booking bisnis dari sesi/default |
 
-Slug bisnis diatur saat pendaftaran dan dapat dilihat di halaman **Pengaturan**. Slug halaman diatur di editor halaman. Halaman non-beranda otomatis muncul di navigasi sesuai **urutan navigasi**. Menu blog muncul otomatis setelah ada minimal satu postingan terbit.
+Slug bisnis diatur admin saat membuat bisnis dan dapat dilihat di halaman **Pengaturan**. Slug halaman diatur di editor halaman. Halaman non-beranda otomatis muncul di navigasi sesuai **urutan navigasi**. Menu blog muncul otomatis setelah ada minimal satu postingan terbit.
 
 ## Mengelola konten
 

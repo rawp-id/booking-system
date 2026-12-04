@@ -20,7 +20,7 @@ $old = [
     'slug' => '',
     'plan' => 'trial',
     'status' => 'active',
-    'trial_ends_at' => date('Y-m-d', strtotime('+' . max(1, (int)env('SAAS_TRIAL_DAYS', 14)) . ' days')),
+    'trial_ends_at' => date('Y-m-d', strtotime('+' . Saas::trialDays() . ' days')),
     'password' => '',
 ];
 

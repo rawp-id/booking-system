@@ -689,7 +689,6 @@ class Platform
             'saas_tagline' => (string)env('SAAS_TAGLINE', 'Satu platform untuk semua jadwal bisnis Anda.'),
             'support_email' => (string)env('SAAS_SUPPORT_EMAIL', 'halo@example.com'),
             'trial_days' => (string)max(1, (int)env('SAAS_TRIAL_DAYS', 14)),
-            'registration_enabled' => '1',
         ];
     }
 
@@ -713,18 +712,17 @@ class Platform
         return $row ? (string)$row['value'] : (string)$fallback;
     }
 
+    /** Pendaftaran mandiri selalu ditutup; bisnis baru dibuat dari panel master. */
     public static function registrationEnabled(): bool
     {
-        return self::setting('registration_enabled', '1') === '1';
+        return false;
     }
 
     public static function saveSettings(array $input): void
     {
         $defaults = self::settingDefaults();
         foreach (array_keys($defaults) as $key) {
-            if ($key === 'registration_enabled') {
-                $value = !empty($input['registration_enabled']) ? '1' : '0';
-            } elseif (array_key_exists($key, $input)) {
+            if (array_key_exists($key, $input)) {
                 $value = trim((string)$input[$key]);
             } else {
                 continue;

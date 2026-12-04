@@ -80,17 +80,13 @@ require __DIR__ . '/_header.php';
 
 <div class="card">
   <h3 style="margin:0 0 6px">Paket tersedia</h3>
-  <p class="muted" style="margin:0 0 16px">Pilih paket yang sesuai. Pembayaran otomatis bisa dihubungkan ke gateway pilihan Anda.</p>
+  <p class="muted" style="margin:0 0 16px">Pilih paket yang sesuai kebutuhan bisnis Anda. Hubungi dukungan untuk aktivasi atau perubahan paket.</p>
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
     <?php foreach (Saas::PLANS as $key => $item): ?>
       <div class="stat" style="display:flex;flex-direction:column;gap:8px;<?= $key === $planKey ? 'outline:2px solid var(--accent)' : '' ?>">
         <div style="display:flex;align-items:center;gap:8px">
           <strong style="font-size:15px"><?= h($item['label']) ?></strong>
           <?php if ($key === $planKey): ?><span class="badge published">Aktif</span><?php endif; ?>
-        </div>
-        <div style="font-size:22px;font-weight:750;letter-spacing:-.02em">
-          <?= (int)$item['price'] === 0 ? 'Gratis' : 'Rp ' . number_format((int)$item['price'], 0, ',', '.') ?>
-          <?php if ((int)$item['price'] > 0): ?><span class="muted" style="font-size:12px;font-weight:500">/bulan</span><?php endif; ?>
         </div>
         <div class="muted" style="font-size:12.5px"><?= h($item['tagline']) ?></div>
         <ul style="margin:4px 0 10px;padding-left:18px;color:var(--muted);font-size:12.5px;display:grid;gap:4px">
