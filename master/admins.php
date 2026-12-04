@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/_init.php';
 
+use App\Activity;
 use App\PlatformAuth;
 
 $master = requireMaster();
@@ -24,18 +25,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $action = (string)($_POST['action'] ?? '');
         try {
             if ($action === 'add') {
-                PlatformAuth::add(
+                $newId = PlatformAuth::add(
                     (string)($_POST['name'] ?? ''),
                     (string)($_POST['email'] ?? ''),
                     (string)($_POST['password'] ?? ''),
                     (string)($_POST['role'] ?? 'superadmin')
                 );
+                Activity::log('admin.create', 'Menambah admin platform ' . trim((string)($_POST['email'] ?? '')), [
+                    'target_type' => 'platform_admin',
+                    'target_id' => $newId,
+                ]);
                 $_SESSION['platform_csrf'] = bin2hex(random_bytes(32));
                 header('Location: admins.php?saved=1');
                 exit;
             }
             if ($action === 'delete') {
-                PlatformAuth::delete((int)($_POST['id'] ?? 0));
+                $targetId = (int)($_POST['id'] ?? 0);
+                $target = PlatformAuth::find($targetId);
+                PlatformAuth::delete($targetId);
+                Activity::log('admin.delete', 'Menghapus admin platform ' . ($target['email'] ?? ('#' . $targetId)), [
+                    'target_type' => 'platform_admin',
+                    'target_id' => $targetId,
+                ]);
                 $_SESSION['platform_csrf'] = bin2hex(random_bytes(32));
                 header('Location: admins.php?deleted=1');
                 exit;

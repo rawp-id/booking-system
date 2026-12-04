@@ -4,11 +4,15 @@
  */
 declare(strict_types=1);
 
-use App\Auth;
+use App\{Activity, Auth, Platform};
+
+require_once __DIR__ . '/../src/Platform.php';
+require_once __DIR__ . '/../src/Activity.php';
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
+$registrationOpen = Platform::registrationEnabled();
 if (empty($_SESSION['login_csrf'])) {
     $_SESSION['login_csrf'] = bin2hex(random_bytes(32));
 }
@@ -20,6 +24,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!hash_equals((string)($_SESSION['login_csrf'] ?? ''), (string)($_POST['csrf'] ?? ''))) {
         $error = 'Sesi tidak valid. Muat ulang halaman.';
     } elseif (Auth::login($identifier, (string)($_POST['password'] ?? ''))) {
+        $user = Auth::currentUser();
+        if ($user) {
+            Activity::log('business.login', 'Masuk dashboard bisnis', [
+                'business_id' => (int)$user['business_id'],
+                'target_type' => 'user',
+                'target_id' => (int)$user['id'],
+            ]);
+        }
         $_SESSION['login_csrf'] = bin2hex(random_bytes(32));
         header('Location: /admin/');
         exit;
@@ -28,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$appName = (string)env('SAAS_NAME', 'BookingSaaS');
+$appName = Platform::setting('saas_name', env('SAAS_NAME', 'BookingSaaS'));
 ?>
 <!doctype html>
 <html lang="id">
@@ -73,7 +85,7 @@ input:focus{outline:2px solid #b8ddd7;border-color:var(--accent)}
     </div>
     <button class="btn" type="submit">Masuk</button>
   </form>
-  <div class="footer">Belum punya akun? <a href="/signup">Daftarkan bisnis</a></div>
+  <div class="footer"><?php if ($registrationOpen): ?>Belum punya akun? <a href="/signup">Daftarkan bisnis</a><?php else: ?>Pendaftaran bisnis sedang ditutup.<?php endif; ?></div>
 </div>
 </body>
 </html>

@@ -66,6 +66,45 @@ CREATE TABLE IF NOT EXISTS platform_admins (
     created_at    TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Pembayaran langganan manual (tanpa payment gateway).
+CREATE TABLE IF NOT EXISTS payments (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    business_id  INTEGER NOT NULL,
+    invoice_no   TEXT NOT NULL,
+    plan         TEXT NOT NULL DEFAULT '',
+    amount       INTEGER NOT NULL DEFAULT 0,
+    currency     TEXT NOT NULL DEFAULT 'IDR',
+    period_start TEXT NOT NULL DEFAULT '',
+    period_end   TEXT NOT NULL DEFAULT '',
+    status       TEXT NOT NULL DEFAULT 'paid',
+    method       TEXT NOT NULL DEFAULT '',
+    notes        TEXT NOT NULL DEFAULT '',
+    paid_at      TEXT NOT NULL DEFAULT '',
+    created_at   TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uniq_payments_invoice ON payments(invoice_no);
+CREATE INDEX IF NOT EXISTS idx_payments_business ON payments(business_id);
+CREATE INDEX IF NOT EXISTS idx_payments_status ON payments(status);
+CREATE INDEX IF NOT EXISTS idx_payments_paid_at ON payments(paid_at);
+
+-- Log aktivitas master, bisnis, dan sistem.
+CREATE TABLE IF NOT EXISTS activity_logs (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    business_id INTEGER,
+    actor_type  TEXT NOT NULL DEFAULT 'system',
+    actor_id    INTEGER NOT NULL DEFAULT 0,
+    actor_name  TEXT NOT NULL DEFAULT '',
+    action      TEXT NOT NULL,
+    target_type TEXT NOT NULL DEFAULT '',
+    target_id   INTEGER NOT NULL DEFAULT 0,
+    description TEXT NOT NULL DEFAULT '',
+    ip          TEXT NOT NULL DEFAULT '',
+    created_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_activity_created ON activity_logs(created_at);
+CREATE INDEX IF NOT EXISTS idx_activity_business ON activity_logs(business_id);
+CREATE INDEX IF NOT EXISTS idx_activity_action ON activity_logs(action);
+
 -- =====================================================================
 -- Booking: layanan dan janji temu (per bisnis)
 -- =====================================================================
@@ -196,5 +235,5 @@ CREATE UNIQUE INDEX IF NOT EXISTS uniq_services_business_name ON services(busine
 CREATE UNIQUE INDEX IF NOT EXISTS uniq_pages_business_slug ON pages(business_id, slug);
 CREATE UNIQUE INDEX IF NOT EXISTS uniq_posts_business_slug ON posts(business_id, slug);
 
-INSERT INTO app_meta (key, value) VALUES ('schema_version', '5')
+INSERT INTO app_meta (key, value) VALUES ('schema_version', '6')
     ON CONFLICT(key) DO UPDATE SET value = excluded.value;

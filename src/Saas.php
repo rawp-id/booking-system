@@ -15,7 +15,7 @@ use RuntimeException;
 
 class Saas
 {
-    public const SCHEMA_VERSION = '5';
+    public const SCHEMA_VERSION = '6';
 
     public const PLANS = [
         'trial' => [
@@ -89,8 +89,64 @@ class Saas
         self::ensureDefaultBusiness();
         self::ensureDefaultUser();
         self::ensurePlatformAdmins();
+        self::ensurePlatformTables();
         self::migrateLegacyCalendarToken();
         self::$installed = true;
+    }
+
+    /** Tabel pembayaran langganan dan log aktivitas platform. */
+    private static function ensurePlatformTables(): void
+    {
+        $pdo = Db::pdo();
+        $pdo->exec('CREATE TABLE IF NOT EXISTS payments (
+            id           INTEGER PRIMARY KEY AUTOINCREMENT,
+            business_id  INTEGER NOT NULL,
+            invoice_no   TEXT NOT NULL,
+            plan         TEXT NOT NULL DEFAULT \'\',
+            amount       INTEGER NOT NULL DEFAULT 0,
+            currency     TEXT NOT NULL DEFAULT \'IDR\',
+            period_start TEXT NOT NULL DEFAULT \'\',
+            period_end   TEXT NOT NULL DEFAULT \'\',
+            status       TEXT NOT NULL DEFAULT \'paid\',
+            method       TEXT NOT NULL DEFAULT \'\',
+            notes        TEXT NOT NULL DEFAULT \'\',
+            paid_at      TEXT NOT NULL DEFAULT \'\',
+            created_at   TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )');
+        $pdo->exec('CREATE UNIQUE INDEX IF NOT EXISTS uniq_payments_invoice ON payments(invoice_no)');
+        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_payments_business ON payments(business_id)');
+        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_payments_status ON payments(status)');
+        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_payments_paid_at ON payments(paid_at)');
+
+        $pdo->exec('CREATE TABLE IF NOT EXISTS activity_logs (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            business_id INTEGER,
+            actor_type  TEXT NOT NULL DEFAULT \'system\',
+            actor_id    INTEGER NOT NULL DEFAULT 0,
+            actor_name  TEXT NOT NULL DEFAULT \'\',
+            action      TEXT NOT NULL,
+            target_type TEXT NOT NULL DEFAULT \'\',
+            target_id   INTEGER NOT NULL DEFAULT 0,
+            description TEXT NOT NULL DEFAULT \'\',
+            ip          TEXT NOT NULL DEFAULT \'\',
+            created_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )');
+        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_activity_created ON activity_logs(created_at)');
+        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_activity_business ON activity_logs(business_id)');
+        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_activity_action ON activity_logs(action)');
+    }
+
+    /** Lama masa trial (hari), dapat diubah dari pengaturan platform. */
+    public static function trialDays(): int
+    {
+        try {
+            $value = (string)(Db::find("SELECT value FROM app_meta WHERE key = 'platform.trial_days'")['value'] ?? '');
+            if ($value !== '' && (int)$value > 0) {
+                return max(1, min(365, (int)$value));
+            }
+        } catch (\Throwable $e) {
+        }
+        return max(1, (int)env('SAAS_TRIAL_DAYS', 14));
     }
 
     /**
@@ -544,7 +600,7 @@ class Saas
                     ':phone' => $phone,
                     ':plan' => 'trial',
                     ':status' => 'active',
-                    ':trial' => date('Y-m-d H:i:s', strtotime('+' . max(1, (int)env('SAAS_TRIAL_DAYS', 14)) . ' days')),
+                    ':trial' => date('Y-m-d H:i:s', strtotime('+' . self::trialDays() . ' days')),
                 ]
             );
 

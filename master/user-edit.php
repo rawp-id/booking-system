@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/_init.php';
 
+use App\Activity;
 use App\Platform;
 
 $master = requireMaster();
@@ -33,11 +34,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     throw new RuntimeException('Centang konfirmasi hapus terlebih dahulu.');
                 }
                 Platform::deleteUser($id);
+                Activity::log('user.delete', 'Menghapus pengguna ' . $user['email'], [
+                    'business_id' => (int)$user['business_id'],
+                    'target_type' => 'user',
+                    'target_id' => $id,
+                ]);
                 $_SESSION['platform_csrf'] = bin2hex(random_bytes(32));
                 header('Location: users.php?deleted=1');
                 exit;
             }
             Platform::updateUser($id, $_POST);
+            Activity::log('user.update', 'Memperbarui pengguna ' . $user['email'], [
+                'business_id' => (int)$user['business_id'],
+                'target_type' => 'user',
+                'target_id' => $id,
+            ]);
             $_SESSION['platform_csrf'] = bin2hex(random_bytes(32));
             header('Location: user-edit.php?id=' . $id . '&saved=1');
             exit;

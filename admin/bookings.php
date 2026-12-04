@@ -3,7 +3,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/_init.php';
 requireAdmin();
 
-use App\Booking;
+use App\{Activity, Booking, Tenant};
 
 $statusFilter = (string)($_GET['status'] ?? 'confirmed');
 $message = '';
@@ -12,7 +12,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_id'])) {
         $message = 'Sesi tidak valid.';
     } else {
         try {
-            Booking::cancel((int)$_POST['cancel_id']);
+            $cancelId = (int)$_POST['cancel_id'];
+            $booking = Booking::find($cancelId);
+            Booking::cancel($cancelId);
+            if ($booking) {
+                Activity::log('booking.cancel', 'Membatalkan booking ' . $booking['customer_name'] . ' (' . $booking['date'] . ' ' . $booking['time'] . ')', [
+                    'business_id' => Tenant::id(),
+                    'target_type' => 'booking',
+                    'target_id' => $cancelId,
+                ]);
+            }
             $_SESSION['admin_csrf'] = bin2hex(random_bytes(32));
             $message = 'Booking dibatalkan.';
             header('Location: bookings.php?status=' . urlencode($statusFilter));

@@ -4,11 +4,15 @@
  */
 declare(strict_types=1);
 
-use App\{Db, Saas, Tenant};
+use App\{Db, Platform, Saas, Tenant};
 
-$appName = (string)env('SAAS_NAME', 'BookingSaaS');
-$appTagline = (string)env('SAAS_TAGLINE', 'Satu platform untuk semua jadwal bisnis Anda.');
-$supportEmail = (string)env('SAAS_SUPPORT_EMAIL', 'halo@example.com');
+require_once __DIR__ . '/../src/Platform.php';
+
+$platform = Platform::settings();
+$appName = (string)$platform['saas_name'];
+$appTagline = (string)$platform['saas_tagline'];
+$supportEmail = (string)$platform['support_email'];
+$registrationOpen = $platform['registration_enabled'] === '1';
 $default = Tenant::defaultBusiness();
 $demoUrl = $default ? '/b/' . $default['slug'] : '';
 $businessCount = Db::count('SELECT COUNT(*) FROM businesses');
@@ -110,7 +114,7 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--muted);font-s
       <a class="hide" href="#harga">Harga</a>
       <?php if ($demoUrl !== ''): ?><a class="hide" href="<?= htmlspecialchars($demoUrl) ?>">Situs contoh</a><?php endif; ?>
       <a href="/login">Masuk</a>
-      <a class="btn primary" href="/signup">Coba gratis</a>
+      <a class="btn primary" href="<?= $registrationOpen ? '/signup' : '/login' ?>"><?= $registrationOpen ? 'Coba gratis' : 'Masuk' ?></a>
     </nav>
   </div>
 </header>
@@ -122,7 +126,7 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--muted);font-s
       <h1>Jadwal rapi.<br><span>Bisnis tumbuh.</span></h1>
       <p class="lead"><?= htmlspecialchars($appTagline) ?> Buat halaman booking sendiri, kelola layanan, sinkronkan Google Calendar, dan terima reservasi 24 jam — tanpa coding.</p>
       <div class="hero__actions">
-        <a class="btn primary" href="/signup">Buat akun bisnis gratis</a>
+        <a class="btn primary" href="<?= $registrationOpen ? '/signup' : '/login' ?>"><?= $registrationOpen ? 'Buat akun bisnis gratis' : 'Masuk ke dashboard' ?></a>
         <a class="btn ghost" href="/login">Masuk ke dashboard</a>
       </div>
       <div class="hero__meta">
@@ -199,7 +203,7 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--muted);font-s
             <ul>
               <?php foreach ($plan['features'] as $feature): ?><li><?= htmlspecialchars($feature) ?></li><?php endforeach; ?>
             </ul>
-            <a class="btn <?= $key === 'pro' ? 'primary' : 'ghost' ?>" href="/signup">Mulai <?= htmlspecialchars($plan['label']) ?></a>
+            <a class="btn <?= $key === 'pro' ? 'primary' : 'ghost' ?>" href="<?= $registrationOpen ? '/signup' : '/login' ?>"><?= $registrationOpen ? 'Mulai ' . htmlspecialchars($plan['label']) : 'Masuk' ?></a>
           </div>
         <?php endforeach; ?>
       </div>
@@ -213,7 +217,7 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--muted);font-s
           <h2>Siap menerima booking online?</h2>
           <p>Buat bisnis pertama Anda dalam kurang dari dua menit. Gratis 14 hari, tanpa kartu kredit.</p>
         </div>
-        <a class="btn light" href="/signup">Daftar sekarang</a>
+        <a class="btn light" href="<?= $registrationOpen ? '/signup' : '/login' ?>"><?= $registrationOpen ? 'Daftar sekarang' : 'Masuk sekarang' ?></a>
       </div>
     </div>
   </section>
@@ -223,7 +227,7 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--muted);font-s
   <div class="wrap footer-inner">
     <span>© <?= date('Y') ?> <?= htmlspecialchars($appName) ?>. Semua hak dilindungi.</span>
     <span>
-      <a href="/signup">Daftar</a>
+      <?php if ($registrationOpen): ?><a href="/signup">Daftar</a><?php endif; ?>
       <a href="/login">Masuk</a>
       <a href="mailto:<?= htmlspecialchars($supportEmail) ?>">Kontak</a>
       <a href="/master/login.php">Admin platform</a>

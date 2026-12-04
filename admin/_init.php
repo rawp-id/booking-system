@@ -14,8 +14,9 @@ require_once __DIR__ . '/../src/Booking.php';
 require_once __DIR__ . '/../src/Calendar.php';
 require_once __DIR__ . '/../src/Cms.php';
 require_once __DIR__ . '/../src/Blocks.php';
+require_once __DIR__ . '/../src/Activity.php';
 
-use App\{Auth, Db, Booking, Cms, Saas, Tenant};
+use App\{Activity, Auth, Db, Booking, Cms, Saas, Tenant};
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();

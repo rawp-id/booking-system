@@ -9,7 +9,7 @@ Aplikasi **booking SaaS multi-bisnis** dalam PHP murni (tanpa Composer/framework
 - **Isolasi data per bisnis** pada layanan, booking, halaman, blok, media, postingan, pengaturan, dan token Google Calendar.
 - **Paket langganan** `trial`, `starter`, `pro`, `business` dengan kuota booking dan jumlah pengguna; halaman `/admin/billing.php` untuk melihat pemakaian dan mengganti paket.
 - **Login pemilik** berbasis tabel `users` (email atau username). Satu email hanya boleh terdaftar sekali.
-- **Panel admin platform (master)** di `/master/`: melihat seluruh bisnis, pengguna, dan estimasi MRR; menambah/mengubah/menghapus bisnis; mengelola akun pengguna lintas bisnis; mengelola admin platform; serta masuk sebagai pemilik (impersonasi) untuk bantuan.
+- **Panel admin platform (master)** di `/master/`: dashboard lintas bisnis, booking global, pembayaran langganan manual, laporan & ekspor CSV, log aktivitas, pengaturan platform (nama/tagline/email dukungan, masa trial, buka-tutup pendaftaran), pengelolaan bisnis/pengguna/admin, serta impersonasi pemilik.
 
 ### CMS
 - **Halaman dinamis** dengan slug, status draf/terbit, template, dan satu halaman beranda.
@@ -50,7 +50,8 @@ Aplikasi **booking SaaS multi-bisnis** dalam PHP murni (tanpa Composer/framework
 │   ├── Saas.php          # migrasi multi-tenant, pendaftaran, paket
 │   ├── Auth.php          # login pengguna bisnis (sesi)
 │   ├── PlatformAuth.php  # login admin platform (master)
-│   ├── Platform.php      # operasi lintas bisnis: bisnis, pengguna, admin
+│   ├── Platform.php      # operasi lintas bisnis: bisnis, pengguna, booking, pembayaran, log, pengaturan
+│   ├── Activity.php      # pencatatan log aktivitas platform & bisnis
 │   ├── Booking.php       # logika bisnis booking & jadwal (per bisnis)
 │   ├── Calendar.php      # klien Google Calendar OAuth (token per bisnis)
 │   ├── Cms.php           # data CMS: halaman, blok, blog, pengaturan, media, tema
@@ -95,7 +96,13 @@ Aplikasi **booking SaaS multi-bisnis** dalam PHP murni (tanpa Composer/framework
 │   ├── index.php         # dashboard platform (bisnis, pengguna, MRR)
 │   ├── businesses.php    # daftar seluruh bisnis
 │   ├── business-new.php  # tambah bisnis + akun pemilik
-│   ├── business-edit.php # kelola bisnis, status, paket, impersonasi
+│   ├── business-edit.php # kelola bisnis, status, paket, impersonasi, reset password
+│   ├── bookings.php      # booking lintas bisnis + filter + ekspor CSV
+│   ├── payments.php      # daftar pembayaran langganan
+│   ├── payment-edit.php  # catat/ubah/hapus pembayaran manual
+│   ├── reports.php       # laporan tren + ekspor data
+│   ├── activity.php      # log aktivitas master/bisnis/sistem
+│   ├── settings.php      # pengaturan platform SaaS
 │   ├── users.php         # daftar pengguna lintas bisnis
 │   ├── user-edit.php     # kelola akun pengguna
 │   ├── admins.php        # daftar admin platform
@@ -174,6 +181,15 @@ Panel master memakai tabel terpisah `platform_admins`, sehingga tidak terikat pa
 - Password default: mengikuti `ADMIN_PASS_HASH` (default `admin123`) atau `MASTER_PASSWORD`
 
 Admin platform dapat menambah bisnis baru beserta akun pemiliknya, mengganti paket/status, mengelola pengguna lintas bisnis, mengelola admin platform lain, dan memakai tombol **Masuk sebagai pemilik** untuk impersonasi. Saat impersonasi aktif, banner di admin bisnis menyediakan tautan kembali ke panel master.
+
+Modul master:
+
+- **Dashboard** — ringkasan bisnis, pengguna, booking, pendapatan, MRR, trial yang segera berakhir, dan invoice tertunda.
+- **Booking** — semua booking lintas bisnis, filter bisnis/status/tanggal, pembatalan, dan ekspor CSV.
+- **Pembayaran** — pencatatan pembayaran langganan manual (tanpa payment gateway), nomor invoice otomatis, status lunas/tertunda/void, dan ekspor CSV.
+- **Laporan** — tren booking & pendaftaran 14 hari, pendapatan 6 bulan, distribusi paket, bisnis paling aktif, dan ekspor data.
+- **Log aktivitas** — jejak aksi master, pemilik bisnis, dan sistem (login, perubahan data, pembatalan booking, pembayaran).
+- **Pengaturan** — nama/tagline SaaS, email dukungan, masa trial, dan tombol buka-tutup pendaftaran. Nilai ini langsung dipakai landing page, `/signup`, dan `/login`; nilai `.env` hanya default awal.
 
 ## Rute publik
 

@@ -6,7 +6,9 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/_init.php';
 
+use App\Activity;
 use App\Auth;
+use App\Db;
 use App\Platform;
 use App\Saas;
 
@@ -27,6 +29,8 @@ if (isset($_GET['saved'])) {
     $notice = 'Perubahan bisnis disimpan.';
 } elseif (isset($_GET['created'])) {
     $notice = 'Bisnis baru berhasil dibuat.';
+} elseif (isset($_GET['password'])) {
+    $notice = 'Password pemilik berhasil direset.';
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -40,6 +44,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($confirm !== (string)$business['slug']) {
                     throw new RuntimeException('Ketik slug bisnis dengan benar untuk konfirmasi hapus.');
                 }
+                Activity::log('business.delete', 'Menghapus bisnis ' . $business['name'], [
+                    'business_id' => $id,
+                    'target_type' => 'business',
+                    'target_id' => $id,
+                ]);
                 Platform::deleteBusiness($id);
                 $_SESSION['platform_csrf'] = bin2hex(random_bytes(32));
                 header('Location: businesses.php?deleted=1');
@@ -50,14 +59,46 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (!$owner) {
                     throw new RuntimeException('Bisnis ini tidak punya pemilik aktif.');
                 }
+                Activity::log('master.impersonate', 'Masuk sebagai pemilik ' . $business['name'], [
+                    'business_id' => $id,
+                    'target_type' => 'business',
+                    'target_id' => $id,
+                ]);
                 $_SESSION['platform_impersonator'] = (int)$master['id'];
                 $_SESSION['platform_impersonator_business'] = $id;
                 Auth::loginUser($owner);
                 header('Location: ../admin/');
                 exit;
             }
+            if ($action === 'reset_password') {
+                $owner = Platform::ownerOf($id);
+                if (!$owner) {
+                    throw new RuntimeException('Bisnis ini tidak punya pemilik aktif.');
+                }
+                $password = (string)($_POST['owner_password'] ?? '');
+                if (strlen($password) < 8) {
+                    throw new RuntimeException('Password baru minimal 8 karakter.');
+                }
+                Db::affect('UPDATE users SET password_hash = :hash WHERE id = :id', [
+                    ':hash' => password_hash($password, PASSWORD_DEFAULT),
+                    ':id' => (int)$owner['id'],
+                ]);
+                Activity::log('business.password', 'Mereset password pemilik ' . $business['name'], [
+                    'business_id' => $id,
+                    'target_type' => 'user',
+                    'target_id' => (int)$owner['id'],
+                ]);
+                $_SESSION['platform_csrf'] = bin2hex(random_bytes(32));
+                header('Location: business-edit.php?id=' . $id . '&password=1');
+                exit;
+            }
 
             Platform::updateBusiness($id, $_POST);
+            Activity::log('business.update', 'Memperbarui bisnis ' . $business['name'], [
+                'business_id' => $id,
+                'target_type' => 'business',
+                'target_id' => $id,
+            ]);
             $_SESSION['platform_csrf'] = bin2hex(random_bytes(32));
             header('Location: business-edit.php?id=' . $id . '&saved=1');
             exit;
@@ -71,6 +112,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $owner = Platform::ownerOf($id);
 $stats = Saas::stats($id);
+$summary = Platform::businessSummary($id);
+$recentBookings = Platform::bookings(['business_id' => $id, 'limit' => 5]);
+$recentPayments = Platform::payments(['business_id' => $id, 'limit' => 5]);
 $publicBase = '../b/' . $business['slug'];
 $plan = Saas::plan((string)$business['plan']);
 $trialDate = substr((string)$business['trial_ends_at'], 0, 10);
@@ -225,12 +269,76 @@ require __DIR__ . '/_header.php';
         <dt>Pengguna</dt><dd><?= (int)$stats['users'] ?></dd>
         <dt>Layanan</dt><dd><?= (int)$stats['services'] ?></dd>
         <dt>Halaman</dt><dd><?= (int)$stats['pages'] ?></dd>
-        <dt>Booking</dt><dd><?= (int)$stats['bookings'] ?></dd>
+        <dt>Booking</dt><dd><?= (int)$stats['bookings'] ?> (<?= (int)$summary['bookings_month'] ?> bulan ini)</dd>
+        <dt>Pendapatan</dt><dd><?= h(masterMoney((int)$summary['revenue_total'])) ?></dd>
+        <dt>Pendapatan bulan ini</dt><dd><?= h(masterMoney((int)$summary['revenue_month'])) ?></dd>
       </dl>
       <div class="actions-row" style="margin-top:14px">
         <a class="btn small" href="../b/<?= h($business['slug']) ?>/booking" target="_blank" rel="noopener">Halaman booking</a>
         <a class="btn small" href="../admin/" target="_blank" rel="noopener">Admin bisnis</a>
+        <a class="btn small" href="bookings.php?business_id=<?= $id ?>">Booking</a>
+        <a class="btn small" href="payments.php?business_id=<?= $id ?>">Pembayaran</a>
       </div>
+    </div>
+
+    <div class="card">
+      <div class="toolbar" style="margin-bottom:8px">
+        <h3 style="margin:0">Booking terbaru</h3>
+        <div class="spacer"></div>
+        <a class="btn small" href="bookings.php?business_id=<?= $id ?>">Semua</a>
+      </div>
+      <?php if (!$recentBookings): ?>
+        <p class="muted" style="margin:0">Belum ada booking.</p>
+      <?php else: ?>
+        <div class="kv" style="gap:8px 12px">
+          <?php foreach ($recentBookings as $row): ?>
+            <div style="display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding-bottom:6px">
+              <span>
+                <strong><?= h(date('d M', strtotime((string)$row['date']))) ?> <?= h(substr((string)$row['time'], 0, 5)) ?></strong>
+                <span class="muted">· <?= h($row['customer_name']) ?></span>
+              </span>
+              <span><?= masterBadge((string)$row['status']) ?></span>
+            </div>
+          <?php endforeach; ?>
+        </div>
+      <?php endif; ?>
+    </div>
+
+    <div class="card">
+      <div class="toolbar" style="margin-bottom:8px">
+        <h3 style="margin:0">Pembayaran terbaru</h3>
+        <div class="spacer"></div>
+        <a class="btn small" href="payment-edit.php?business_id=<?= $id ?>">+ Catat</a>
+      </div>
+      <?php if (!$recentPayments): ?>
+        <p class="muted" style="margin:0">Belum ada pembayaran tercatat.</p>
+      <?php else: ?>
+        <div class="kv" style="gap:8px 12px">
+          <?php foreach ($recentPayments as $row): ?>
+            <div style="display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding-bottom:6px">
+              <span>
+                <strong><?= h($row['invoice_no']) ?></strong>
+                <span class="muted">· <?= h(masterMoney((int)$row['amount'], (string)$row['currency'])) ?></span>
+              </span>
+              <span><?= masterBadge((string)$row['status']) ?></span>
+            </div>
+          <?php endforeach; ?>
+        </div>
+      <?php endif; ?>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 8px">Reset password pemilik</h3>
+      <p class="muted" style="margin:0 0 12px">Atur ulang password login pemilik tanpa mengubah data lain.</p>
+      <form method="post">
+        <?= masterCsrfInput() ?>
+        <input type="hidden" name="action" value="reset_password">
+        <div class="field">
+          <label for="ownerPassword">Password baru</label>
+          <input id="ownerPassword" name="owner_password" type="password" minlength="8" autocomplete="new-password" required>
+        </div>
+        <button class="btn small" type="submit" <?= $owner ? '' : 'disabled' ?>>Reset password</button>
+      </form>
     </div>
 
     <div class="card">

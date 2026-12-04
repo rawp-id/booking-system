@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/_init.php';
 
+use App\Activity;
 use App\PlatformAuth;
 
 $master = requireMaster();
@@ -30,11 +31,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             if ($action === 'delete') {
                 PlatformAuth::delete($id);
+                Activity::log('admin.delete', 'Menghapus admin platform ' . $admin['email'], [
+                    'target_type' => 'platform_admin',
+                    'target_id' => $id,
+                ]);
                 $_SESSION['platform_csrf'] = bin2hex(random_bytes(32));
                 header('Location: admins.php?deleted=1');
                 exit;
             }
             PlatformAuth::update($id, $_POST);
+            Activity::log('admin.update', 'Memperbarui admin platform ' . $admin['email'], [
+                'target_type' => 'platform_admin',
+                'target_id' => $id,
+            ]);
             $_SESSION['platform_csrf'] = bin2hex(random_bytes(32));
             header('Location: admin-edit.php?id=' . $id . '&saved=1');
             exit;

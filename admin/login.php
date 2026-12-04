@@ -10,8 +10,9 @@ require_once __DIR__ . '/../src/Db.php';
 require_once __DIR__ . '/../src/Tenant.php';
 require_once __DIR__ . '/../src/Saas.php';
 require_once __DIR__ . '/../src/Auth.php';
+require_once __DIR__ . '/../src/Activity.php';
 
-use App\{Auth, Saas};
+use App\{Activity, Auth, Saas};
 
 session_start();
 Saas::install();
@@ -25,6 +26,14 @@ if (isset($_GET['error'])) {
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (Auth::login((string)($_POST['identifier'] ?? $_POST['username'] ?? ''), (string)($_POST['password'] ?? ''))) {
+        $user = Auth::currentUser();
+        if ($user) {
+            Activity::log('business.login', 'Masuk dashboard bisnis', [
+                'business_id' => (int)$user['business_id'],
+                'target_type' => 'user',
+                'target_id' => (int)$user['id'],
+            ]);
+        }
         header('Location: index.php');
         exit;
     }

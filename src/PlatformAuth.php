@@ -75,10 +75,16 @@ class PlatformAuth
             ':now' => date('Y-m-d H:i:s'),
             ':id' => (int)$admin['id'],
         ]);
+        Activity::log('master.login', 'Masuk panel master', [
+            'actor_type' => 'master',
+            'actor_id' => (int)$admin['id'],
+            'actor_name' => (string)$admin['name'],
+        ]);
     }
 
     public static function logout(): void
     {
+        Activity::log('master.logout', 'Keluar dari panel master');
         unset($_SESSION[self::SESSION_KEY], $_SESSION['platform_admin_name']);
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_regenerate_id(true);

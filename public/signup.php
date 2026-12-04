@@ -4,11 +4,31 @@
  */
 declare(strict_types=1);
 
-use App\{Auth, Saas};
+require_once __DIR__ . '/../src/Activity.php';
+require_once __DIR__ . '/../src/Platform.php';
+
+use App\{Activity, Auth, Platform, Saas};
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
+
+$registrationOpen = Platform::registrationEnabled();
+if (!$registrationOpen) {
+    $appName = (string)Platform::setting('saas_name', env('SAAS_NAME', 'BookingSaaS'));
+    http_response_code(403);
+    ?>
+<!doctype html>
+<html lang="id">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pendaftaran ditutup — <?= htmlspecialchars($appName) ?></title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f8fafc;color:#0f172a;font:15px/1.6 system-ui,sans-serif;padding:24px}.card{max-width:460px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:32px;text-align:center;box-shadow:0 20px 60px -30px #0f172a40}h1{font-size:24px;margin:0 0 10px}p{color:#64748b;margin:0 0 20px}.btn{display:inline-block;padding:10px 18px;border-radius:10px;background:#0f766e;color:#fff;text-decoration:none;font-weight:700}</style>
+</head>
+<body><div class="card"><h1>Pendaftaran sedang ditutup</h1><p>Pendaftaran bisnis baru belum dibuka. Silakan kembali lagi nanti atau masuk jika sudah punya akun.</p><a class="btn" href="/login">Masuk</a></div></body>
+</html>
+    <?php
+    exit;
+}
+
 if (empty($_SESSION['signup_csrf'])) {
     $_SESSION['signup_csrf'] = bin2hex(random_bytes(32));
 }
@@ -33,6 +53,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $result = Saas::register($_POST);
             if (!empty($result['user'])) {
                 Auth::loginUser($result['user']);
+            }
+            if (!empty($result['business'])) {
+                Activity::log('business.signup', 'Pendaftaran bisnis baru ' . $result['business']['name'], [
+                    'business_id' => (int)$result['business']['id'],
+                    'target_type' => 'business',
+                    'target_id' => (int)$result['business']['id'],
+                ]);
             }
             $_SESSION['signup_csrf'] = bin2hex(random_bytes(32));
             header('Location: /admin/?welcome=1');

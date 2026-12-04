@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/_init.php';
 
+use App\Activity;
 use App\Platform;
 use App\Saas;
 
@@ -37,6 +38,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new RuntimeException('Nama bisnis wajib diisi.');
             }
             $result = Platform::createBusiness($old);
+            Activity::log('business.create', 'Membuat bisnis ' . $old['business_name'] . ' (' . $old['email'] . ')', [
+                'business_id' => (int)$result['business']['id'],
+                'target_type' => 'business',
+                'target_id' => (int)$result['business']['id'],
+            ]);
             $_SESSION['platform_csrf'] = bin2hex(random_bytes(32));
             header('Location: business-edit.php?id=' . (int)$result['business']['id'] . '&created=1');
             exit;
