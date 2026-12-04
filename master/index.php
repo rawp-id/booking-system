@@ -14,7 +14,6 @@ $recent = Platform::recentBusinesses(6);
 $recentBookings = Platform::recentBookings(6);
 $recentActivity = Platform::activities(['limit' => 6]);
 $bookingsDaily = Platform::bookingsPerDay(14);
-$plans = \App\Saas::PLANS;
 $maxBookings = max(1, ...array_map(static fn(array $d): int => (int)$d['total'], $bookingsDaily));
 
 require __DIR__ . '/_header.php';
@@ -22,7 +21,7 @@ require __DIR__ . '/_header.php';
 <div class="page-title-row">
   <div>
     <h1>Dashboard platform</h1>
-    <p class="sub">Ringkasan bisnis, pengguna, booking, dan pendapatan di seluruh SaaS.</p>
+    <p class="sub">Ringkasan bisnis, pengguna, dan booking di seluruh SaaS.</p>
   </div>
   <div class="actions-row">
     <a class="btn" href="reports.php">Lihat laporan</a>
@@ -35,8 +34,8 @@ require __DIR__ . '/_header.php';
   <div class="stat"><div class="v"><?= (int)$stats['active_businesses'] ?></div><div class="l">Bisnis aktif</div></div>
   <div class="stat"><div class="v"><?= (int)$stats['users'] ?></div><div class="l">Pengguna terdaftar</div></div>
   <div class="stat"><div class="v"><?= number_format((int)$stats['bookings_month'], 0, ',', '.') ?></div><div class="l">Booking bulan ini</div></div>
-  <div class="stat"><div class="v"><?= h(masterMoney((int)$stats['revenue_month'])) ?></div><div class="l">Pendapatan bulan ini</div></div>
-  <div class="stat"><div class="v"><?= h(masterMoney((int)$stats['mrr'])) ?></div><div class="l">Estimasi MRR</div></div>
+  <div class="stat"><div class="v"><?= (int)$stats['bookings_today'] ?></div><div class="l">Booking hari ini</div></div>
+  <div class="stat"><div class="v"><?= (int)$stats['new_businesses_month'] ?></div><div class="l">Bisnis baru bulan ini</div></div>
 </div>
 
 <div class="split" style="margin-top:18px">
@@ -97,7 +96,7 @@ require __DIR__ . '/_header.php';
         <div class="empty" style="margin:16px">Belum ada bisnis. Mulai dengan menambahkan bisnis baru.</div>
       <?php else: ?>
         <table>
-          <thead><tr><th>Bisnis</th><th>Paket</th><th>Status</th><th>Pengguna</th><th>Booking</th><th></th></tr></thead>
+          <thead><tr><th>Bisnis</th><th>Status</th><th>Pengguna</th><th>Booking</th><th></th></tr></thead>
           <tbody>
             <?php foreach ($recent as $b): ?>
               <tr>
@@ -105,7 +104,6 @@ require __DIR__ . '/_header.php';
                   <strong><?= h($b['name']) ?></strong>
                   <div class="muted" style="font-size:12px">/b/<?= h($b['slug']) ?></div>
                 </td>
-                <td><?= masterBadge((string)$b['plan']) ?></td>
                 <td><?= masterBadge((string)$b['status']) ?></td>
                 <td><?= (int)$b['user_count'] ?></td>
                 <td><?= (int)$b['booking_count'] ?></td>
@@ -123,34 +121,15 @@ require __DIR__ . '/_header.php';
       <h3 style="margin:0 0 12px">Perlu perhatian</h3>
       <dl class="kv" style="margin:0">
         <dt>Trial berakhir ≤3 hari</dt><dd><?= (int)$stats['trials_ending'] ?> bisnis</dd>
-        <dt>Invoice tertunda</dt><dd><?= (int)$stats['payments_pending'] ?> · <?= h(masterMoney((int)$stats['payments_pending_amount'])) ?></dd>
+        <dt>Invoice tertunda</dt><dd><?= (int)$stats['payments_pending'] ?> invoice</dd>
         <dt>Bisnis suspended</dt><dd><?= (int)$stats['suspended_businesses'] ?> bisnis</dd>
         <dt>Pengguna nonaktif</dt><dd><?= (int)$stats['users'] - (int)$stats['users_active'] ?> akun</dd>
         <dt>Booking hari ini</dt><dd><?= (int)$stats['bookings_today'] ?> booking</dd>
-        <dt>Total pendapatan</dt><dd><?= h(masterMoney((int)$stats['revenue_total'])) ?></dd>
       </dl>
       <div class="actions-row" style="margin-top:14px">
         <a class="btn small" href="payments.php?status=pending">Tinjau invoice</a>
         <a class="btn small" href="businesses.php?status=suspended">Tinjau suspended</a>
       </div>
-    </div>
-
-    <div class="card">
-      <h3 style="margin:0 0 12px">Distribusi paket</h3>
-      <?php
-      $activeTotal = max(1, (int)$stats['active_businesses']);
-      foreach ($plans as $key => $plan):
-          $count = (int)($stats['plan_counts'][$key] ?? 0);
-          $percent = (int)round($count / $activeTotal * 100);
-      ?>
-        <div style="margin-bottom:12px">
-          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px">
-            <strong><?= h($plan['label']) ?></strong>
-            <span class="muted"><?= $count ?> bisnis · <?= $percent ?>%</span>
-          </div>
-          <div class="progress"><span style="width:<?= $percent ?>%"></span></div>
-        </div>
-      <?php endforeach; ?>
     </div>
 
     <div class="card">
