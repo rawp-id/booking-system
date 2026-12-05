@@ -15,7 +15,7 @@ $booking = $id > 0 ? Booking::find($id) : null;
 $message = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $booking) {
     if (!adminCsrfValid()) {
-        $message = 'Sesi tidak valid.';
+        $message = 'Sesi tidak valid. Muat ulang halaman lalu coba lagi.';
     } elseif (!empty($_POST['cancel'])) {
         try {
             Booking::cancel($id);
@@ -24,7 +24,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $booking) {
                 'target_type' => 'booking',
                 'target_id' => $id,
             ]);
-            header('Location: bookings.php?status=all');
+            header('Location: bookings.php?status=all&cancelled=1');
             exit;
         } catch (Throwable $e) {
             $message = $e->getMessage();
@@ -34,7 +34,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $booking) {
 
 if (!$booking) {
     require __DIR__ . '/_header.php';
-    echo '<h2>Booking tidak ditemukan</h2><p class="sub">Data booking mungkin sudah dihapus.</p><a class="btn" href="bookings.php">Kembali</a>';
+    ?>
+    <div class="page-head">
+      <div class="page-head__main">
+        <h2>Booking tidak ditemukan</h2>
+        <p class="sub">Data booking mungkin sudah dihapus.</p>
+      </div>
+      <div class="page-head__actions">
+        <a class="btn" href="bookings.php?status=all">Kembali ke daftar</a>
+      </div>
+    </div>
+    <section class="panel">
+      <div class="empty-state">
+        <div class="empty-state__icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+        </div>
+        <h3>Booking tidak tersedia</h3>
+        <p>Booking ini tidak ada di bisnis yang sedang aktif.</p>
+        <a class="btn primary" href="bookings.php?status=all">Lihat semua booking</a>
+      </div>
+    </section>
+    <?php
     require __DIR__ . '/_footer.php';
     exit;
 }
@@ -44,20 +64,36 @@ if (!is_array($formData)) {
     $formData = [];
 }
 
-$isOnline = ($booking['meeting_mode'] ?? '') !== 'offline';
 $status = (string)$booking['status'];
+$statusLabels = ['confirmed' => 'Terkonfirmasi', 'cancelled' => 'Dibatalkan', 'pending' => 'Menunggu'];
+$isOnline = (string)($booking['meeting_mode'] ?? '') !== 'offline';
+
+$serviceRow = (int)($booking['service_id'] ?? 0) > 0 ? Booking::findService((int)$booking['service_id']) : null;
+$meeting = Booking::meetingSettings($serviceRow);
+$meetingLocation = trim((string)$meeting['location']);
+
+$durationMin = 0;
+if (!empty($booking['start_at']) && !empty($booking['end_at'])) {
+    $durationMin = (int)round((strtotime((string)$booking['end_at']) - strtotime((string)$booking['start_at'])) / 60);
+}
+
+$__bookName = (string)($booking['service_name'] ?: $booking['service_db_name']);
+$__svcName = trim((string)($booking['booking_service_name'] ?? ''));
 
 require __DIR__ . '/_header.php';
 ?>
-<div class="page-title-row">
-  <div>
-    <h2>Booking #<?= (int)$booking['id'] ?></h2>
-    <p class="sub">Detail janji temu pelanggan.</p>
+<div class="page-head">
+  <div class="page-head__main">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <h2 style="margin:0">Booking #<?= (int)$booking['id'] ?></h2>
+      <span class="badge <?= h($status) ?>"><?= h($statusLabels[$status] ?? ucfirst($status)) ?></span>
+    </div>
+    <p class="sub">Dibuat <?= h(adminDateTime((string)$booking['created_at'])) ?></p>
   </div>
-  <div class="actions-row">
-    <a class="btn" href="bookings.php">Kembali</a>
+  <div class="page-head__actions">
+    <a class="btn" href="bookings.php?status=all">Kembali</a>
     <?php if ($status === 'confirmed'): ?>
-      <form method="post" onsubmit="return confirm('Batalkan booking ini?')" style="display:inline">
+      <form method="post" data-confirm="Batalkan booking <?= h($booking['customer_name']) ?> pada <?= h(adminDate((string)$booking['date'])) ?> pukul <?= h($booking['time']) ?>?" data-confirm-label="Ya, batalkan">
         <?= adminCsrfInput() ?>
         <input type="hidden" name="cancel" value="1">
         <button class="btn danger" type="submit">Batalkan booking</button>
@@ -66,63 +102,78 @@ require __DIR__ . '/_header.php';
   </div>
 </div>
 
-<?php if ($message): ?><div class="alert err"><?= h($message) ?></div><?php endif; ?>
+<?php if ($message): ?>
+  <div class="alert err" role="alert">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path></svg>
+    <span><?= h($message) ?></span>
+  </div>
+<?php endif; ?>
 
 <div class="two-col">
-  <div class="card">
-    <h3 style="margin:0 0 14px">Jadwal</h3>
-    <dl class="detail-list">
-      <dt>Status</dt><dd><span class="badge <?= h($status) ?>"><?= h($status) ?></span></dd>
-      <dt>Tipe Booking</dt><dd><?= h($booking['service_name'] ?: $booking['service_db_name']) ?></dd>
-      <?php
-        $__bookName = (string)($booking['service_name'] ?: $booking['service_db_name']);
-        $__svcName = trim((string)($booking['booking_service_name'] ?? ''));
-      ?>
-      <?php if ($__svcName !== '' && $__svcName !== $__bookName): ?>
-        <dt>Layanan</dt><dd><?= h($__svcName) ?></dd>
-      <?php endif; ?>
-      <dt>Tanggal</dt><dd><?= h($booking['date']) ?></dd>
-      <dt>Jam</dt><dd><?= h($booking['time']) ?> · <?= h(Tenant::timezone()) ?></dd>
-      <dt>Mulai</dt><dd><?= h($booking['start_at']) ?></dd>
-      <dt>Selesai</dt><dd><?= h($booking['end_at']) ?></dd>
-      <dt>Mode</dt><dd><?= $isOnline ? 'Online via Google Meet' : 'Tatap muka' ?></dd>
-      <?php if (!empty($booking['meet_link'])): ?>
-        <dt>Google Meet</dt>
-        <dd><a href="<?= h($booking['meet_link']) ?>" target="_blank" rel="noopener"><?= h($booking['meet_link']) ?></a></dd>
-      <?php endif; ?>
-      <?php if (!empty($booking['google_admin_link'])): ?>
-        <dt>Event Google</dt>
-        <dd><a href="<?= h($booking['google_admin_link']) ?>" target="_blank" rel="noopener">Buka di Google Calendar</a></dd>
-      <?php endif; ?>
-      <dt>Dibuat</dt><dd><?= h($booking['created_at']) ?></dd>
-    </dl>
-  </div>
+  <section class="panel">
+    <div class="panel__head"><h3>Jadwal</h3></div>
+    <div class="panel__body">
+      <dl class="detail-list">
+        <dt>Tipe Booking</dt><dd><?= h($__bookName) ?></dd>
+        <?php if ($__svcName !== '' && $__svcName !== $__bookName): ?>
+          <dt>Layanan</dt><dd><?= h($__svcName) ?></dd>
+        <?php endif; ?>
+        <dt>Tanggal</dt><dd><?= h(adminDate((string)$booking['date'])) ?></dd>
+        <dt>Jam</dt><dd><?= h($booking['time']) ?> <?= h(adminTimezoneLabel()) ?></dd>
+        <?php if ($durationMin > 0): ?>
+          <dt>Durasi</dt><dd><?= $durationMin ?> menit</dd>
+        <?php endif; ?>
+        <dt>Mode</dt>
+        <dd>
+          <span class="badge <?= $isOnline ? 'online' : 'offline' ?>"><?= $isOnline ? 'Online' : 'Tatap muka' ?></span>
+          <?php if (!$isOnline && $meetingLocation !== ''): ?>
+            <span class="muted" style="margin-left:6px"><?= h($meetingLocation) ?></span>
+          <?php endif; ?>
+        </dd>
+        <?php if (!empty($booking['meet_link'])): ?>
+          <dt>Google Meet</dt>
+          <dd><a href="<?= h($booking['meet_link']) ?>" target="_blank" rel="noopener">Buka link pertemuan</a></dd>
+        <?php endif; ?>
+        <?php if (!empty($booking['google_admin_link'])): ?>
+          <dt>Event Google</dt>
+          <dd><a href="<?= h($booking['google_admin_link']) ?>" target="_blank" rel="noopener">Buka di Google Calendar</a></dd>
+        <?php endif; ?>
+      </dl>
+    </div>
+  </section>
 
-  <div class="card">
-    <h3 style="margin:0 0 14px">Pelanggan</h3>
-    <dl class="detail-list">
-      <dt>Nama</dt><dd><strong><?= h($booking['customer_name']) ?></strong></dd>
-      <dt>Email</dt><dd><a href="mailto:<?= h($booking['customer_email']) ?>"><?= h($booking['customer_email']) ?></a></dd>
-      <dt>Telepon</dt><dd><a href="tel:<?= h($booking['customer_phone']) ?>"><?= h($booking['customer_phone']) ?></a></dd>
-      <?php if (trim((string)$booking['notes']) !== ''): ?>
-        <dt>Catatan</dt><dd style="white-space:pre-wrap"><?= h($booking['notes']) ?></dd>
-      <?php endif; ?>
-    </dl>
-  </div>
+  <section class="panel">
+    <div class="panel__head"><h3>Pelanggan</h3></div>
+    <div class="panel__body">
+      <dl class="detail-list">
+        <dt>Nama</dt><dd><strong><?= h($booking['customer_name']) ?></strong></dd>
+        <dt>Email</dt><dd><a href="mailto:<?= h($booking['customer_email']) ?>"><?= h($booking['customer_email']) ?></a></dd>
+        <dt>Telepon</dt><dd><a href="tel:<?= h($booking['customer_phone']) ?>"><?= h($booking['customer_phone']) ?></a></dd>
+        <?php if (trim((string)$booking['notes']) !== ''): ?>
+          <dt>Catatan</dt><dd style="white-space:pre-wrap"><?= h($booking['notes']) ?></dd>
+        <?php endif; ?>
+      </dl>
+    </div>
+  </section>
 </div>
 
-<div class="card">
-  <h3 style="margin:0 0 14px">Jawaban formulir</h3>
+<section class="panel">
+  <div class="panel__head"><h3>Jawaban formulir</h3></div>
   <?php if (!$formData): ?>
-    <div class="empty">Tidak ada pertanyaan tambahan yang diisi.</div>
+    <div class="empty-state" style="padding:30px 20px">
+      <h3>Tidak ada jawaban tambahan</h3>
+      <p>Booking ini tidak memakai pertanyaan formulir tambahan.</p>
+    </div>
   <?php else: ?>
-    <dl class="detail-list">
-      <?php foreach ($formData as $key => $answer): ?>
-        <dt><?= h((string)($answer['label'] ?? $key)) ?></dt>
-        <dd style="white-space:pre-wrap"><?= h((string)($answer['value'] ?? '')) ?></dd>
-      <?php endforeach; ?>
-    </dl>
+    <div class="panel__body">
+      <dl class="detail-list">
+        <?php foreach ($formData as $key => $answer): ?>
+          <dt><?= h((string)($answer['label'] ?? $key)) ?></dt>
+          <dd style="white-space:pre-wrap"><?= h((string)($answer['value'] ?? '')) ?></dd>
+        <?php endforeach; ?>
+      </dl>
+    </div>
   <?php endif; ?>
-</div>
+</section>
 
 <?php require __DIR__ . '/_footer.php'; ?>

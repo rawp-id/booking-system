@@ -4,6 +4,18 @@
     </footer>
   </div>
 </div>
+<dialog id="confirmDialog" class="confirm-dialog" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
+  <form method="dialog">
+    <div class="confirm-dialog__body">
+      <h2 id="confirmTitle">Konfirmasi tindakan</h2>
+      <p id="confirmMessage"></p>
+    </div>
+    <div class="confirm-dialog__actions">
+      <button class="btn" value="cancel" autofocus>Batal</button>
+      <button class="btn danger" value="confirm" id="confirmOk">Ya, lanjutkan</button>
+    </div>
+  </form>
+</dialog>
 <script>
 (function () {
   var sidebar = document.getElementById('sidebar');
@@ -95,13 +107,40 @@
     });
   }
 
-  // Confirm delete forms
+  // Confirm actions with an accessible dialog, falling back to window.confirm.
+  var confirmDialog = document.getElementById('confirmDialog');
+  var confirmMessage = document.getElementById('confirmMessage');
+  var confirmOk = document.getElementById('confirmOk');
+  var pendingForm = null;
+
   document.addEventListener('submit', function (e) {
     var form = e.target;
-    if (form.matches('[data-confirm]')) {
+    if (!form.matches('[data-confirm]') || form.dataset.confirmed === '1') return;
+    if (!confirmDialog || typeof confirmDialog.showModal !== 'function') {
       if (!window.confirm(form.getAttribute('data-confirm'))) e.preventDefault();
+      return;
     }
+    e.preventDefault();
+    pendingForm = form;
+    confirmMessage.textContent = form.getAttribute('data-confirm') || 'Lanjutkan tindakan ini?';
+    confirmOk.textContent = form.getAttribute('data-confirm-label') || 'Ya, lanjutkan';
+    confirmDialog.returnValue = '';
+    confirmDialog.showModal();
   });
+
+  if (confirmDialog) {
+    confirmDialog.addEventListener('click', function (e) {
+      if (e.target === confirmDialog) confirmDialog.close('cancel');
+    });
+    confirmDialog.addEventListener('close', function () {
+      if (confirmDialog.returnValue === 'confirm' && pendingForm) {
+        pendingForm.dataset.confirmed = '1';
+        pendingForm.submit();
+      }
+      pendingForm = null;
+      confirmDialog.returnValue = '';
+    });
+  }
 
   // Copy media URL
   document.addEventListener('click', function (e) {
