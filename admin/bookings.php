@@ -61,7 +61,7 @@ require __DIR__ . '/_header.php';
 <td><?= h($b['customer_email']) ?></td>
 <td><?= h($b['service_name'] ?? $b['service_db_name']) ?></td>
 <td><?= h($b['customer_phone']) ?></td>
-<td><span class="badge badge<?= ucfirst((string)$b['status']) ?>"><?= h((string)$b['status']) ?></span></td>
+<td><span class="badge <?= h((string)$b['status']) ?>"><?= h((string)$b['status']) ?></span></td>
 <td class="muted"><?= h($b['created_at']) ?></td>
 <td>
 <?php if ((string)$b['status'] === 'confirmed'): ?>
@@ -70,8 +70,10 @@ require __DIR__ . '/_header.php';
 <input type="hidden" name="cancel_id" value="<?= (int)$b['id'] ?>">
 <button class="btn danger small" type="submit">Batalkan</button>
 </form>
-<?php else: ?>
-<span class="btn small" style="opacity:.6">-</span>
+<?php endif; ?>
+<a href="booking-view.php?id=<?= (int)$b['id'] ?>" class="btn small" style="margin-left:6px">Lihat</a>
+<?php if (!empty($b['meet_link'])): ?>
+<a href="<?= h($b['meet_link']) ?>" target="_blank" rel="noopener" class="btn small" style="margin-left:6px">Meet</a>
 <?php endif; ?>
 <?php if (!empty($b['google_admin_link'])): ?>
 <a href="<?= h($b['google_admin_link']) ?>" target="_blank" rel="noopener" class="btn small" style="margin-left:6px">Google</a>

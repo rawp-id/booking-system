@@ -170,6 +170,30 @@ require __DIR__ . '/_header.php';
         <input id="bookingUrl" name="booking_url" value="<?= h($s['booking_url']) ?>" placeholder="booking">
         <div class="help">Gunakan <code>booking</code> untuk halaman bawaan, atau URL lengkap.</div>
       </div>
+      <div class="field" style="margin-bottom:12px">
+        <label for="bookingIntro">Teks pengantar booking</label>
+        <textarea id="bookingIntro" name="booking_intro" style="min-height:70px"><?= h($s['booking_intro']) ?></textarea>
+      </div>
+      <div class="field" style="margin-bottom:12px">
+        <label for="meetingMode">Mode pertemuan</label>
+        <select id="meetingMode" name="meeting_mode">
+          <option value="online" <?= $s['meeting_mode'] === 'online' ? 'selected' : '' ?>>Online (Google Meet)</option>
+          <option value="offline" <?= $s['meeting_mode'] === 'offline' ? 'selected' : '' ?>>Tatap muka</option>
+        </select>
+        <div class="help">Mode online membuat link Google Meet otomatis saat Google Calendar terhubung.</div>
+      </div>
+      <div class="field" style="margin-bottom:12px">
+        <label for="meetingLocation">Lokasi tatap muka</label>
+        <input id="meetingLocation" name="meeting_location" value="<?= h($s['meeting_location']) ?>" placeholder="Kosongkan untuk memakai alamat kontak">
+      </div>
+      <div class="field" style="margin-bottom:12px">
+        <label style="display:flex;align-items:center;gap:8px;font-weight:600">
+          <input type="hidden" name="auto_meet" value="0">
+          <input type="checkbox" name="auto_meet" value="1" style="width:auto" <?= $s['auto_meet'] === '1' ? 'checked' : '' ?>>
+          Buat link Google Meet otomatis
+        </label>
+        <div class="help">Link dikirim ke email pelanggan lewat undangan Google Calendar. Jika email konfirmasi mandiri aktif, link juga disertakan di sana.</div>
+      </div>
       <div class="field">
         <label for="footerText">Teks footer</label>
         <textarea id="footerText" name="footer_text" style="min-height:70px"><?= h($s['footer_text']) ?></textarea>

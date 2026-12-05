@@ -18,8 +18,9 @@ require_once __DIR__ . '/../src/Auth.php';
 require_once __DIR__ . '/../src/Booking.php';
 require_once __DIR__ . '/../src/Calendar.php';
 require_once __DIR__ . '/../src/Cms.php';
+require_once __DIR__ . '/../src/Mailer.php';
 
-use App\{Db, Booking, Calendar, Cms, Saas, Tenant};
+use App\{Db, Booking, Calendar, Cms, Mailer, Saas, Tenant};
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
@@ -56,6 +57,18 @@ Cms::install();
 $bookingBase = Tenant::url('booking');
 $embed = isset($_GET['embed']) && (string)$_GET['embed'] !== '0';
 $siteName = Cms::setting('site_name', Tenant::name());
+$bookingIntro = Cms::setting('booking_intro', 'Pilih waktu yang paling sesuai. Konfirmasi dan link pertemuan dikirim otomatis ke email Anda.');
+$meetingMode = Cms::setting('meeting_mode', 'online') === 'offline' ? 'offline' : 'online';
+$meetingLocation = trim(Cms::setting('meeting_location', ''));
+if ($meetingLocation === '') {
+    $meetingLocation = trim(Cms::setting('contact_address', ''));
+}
+$autoMeet = Cms::setting('auto_meet', '1') === '1';
+$contactEmail = Cms::setting('contact_email', '');
+$contactPhone = Cms::setting('contact_phone', '');
+$contactWhatsapp = Cms::setting('contact_whatsapp', '');
+$contactAddress = Cms::setting('contact_address', '');
+$customFields = Booking::fields();
 
 $tzName = Tenant::timezone();
 $tz = new DateTimeZone($tzName);
@@ -258,6 +271,36 @@ try {
             throw new RuntimeException('Layanan tidak valid.');
         }
 
+        // Kumpulkan jawaban pertanyaan tambahan dan validasi field wajib.
+        $formData = [];
+        foreach (Booking::fields() as $field) {
+            $key = (string)$field['field_key'];
+            $type = (string)$field['type'];
+            if ($type === 'checkbox') {
+                $value = !empty($_POST['custom'][$key]) ? 'Ya' : 'Tidak';
+                if (!empty($field['required']) && $value !== 'Ya') {
+                    throw new RuntimeException('" ' . $field['label'] . '" harus dicentang.');
+                }
+            } else {
+                $value = trim((string)($_POST['custom'][$key] ?? ''));
+            }
+            if (!empty($field['required']) && $type !== 'checkbox' && $value === '') {
+                throw new RuntimeException('Pertanyaan "' . $field['label'] . '" wajib diisi.');
+            }
+            if ($type === 'select' && $value !== '') {
+                $options = Booking::fieldOptions($field);
+                if ($options && !in_array($value, $options, true)) {
+                    throw new RuntimeException('Pilihan untuk "' . $field['label'] . '" tidak valid.');
+                }
+            }
+            if (mb_strlen($value) > 2000) {
+                throw new RuntimeException('Jawaban "' . $field['label'] . '" terlalu panjang.');
+            }
+            if ($value !== '') {
+                $formData[$key] = ['label' => (string)$field['label'], 'value' => $value];
+            }
+        }
+
         $booking = Booking::create([
             'service_id' => $svc['id'],
             'service' => $svc['name'],
@@ -269,6 +312,7 @@ try {
             'time' => $time,
             'duration' => (int)$svc['duration'],
             'business_name' => $siteName,
+            'form_data' => $formData,
         ]);
 
         $_SESSION['booking_csrf'] = bin2hex(random_bytes(32));
@@ -282,8 +326,23 @@ try {
             'time' => $booking['time'],
             'duration' => (int)$svc['duration'],
             'google_admin_link' => $booking['google_admin_link'] ?? '',
+            'meet_link' => $booking['meet_link'] ?? '',
+            'meeting_mode' => $booking['meeting_mode'] ?? $meetingMode,
+            'meeting_location' => $meetingLocation,
+            'form_data' => $formData,
             'is_google_user' => !empty($clientUser),
         ];
+
+        // Email konfirmasi mandiri bersifat opsional (MAIL_ENABLED=1).
+        try {
+            Mailer::sendBookingConfirmation($booking + ['duration' => (int)$svc['duration']], [
+                'business_name' => $siteName,
+                'meeting_location' => $meetingLocation,
+            ]);
+        } catch (Throwable $e) {
+            // Jangan gagalkan booking hanya karena email gagal terkirim.
+        }
+
         header('Location: ' . $bookingBase . '?booked=1' . ($embed ? '&embed=1' : ''));
         exit;
     }
@@ -292,7 +351,7 @@ try {
         $available = Booking::slots($selectedDate, (int)$currentService['id']);
     }
     if (isset($_GET['booked'])) {
-        $notice = 'Booking berhasil! Undangan jadwal otomatis dikirim ke kalender Anda.';
+        $notice = 'Booking berhasil! Konfirmasi dan link pertemuan dikirim ke email Anda.';
     }
 } catch (Throwable $e) {
     if (isset($_GET['ajax'])) {
@@ -1086,6 +1145,157 @@ body.is-embed .cal-page-footer {
   display: none;
 }
 
+/* Confirmation: Google Meet */
+.confirm-meet-box {
+  width: 100%;
+  background: #eef2ff;
+  border: 1px solid #c7d2fe;
+  border-radius: var(--radius-md);
+  padding: 16px;
+  margin-bottom: 20px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.confirm-meet-box strong {
+  display: block;
+  color: #3730a3;
+  font-size: 14.5px;
+  margin-bottom: 3px;
+}
+.confirm-meet-box p {
+  margin: 0;
+  font-size: 13px;
+  color: #4338ca;
+  line-height: 1.5;
+}
+.btn-join-meet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  background: #4f46e5;
+  color: #ffffff;
+  padding: 11px 18px;
+  border-radius: var(--radius-md);
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+  border: none;
+  transition: background .15s;
+}
+.btn-join-meet:hover { background: #4338ca; }
+
+/* Step indicator */
+.step-indicator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+.step-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-subtle);
+  background: #f8fafc;
+  border: 1px solid var(--card-border);
+  border-radius: 999px;
+  padding: 5px 10px;
+}
+.step-pill.is-active {
+  color: #0f172a;
+  background: #ffffff;
+  border-color: #cbd5e1;
+  box-shadow: 0 1px 2px rgba(15,23,42,.06);
+}
+.step-pill.is-done {
+  color: #15803d;
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+.step-pill .num {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: currentColor;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+}
+.step-pill.is-active .num { background: #0f172a; }
+.step-pill.is-done .num { background: #15803d; }
+
+/* Service description + meeting info in sidebar */
+.service-description {
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.55;
+  margin-top: 10px;
+}
+.meeting-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 999px;
+  margin-top: 12px;
+  width: fit-content;
+}
+.meeting-badge.online { background: #eef2ff; color: #4338ca; }
+.meeting-badge.offline { background: #ecfdf5; color: #047857; }
+.sidebar-contact {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--divider);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+.sidebar-contact a { color: var(--text-main); text-decoration: none; font-weight: 600; }
+
+/* Booking summary in form step */
+.booking-summary {
+  background: #f8fafc;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  margin-bottom: 20px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 18px;
+  font-size: 13px;
+}
+.booking-summary .label {
+  display: block;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .4px;
+  color: var(--text-subtle);
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+.booking-summary strong { font-size: 13.5px; color: var(--text-main); }
+
+.custom-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 14px;
+  color: var(--text-main);
+}
+.custom-check input { width: auto; margin-top: 2px; }
+
 /* Responsive */
 @media (max-width: 900px) {
   body { padding: 16px 8px; }
@@ -1137,14 +1347,27 @@ body.is-embed .cal-page-footer {
         <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
       </div>
       <h2 class="confirm-title">Jadwal Anda Telah Dikonfirmasi!</h2>
-      <p class="confirm-sub">Undangan kalender dan konfirmasi telah dikirimkan ke <strong><?= h($confirmation['email']) ?></strong>.</p>
+      <p class="confirm-sub">Konfirmasi booking telah dikirim ke <strong><?= h($confirmation['email']) ?></strong>.</p>
 
-      <div class="confirm-rsvp-box">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
-        <div>
-          <strong>Notifikasi Google Calendar:</strong> Email undangan kalender telah dikirim langsung dari Google Calendar. Buka email Anda dan klik <strong>Accept / Terima</strong> untuk mengonfirmasi kehadiran.
+      <?php if (!empty($confirmation['meet_link'])): ?>
+        <div class="confirm-meet-box">
+          <div>
+            <strong>Google Meet siap dipakai</strong>
+            <p>Link pertemuan juga dikirim ke email Anda. Simpan link ini untuk bergabung pada jadwal yang dipilih.</p>
+          </div>
+          <a class="btn-join-meet" href="<?= h($confirmation['meet_link']) ?>" target="_blank" rel="noopener">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>
+            Gabung Google Meet
+          </a>
         </div>
-      </div>
+      <?php else: ?>
+        <div class="confirm-rsvp-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+          <div>
+            <strong>Notifikasi email:</strong> Konfirmasi jadwal dikirim ke email Anda. Jika Google Calendar terhubung, undangan kalender muncul otomatis—klik <strong>Accept / Terima</strong> untuk mengonfirmasi kehadiran.
+          </div>
+        </div>
+      <?php endif; ?>
 
       <div class="confirm-box">
         <div class="confirm-row">
@@ -1159,9 +1382,38 @@ body.is-embed .cal-page-footer {
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
           <span><?= h($confirmation['date']) ?> · <strong><?= h($confirmation['time']) ?> <?= h($tzLabel) ?></strong></span>
         </div>
+        <div class="confirm-row">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+          <span>
+            <?php if (($confirmation['meeting_mode'] ?? '') === 'offline'): ?>
+              Tatap muka
+            <?php elseif (!empty($confirmation['meet_link'])): ?>
+              Online via Google Meet
+            <?php else: ?>
+              Online
+            <?php endif; ?>
+            <?php if (($confirmation['meeting_mode'] ?? '') === 'offline' && !empty($confirmation['meeting_location'])): ?>
+              · <?= h($confirmation['meeting_location']) ?>
+            <?php endif; ?>
+          </span>
+        </div>
+        <?php if (!empty($confirmation['form_data'])): ?>
+          <?php foreach ($confirmation['form_data'] as $answer): ?>
+            <div class="confirm-row">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+              <span><span class="muted"><?= h($answer['label']) ?>:</span> <?= h($answer['value']) ?></span>
+            </div>
+          <?php endforeach; ?>
+        <?php endif; ?>
       </div>
 
       <div class="confirm-actions">
+        <?php if (!empty($confirmation['meet_link'])): ?>
+          <a href="<?= h($confirmation['meet_link']) ?>" target="_blank" rel="noopener" class="btn-join-meet">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>
+            Gabung Google Meet
+          </a>
+        <?php endif; ?>
         <a href="<?= h(makeGoogleCalendarWebLink($confirmation)) ?>" target="_blank" rel="noopener" class="btn-add-gcal">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
           Buka di Google Calendar
@@ -1187,38 +1439,68 @@ body.is-embed .cal-page-footer {
           </div>
         </div>
 
+        <div class="step-indicator" id="bookingSteps">
+          <span class="step-pill is-active" data-step="date"><span class="num">1</span> Tanggal</span>
+          <span class="step-pill" data-step="time"><span class="num">2</span> Jam</span>
+          <span class="step-pill" data-step="form"><span class="num">3</span> Detail</span>
+        </div>
+
         <div class="event-details">
           <h1 class="event-title" id="displayServiceName"><?= h($selectedServiceName) ?></h1>
+          <p class="service-description" id="displayServiceDescription"><?= h((string)($currentService['description'] ?? '')) ?></p>
           
           <div class="service-selector">
             <label class="service-label" for="serviceSelect">Pilih Layanan</label>
             <select id="serviceSelect" class="select-styled">
               <?php foreach ($services as $s): ?>
-                <option value="<?= h($s['name']) ?>" data-duration="<?= (int)$s['duration'] ?>" <?= ($s['name'] === $selectedServiceName) ? 'selected' : '' ?>>
+                <option value="<?= h($s['name']) ?>" data-duration="<?= (int)$s['duration'] ?>" data-description="<?= h((string)($s['description'] ?? '')) ?>" <?= ($s['name'] === $selectedServiceName) ? 'selected' : '' ?>>
                   <?= h($s['name']) ?> (<?= (int)$s['duration'] ?>m)
                 </option>
               <?php endforeach; ?>
             </select>
           </div>
 
-          <div class="event-meta">
+          <span class="meeting-badge <?= $meetingMode === 'offline' ? 'offline' : 'online' ?>" id="meetingBadge">
+            <?php if ($meetingMode === 'offline'): ?>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+              Tatap muka
+            <?php else: ?>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>
+              Online via Google Meet
+            <?php endif; ?>
+          </span>
+
+          <div class="event-meta" style="margin-top:16px">
             <div class="meta-item">
               <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
               <span id="displayDuration"><?= $selectedServiceDuration ?> Menit</span>
             </div>
             <div class="meta-item">
-              <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 10l5 5-5 5"></path><path d="M4 4v7a4 4 0 0 0 4 4h12"></path></svg>
-              <span>Google Meet / Calendar Sync</span>
-            </div>
-            <div class="meta-item">
               <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
-              <span><?= h($tzName) ?></span>
+              <span><?= h($tzName) ?> · <?= h($tzLabel) ?></span>
             </div>
+            <?php if ($meetingMode === 'offline' && $meetingLocation !== ''): ?>
+              <div class="meta-item">
+                <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                <span><?= h($meetingLocation) ?></span>
+              </div>
+            <?php endif; ?>
           </div>
         </div>
 
+        <div class="sidebar-contact">
+          <?php if ($contactWhatsapp !== ''): ?>
+            <span>WhatsApp: <a href="https://wa.me/<?= h(preg_replace('/\D+/', '', $contactWhatsapp)) ?>" target="_blank" rel="noopener"><?= h($contactPhone !== '' ? $contactPhone : $contactWhatsapp) ?></a></span>
+          <?php elseif ($contactPhone !== ''): ?>
+            <span>Telepon: <a href="tel:<?= h($contactPhone) ?>"><?= h($contactPhone) ?></a></span>
+          <?php endif; ?>
+          <?php if ($contactEmail !== ''): ?>
+            <span>Email: <a href="mailto:<?= h($contactEmail) ?>"><?= h($contactEmail) ?></a></span>
+          <?php endif; ?>
+        </div>
+
         <div class="event-desc">
-          Pilih waktu yang paling sesuai untuk Anda. Undangan kalender dan konfirmasi akan dikirimkan otomatis setelah reservasi.
+          <?= h($bookingIntro) ?>
         </div>
       </aside>
 
@@ -1263,6 +1545,15 @@ body.is-embed .cal-page-footer {
         </button>
 
         <h2 class="form-heading">Masukkan Detail Anda</h2>
+
+        <div class="booking-summary" id="bookingSummary">
+          <div><span class="label">Layanan</span><strong id="sumService"><?= h($selectedServiceName) ?></strong></div>
+          <div><span class="label">Durasi</span><strong id="sumDuration"><?= $selectedServiceDuration ?> menit</strong></div>
+          <div><span class="label">Tanggal</span><strong id="sumDate">—</strong></div>
+          <div><span class="label">Jam</span><strong id="sumTime">—</strong></div>
+          <div><span class="label">Mode</span><strong><?= $meetingMode === 'offline' ? 'Tatap muka' : 'Online via Google Meet' ?></strong></div>
+          <div><span class="label">Zona waktu</span><strong><?= h($tzName) ?> (<?= h($tzLabel) ?>)</strong></div>
+        </div>
 
         <!-- Google Auth Section -->
         <div class="google-auth-box">
@@ -1325,6 +1616,49 @@ body.is-embed .cal-page-footer {
             <textarea class="cal-textarea" id="userNotes" name="notes" placeholder="Beritahukan hal yang perlu dipersiapkan sebelum sesi..." maxlength="1000"></textarea>
           </div>
 
+          <?php foreach ($customFields as $field): ?>
+            <?php
+              $key = (string)$field['field_key'];
+              $type = (string)$field['type'];
+              $label = (string)$field['label'];
+              $placeholder = (string)($field['placeholder'] ?? '');
+              $inputId = 'custom_' . preg_replace('/[^a-z0-9_]+/i', '_', $key);
+            ?>
+            <div class="cal-field">
+              <?php if ($type === 'checkbox'): ?>
+                <label class="custom-check" for="<?= h($inputId) ?>">
+                  <input type="checkbox" id="<?= h($inputId) ?>" name="custom[<?= h($key) ?>]" value="1">
+                  <span><?= h($label) ?><?= !empty($field['required']) ? ' <span class="req" style="color:#ef4444">*</span>' : '' ?></span>
+                </label>
+              <?php else: ?>
+                <label class="cal-label" for="<?= h($inputId) ?>">
+                  <?= h($label) ?>
+                  <?php if (!empty($field['required'])): ?><span class="req">*</span><?php else: ?><span style="font-weight:400;color:var(--text-muted)">(opsional)</span><?php endif; ?>
+                </label>
+                <?php if ($type === 'textarea'): ?>
+                  <textarea class="cal-textarea" id="<?= h($inputId) ?>" name="custom[<?= h($key) ?>]" placeholder="<?= h($placeholder) ?>" maxlength="2000" <?= !empty($field['required']) ? 'required' : '' ?>></textarea>
+                <?php elseif ($type === 'select'): ?>
+                  <select class="cal-input" id="<?= h($inputId) ?>" name="custom[<?= h($key) ?>]" <?= !empty($field['required']) ? 'required' : '' ?>>
+                    <option value="">— Pilih —</option>
+                    <?php foreach (Booking::fieldOptions($field) as $option): ?>
+                      <option value="<?= h($option) ?>"><?= h($option) ?></option>
+                    <?php endforeach; ?>
+                  </select>
+                <?php else: ?>
+                  <?php
+                    $inputType = in_array($type, ['email', 'tel', 'number'], true) ? $type : 'text';
+                    $autocomplete = match ($type) {
+                        'email' => 'email',
+                        'tel' => 'tel',
+                        default => 'off',
+                    };
+                  ?>
+                  <input class="cal-input" id="<?= h($inputId) ?>" type="<?= h($inputType) ?>" name="custom[<?= h($key) ?>]" placeholder="<?= h($placeholder) ?>" autocomplete="<?= h($autocomplete) ?>" maxlength="2000" <?= !empty($field['required']) ? 'required' : '' ?>>
+                <?php endif; ?>
+              <?php endif; ?>
+            </div>
+          <?php endforeach; ?>
+
           <button type="submit" class="cal-btn-submit" id="submitBookingBtn">Konfirmasi Jadwal</button>
         </form>
       </section>
@@ -1358,6 +1692,7 @@ body.is-embed .cal-page-footer {
   const gridEl = document.getElementById('calGrid');
   const serviceSelect = document.getElementById('serviceSelect');
   const displayServiceName = document.getElementById('displayServiceName');
+  const displayServiceDescription = document.getElementById('displayServiceDescription');
   const displayDuration = document.getElementById('displayDuration');
   const monthTitleEl = document.getElementById('calMonthTitle');
   const daysGridEl = document.getElementById('calDaysGrid');
@@ -1374,8 +1709,23 @@ body.is-embed .cal-page-footer {
   const inputDate = document.getElementById('formInputDate');
   const inputTime = document.getElementById('formInputTime');
   const googleLoginBtn = document.getElementById('googleLoginBtn');
+  const stepPills = document.querySelectorAll('.step-pill');
+  const sumService = document.getElementById('sumService');
+  const sumDuration = document.getElementById('sumDuration');
+  const sumDate = document.getElementById('sumDate');
+  const sumTime = document.getElementById('sumTime');
 
   if (!gridEl) return;
+
+  function setStep(active) {
+    const order = ['date', 'time', 'form'];
+    const activeIndex = order.indexOf(active);
+    stepPills.forEach((pill) => {
+      const idx = order.indexOf(pill.dataset.step);
+      pill.classList.toggle('is-active', idx === activeIndex);
+      pill.classList.toggle('is-done', idx < activeIndex);
+    });
+  }
 
   const dayNames = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
   const monthNames = [
@@ -1454,6 +1804,7 @@ body.is-embed .cal-page-footer {
           selectedDate = cellYMD;
           document.querySelectorAll('.cal-day-cell').forEach(c => c.classList.remove('is-selected'));
           btn.classList.add('is-selected');
+          setStep('time');
           loadSlots();
         });
       }
@@ -1510,10 +1861,17 @@ body.is-embed .cal-page-footer {
     inputDate.value = selectedDate;
     inputTime.value = selectedTime;
 
+    const selectedOpt = serviceSelect.options[serviceSelect.selectedIndex];
+    if (sumService) sumService.textContent = serviceSelect.value;
+    if (sumDuration) sumDuration.textContent = (selectedOpt ? selectedOpt.dataset.duration : '') + ' menit';
+    if (sumDate) sumDate.textContent = formatDisplayDate(selectedDate);
+    if (sumTime) sumTime.textContent = selectedTime || '—';
+
     datePane.style.display = 'none';
     slotsPane.style.display = 'none';
     formPane.style.display = 'flex';
     gridEl.classList.add('view-form');
+    setStep('form');
   }
 
   function hideFormView() {
@@ -1521,6 +1879,7 @@ body.is-embed .cal-page-footer {
     datePane.style.display = 'flex';
     slotsPane.style.display = 'flex';
     gridEl.classList.remove('view-form');
+    setStep('time');
   }
 
   // Google Login Button handler: sertakan current service, date, time
@@ -1549,6 +1908,9 @@ body.is-embed .cal-page-footer {
     const selectedOpt = serviceSelect.options[serviceSelect.selectedIndex];
     displayServiceName.textContent = selectedOpt.value;
     displayDuration.textContent = selectedOpt.dataset.duration + ' Menit';
+    if (displayServiceDescription) {
+      displayServiceDescription.textContent = selectedOpt.dataset.description || '';
+    }
     loadSlots();
   });
 

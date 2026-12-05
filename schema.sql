@@ -113,12 +113,29 @@ CREATE TABLE IF NOT EXISTS services (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     business_id INTEGER NOT NULL,
     name        TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
     duration    INTEGER NOT NULL,            -- menit
     price       INTEGER NOT NULL DEFAULT 0,  -- dalam mata uang bisnis
     is_active   INTEGER NOT NULL DEFAULT 1,
     sort_order  INTEGER NOT NULL DEFAULT 0,
     created_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE (business_id, name),
+    FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE
+);
+
+-- Pertanyaan tambahan pada formulir booking (per bisnis).
+CREATE TABLE IF NOT EXISTS booking_fields (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    business_id INTEGER NOT NULL,
+    label       TEXT NOT NULL,
+    field_key   TEXT NOT NULL,
+    type        TEXT NOT NULL DEFAULT 'text', -- text, textarea, email, tel, number, select, checkbox
+    placeholder TEXT NOT NULL DEFAULT '',
+    options     TEXT NOT NULL DEFAULT '',     -- satu opsi per baris untuk select
+    required    INTEGER NOT NULL DEFAULT 0,
+    is_active   INTEGER NOT NULL DEFAULT 1,
+    sort_order  INTEGER NOT NULL DEFAULT 0,
+    created_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE
 );
 
@@ -139,6 +156,9 @@ CREATE TABLE IF NOT EXISTS bookings (
     google_event_id      TEXT,
     google_admin_link    TEXT,
     google_customer_link TEXT,
+    meet_link            TEXT NOT NULL DEFAULT '',
+    meeting_mode         TEXT NOT NULL DEFAULT '',
+    form_data            TEXT NOT NULL DEFAULT '',
     created_at           TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE
 );
@@ -147,6 +167,7 @@ CREATE INDEX IF NOT EXISTS idx_bookings_business_date ON bookings(business_id, d
 CREATE INDEX IF NOT EXISTS idx_bookings_business_status ON bookings(business_id, status);
 CREATE INDEX IF NOT EXISTS idx_bookings_business_created ON bookings(business_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_services_business ON services(business_id);
+CREATE INDEX IF NOT EXISTS idx_booking_fields_business ON booking_fields(business_id);
 
 -- =====================================================================
 -- CMS: pengaturan situs, halaman, blok konten, media, dan blog (per bisnis)
@@ -235,5 +256,5 @@ CREATE UNIQUE INDEX IF NOT EXISTS uniq_services_business_name ON services(busine
 CREATE UNIQUE INDEX IF NOT EXISTS uniq_pages_business_slug ON pages(business_id, slug);
 CREATE UNIQUE INDEX IF NOT EXISTS uniq_posts_business_slug ON posts(business_id, slug);
 
-INSERT INTO app_meta (key, value) VALUES ('schema_version', '6')
+INSERT INTO app_meta (key, value) VALUES ('schema_version', '7')
     ON CONFLICT(key) DO UPDATE SET value = excluded.value;

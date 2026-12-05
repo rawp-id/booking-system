@@ -25,11 +25,14 @@ Aplikasi **booking SaaS multi-bisnis** dalam PHP murni (tanpa Composer/framework
 - **Tema kustom** di `theme/<nama>/page.php`, termasuk pola `index.html` mandiri dengan CSS/JS inline, bebas memakai framework frontend apa pun.
 
 ### Booking
-- Halaman booking ala Cal.com dengan pemilihan layanan, tanggal, dan slot waktu.
+- Halaman booking ala Cal.com dengan pemilihan layanan, deskripsi layanan, mode pertemuan, tanggal, dan slot waktu.
+- **Form booking fleksibel**: admin dapat menambah pertanyaan sendiri (teks, email, telepon, angka, dropdown, centang) lewat **Admin → Form Booking** (`/admin/form-fields.php`). Jawaban tersimpan per booking.
 - Cek bentrok lokal + **Google Calendar free/busy**.
 - Event otomatis dibuat di Google Calendar dan undangan dikirim ke pelanggan.
+- **Google Meet otomatis**: saat mode pertemuan online dan Google Calendar terhubung, link Meet dibuat dan disertakan pada undangan email pelanggan.
+- Email konfirmasi mandiri opsional (`MAIL_ENABLED=1`), berisi ringkasan jadwal dan link Meet.
 - Login Google untuk pelanggan (opsional) atau isi formulir manual.
-- Admin dapat melihat dan membatalkan booking.
+- Admin dapat melihat detail, membuka link Meet, dan membatalkan booking.
 - **Embed booking**: halaman booking bisa dipasang di website lain lewat iframe `?embed=1`, dengan tinggi otomatis. Kode embed tersedia di **Admin → Embed Booking** (`/admin/embed.php`).
 
 ## Struktur project
@@ -54,6 +57,7 @@ Aplikasi **booking SaaS multi-bisnis** dalam PHP murni (tanpa Composer/framework
 │   ├── Platform.php      # operasi lintas bisnis: bisnis, pengguna, booking, pembayaran, log, pengaturan
 │   ├── Activity.php      # pencatatan log aktivitas platform & bisnis
 │   ├── Booking.php       # logika bisnis booking & jadwal (per bisnis)
+│   ├── Mailer.php        # email konfirmasi booking opsional (mail)
 │   ├── Calendar.php      # klien Google Calendar OAuth (token per bisnis)
 │   ├── Cms.php           # data CMS: halaman, blok, blog, pengaturan, media, tema
 │   ├── Blocks.php        # skema & render blok page builder
@@ -79,8 +83,10 @@ Aplikasi **booking SaaS multi-bisnis** dalam PHP murni (tanpa Composer/framework
 │   ├── logout.php
 │   ├── index.php         # dashboard (booking + konten)
 │   ├── bookings.php      # kelola booking
+│   ├── booking-view.php  # detail booking + jawaban form + link Meet
 │   ├── embed.php         # kode iframe booking untuk web client
 │   ├── services.php      # kelola layanan
+│   ├── form-fields.php   # pertanyaan tambahan formulir booking
 │   ├── calendar.php      # koneksi Google Calendar
 │   ├── pages.php         # daftar halaman CMS
 │   ├── page-edit.php     # editor halaman + page builder

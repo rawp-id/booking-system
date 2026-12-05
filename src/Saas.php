@@ -15,7 +15,7 @@ use RuntimeException;
 
 class Saas
 {
-    public const SCHEMA_VERSION = '6';
+    public const SCHEMA_VERSION = '7';
 
     public const PLANS = [
         'trial' => [
@@ -261,6 +261,7 @@ class Saas
             id          INTEGER PRIMARY KEY AUTOINCREMENT,
             business_id INTEGER NOT NULL,
             name        TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT \'\',
             duration    INTEGER NOT NULL,
             price       INTEGER NOT NULL DEFAULT 0,
             is_active   INTEGER NOT NULL DEFAULT 1,
@@ -270,6 +271,7 @@ class Saas
         )', [
             'id', 'name', 'duration', 'price', 'is_active', 'sort_order', 'created_at',
         ]);
+        self::ensureColumn($pdo, 'services', 'description', "TEXT NOT NULL DEFAULT ''");
 
         self::ensureTable($pdo, 'bookings', $businessId, 'CREATE TABLE bookings (
             id                  INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -288,11 +290,34 @@ class Saas
             google_event_id     TEXT,
             google_admin_link   TEXT,
             google_customer_link TEXT,
+            meet_link           TEXT NOT NULL DEFAULT \'\',
+            meeting_mode        TEXT NOT NULL DEFAULT \'\',
+            form_data           TEXT NOT NULL DEFAULT \'\',
             created_at          TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         )', [
             'id', 'service_id', 'service_name', 'customer_name', 'customer_email',
             'customer_phone', 'notes', 'start_at', 'end_at', 'date', 'time', 'status',
             'google_event_id', 'google_admin_link', 'google_customer_link', 'created_at',
+        ]);
+        self::ensureColumn($pdo, 'bookings', 'meet_link', "TEXT NOT NULL DEFAULT ''");
+        self::ensureColumn($pdo, 'bookings', 'meeting_mode', "TEXT NOT NULL DEFAULT ''");
+        self::ensureColumn($pdo, 'bookings', 'form_data', "TEXT NOT NULL DEFAULT ''");
+
+        self::ensureTable($pdo, 'booking_fields', $businessId, 'CREATE TABLE booking_fields (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            business_id INTEGER NOT NULL,
+            label       TEXT NOT NULL,
+            field_key   TEXT NOT NULL,
+            type        TEXT NOT NULL DEFAULT \'text\',
+            placeholder TEXT NOT NULL DEFAULT \'\',
+            options     TEXT NOT NULL DEFAULT \'\',
+            required    INTEGER NOT NULL DEFAULT 0,
+            is_active   INTEGER NOT NULL DEFAULT 1,
+            sort_order  INTEGER NOT NULL DEFAULT 0,
+            created_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )', [
+            'id', 'label', 'field_key', 'type', 'placeholder', 'options', 'required',
+            'is_active', 'sort_order', 'created_at',
         ]);
 
         self::ensureSettingsTable($pdo, $businessId);
@@ -370,7 +395,7 @@ class Saas
         ]);
 
         // Backfill baris yang belum punya business_id (mis. tabel dibuat manual).
-        foreach (['services', 'bookings', 'pages', 'blocks', 'media', 'posts'] as $table) {
+        foreach (['services', 'bookings', 'pages', 'blocks', 'media', 'posts', 'booking_fields'] as $table) {
             try {
                 $pdo->exec("UPDATE {$table} SET business_id = {$businessId} WHERE business_id IS NULL OR business_id = 0");
             } catch (\Throwable $e) {
@@ -391,6 +416,7 @@ class Saas
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_blocks_business_page ON blocks(business_id, page_id)');
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_media_business ON media(business_id)');
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_posts_business_status ON posts(business_id, status, published_at)');
+        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_booking_fields_business ON booking_fields(business_id)');
 
         $pdo->exec("INSERT INTO app_meta (key, value) VALUES ('schema_version', '" . self::SCHEMA_VERSION . "')
             ON CONFLICT(key) DO UPDATE SET value = excluded.value");
@@ -407,6 +433,7 @@ class Saas
         $pdo->exec('CREATE UNIQUE INDEX IF NOT EXISTS uniq_services_business_name ON services(business_id, name)');
         $pdo->exec('CREATE UNIQUE INDEX IF NOT EXISTS uniq_pages_business_slug ON pages(business_id, slug)');
         $pdo->exec('CREATE UNIQUE INDEX IF NOT EXISTS uniq_posts_business_slug ON posts(business_id, slug)');
+        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_booking_fields_business ON booking_fields(business_id)');
     }
 
     private static function bootstrapDefaultBusiness(PDO $pdo): int
@@ -478,6 +505,21 @@ class Saas
         $insertColumns = 'business_id, ' . $select;
         $pdo->exec("INSERT INTO {$table} ({$insertColumns}) SELECT {$businessId}, {$select} FROM {$old}");
         $pdo->exec("DROP TABLE {$old}");
+    }
+
+    /** Tambahkan kolom baru ke tabel yang sudah ada tanpa membangun ulang. */
+    private static function ensureColumn(PDO $pdo, string $table, string $column, string $definition): void
+    {
+        $exists = (int)($pdo->query("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = " . $pdo->quote($table))->fetchColumn() ?: 0);
+        if ($exists === 0) {
+            return;
+        }
+        foreach ($pdo->query("PRAGMA table_info(" . $table . ")")->fetchAll() as $col) {
+            if ((string)$col['name'] === $column) {
+                return;
+            }
+        }
+        $pdo->exec("ALTER TABLE {$table} ADD COLUMN {$column} {$definition}");
     }
 
     private static function ensureSettingsTable(PDO $pdo, int $businessId): void

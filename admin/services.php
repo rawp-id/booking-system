@@ -17,8 +17,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $price = (int)($_POST['price'] ?? 0);
                 $active = (int)($_POST['is_active'] ?? 1);
                 $sort = (int)($_POST['sort_order'] ?? 0);
+                $description = trim((string)($_POST['description'] ?? ''));
                 if ($name === '' || $duration <= 0) throw new RuntimeException('Nama dan durasi wajib diisi.');
-                Booking::upsertService($name, $duration, $price, $active, $sort);
+                Booking::upsertService($name, $duration, $price, $active, $sort, null, $description);
                 $_SESSION['admin_csrf'] = bin2hex(random_bytes(32));
                 header('Location: services.php');
                 exit;
@@ -29,7 +30,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $price = (int)($_POST['price'] ?? 0);
                 $active = (int)($_POST['is_active'] ?? 1);
                 $sort = (int)($_POST['sort_order'] ?? 0);
-                Booking::upsertService($name, $duration, $price, $active, $sort, $id);
+                $description = trim((string)($_POST['description'] ?? ''));
+                Booking::upsertService($name, $duration, $price, $active, $sort, $id, $description);
                 $_SESSION['admin_csrf'] = bin2hex(random_bytes(32));
                 header('Location: services.php');
                 exit;
@@ -72,6 +74,10 @@ require __DIR__ . '/_header.php';
 <label>Nama layanan</label>
 <input name="name" value="<?= h($edit['name'] ?? '') ?>" required>
 </div>
+<div class="span-2">
+<label>Deskripsi layanan</label>
+<textarea name="description" style="min-height:64px" placeholder="Tampil di halaman booking pelanggan."><?= h($edit['description'] ?? '') ?></textarea>
+</div>
 <div>
 <label>Durasi (menit)</label>
 <input name="duration" type="number" min="5" value="<?= h($edit['duration'] ?? '') ?>" required>
@@ -108,12 +114,17 @@ require __DIR__ . '/_header.php';
 <div class="empty">Belum ada layanan.</div>
 <?php else: ?>
 <table>
-<thead><tr><th style="width:60px">#</th><th>Nama</th><th style="width:120px">Durasi</th><th style="width:130px">Harga</th><th style="width:100px">Urutan</th><th style="width:110px">Status</th><th style="width:160px">Aksi</th></tr></thead>
+<thead><tr><th style="width:60px">#</th><th>Nama &amp; deskripsi</th><th style="width:120px">Durasi</th><th style="width:130px">Harga</th><th style="width:100px">Urutan</th><th style="width:110px">Status</th><th style="width:160px">Aksi</th></tr></thead>
 <tbody>
 <?php foreach ($services as $s): ?>
 <tr>
 <td><?= (int)$s['id'] ?></td>
-<td><?= h($s['name']) ?></td>
+<td>
+  <strong><?= h($s['name']) ?></strong>
+  <?php if (trim((string)($s['description'] ?? '')) !== ''): ?>
+    <div class="muted" style="font-size:12.5px;margin-top:2px"><?= h($s['description']) ?></div>
+  <?php endif; ?>
+</td>
 <td><?= (int)$s['duration'] ?> menit</td>
 <td><?= h(App\Tenant::currency()) ?> <?= (int)$s['price'] ?></td>
 <td><?= (int)$s['sort_order'] ?></td>

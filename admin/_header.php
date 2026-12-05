@@ -174,6 +174,11 @@ textarea.code{font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;min-he
 .settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
 .settings-grid .span-2{grid-column:1/-1}
 .two-col{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;align-items:start}
+.detail-list{display:grid;grid-template-columns:120px 1fr;gap:10px 16px;margin:0;font-size:13.5px}
+.detail-list dt{color:var(--muted);font-weight:600}
+.detail-list dd{margin:0;color:var(--ink);min-width:0;overflow-wrap:anywhere}
+.detail-list dd a{color:var(--accent);text-decoration:none}
+.detail-list dd a:hover{text-decoration:underline}
 
 @media(max-width:1000px){
   .builder{grid-template-columns:1fr}
@@ -220,6 +225,10 @@ textarea.code{font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;min-he
       <a class="sidebar__link <?= $__is(['services.php']) ?>" href="services.php">
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7h-9"></path><path d="M14 17H5"></path><circle cx="17" cy="17" r="3"></circle><circle cx="7" cy="7" r="3"></circle></svg>
         Layanan
+      </a>
+      <a class="sidebar__link <?= $__is(['form-fields.php']) ?>" href="form-fields.php">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+        Form Booking
       </a>
       <a class="sidebar__link <?= $__is(['calendar.php']) ?>" href="calendar.php">
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="3" y1="10" x2="21" y2="10"></line><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"></path></svg>
