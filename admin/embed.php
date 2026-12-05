@@ -1,75 +1,131 @@
 <?php
 /**
- * admin/embed.php — kode iframe booking untuk dipasang di web client.
+ * admin/embed.php — kode iframe booking per tipe booking untuk web client.
+ *
+ * Embed bersifat per tipe booking: pengunjung hanya memilih layanan,
+ * tanpa memilih tipe booking lagi.
  */
 declare(strict_types=1);
 
 require_once __DIR__ . '/_init.php';
 requireAdmin();
 
+use App\Booking;
 use App\Tenant;
 
 $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
 $host = (string)($_SERVER['HTTP_HOST'] ?? 'localhost');
-$embedUrl = $scheme . '://' . $host . Tenant::bookingUrl() . '?embed=1';
-$snippetId = 'booking-embed-' . preg_replace('~[^a-z0-9-]+~i', '-', Tenant::slug());
-$snippet = '<iframe id="' . $snippetId . '" src="' . $embedUrl . '" title="Booking ' . Tenant::name() . '" loading="lazy" style="width:100%;min-height:720px;border:0;display:block"></iframe>' . "\n"
-    . '<script>' . "\n"
-    . '(function(){' . "\n"
-    . '  var frame = document.getElementById(' . json_encode($snippetId) . ');' . "\n"
-    . '  window.addEventListener("message", function(e){' . "\n"
-    . '    if (!frame || e.source !== frame.contentWindow || !e.data || e.data.type !== "booking:resize") return;' . "\n"
-    . '    frame.style.height = e.data.height + "px";' . "\n"
-    . '  });' . "\n"
-    . '})();' . "\n"
-    . '</script>';
+$baseUrl = $scheme . '://' . $host . Tenant::bookingUrl();
+$slugPart = preg_replace('~[^a-z0-9-]+~i', '-', Tenant::slug());
+
+$books = Booking::services();
+$embeds = [];
+foreach ($books as $book) {
+    $bookId = (int)$book['id'];
+    $url = $baseUrl . '?embed=1&service_id=' . $bookId;
+    $snippetId = 'booking-embed-' . $slugPart . '-' . $bookId;
+    $snippet = '<iframe id="' . $snippetId . '" src="' . h($url) . '" title="' . h('Booking ' . Tenant::name() . ' — ' . $book['name']) . '" loading="lazy" style="width:100%;min-height:720px;border:0;display:block"></iframe>' . "\n"
+        . '<script>' . "\n"
+        . '(function(){' . "\n"
+        . '  var frame = document.getElementById(' . json_encode($snippetId) . ');' . "\n"
+        . '  window.addEventListener("message", function(e){' . "\n"
+        . '    if (!frame || e.source !== frame.contentWindow || !e.data || e.data.type !== "booking:resize") return;' . "\n"
+        . '    frame.style.height = e.data.height + "px";' . "\n"
+        . '  });' . "\n"
+        . '})();' . "\n"
+        . '</script>';
+    $embeds[] = [
+        'book' => $book,
+        'url' => $url,
+        'snippet' => $snippet,
+        'uid' => 'embed-' . $bookId,
+        'services' => Booking::bookingServices($bookId),
+    ];
+}
 
 require __DIR__ . '/_header.php';
 ?>
-<div class="page-title-row">
-  <div>
+<div class="page-head">
+  <div class="page-head__main">
     <h2>Embed booking</h2>
-    <p class="sub">Pasang halaman booking di website lain memakai iframe. Tinggi iframe menyesuaikan otomatis.</p>
-  </div>
-  <div class="actions-row">
-    <a class="btn" href="<?= h($embedUrl) ?>" target="_blank" rel="noopener">Pratinjau embed</a>
+    <p class="sub">Pasang halaman booking di website lain memakai iframe. Kode dibuat per tipe booking, jadi pengunjung hanya memilih layanan.</p>
   </div>
 </div>
 
-<div class="card">
-  <h3 style="margin:0 0 10px">Kode embed</h3>
-  <p class="muted" style="margin:0 0 12px">Salin kode berikut ke halaman website Anda. Jangan ubah atribut <code>src</code>.</p>
-  <textarea id="embedCode" readonly rows="10" style="width:100%;font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;padding:14px;border:1px solid var(--line);border-radius:10px;background:#f8fafc;resize:vertical"><?= h($snippet) ?></textarea>
-  <div class="actions-row" style="margin-top:12px">
-    <button type="button" class="btn primary" id="copyEmbed">Salin kode</button>
-    <span class="muted" id="copyStatus" style="font-size:13px"></span>
+<div class="alert ok" role="status">
+  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path></svg>
+  <span>Setiap tipe booking punya kode embed sendiri. Di dalam embed, pengunjung langsung memilih layanan tanpa memilih tipe booking lagi.</span>
+</div>
+
+<?php if (!$embeds): ?>
+  <section class="panel">
+    <div class="empty-state">
+      <div class="empty-state__icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="M10 9l5 3-5 3V9z"></path></svg>
+      </div>
+      <h3>Belum ada tipe booking</h3>
+      <p>Buat tipe booking terlebih dahulu sebelum memasang embed di website.</p>
+      <a class="btn primary" href="services.php?new=1">Tambah tipe booking</a>
+    </div>
+  </section>
+<?php else: ?>
+  <?php foreach ($embeds as $embed): ?>
+    <section class="panel" id="embed-<?= (int)$embed['book']['id'] ?>">
+      <div class="panel__head">
+        <h3><?= h($embed['book']['name']) ?></h3>
+        <span class="badge home"><?= count($embed['services']) ?> layanan</span>
+        <span class="spacer"></span>
+        <a class="btn small" href="<?= h($embed['url']) ?>" target="_blank" rel="noopener">Pratinjau embed</a>
+      </div>
+      <div class="panel__body">
+        <div class="field">
+          <label class="field__label" for="url-<?= h($embed['uid']) ?>">URL embed</label>
+          <input id="url-<?= h($embed['uid']) ?>" readonly value="<?= h($embed['url']) ?>" style="font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace">
+        </div>
+
+        <div class="field" style="margin-top:16px">
+          <label class="field__label" for="code-<?= h($embed['uid']) ?>">Kode embed</label>
+          <textarea id="code-<?= h($embed['uid']) ?>" readonly rows="9" style="font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;background:#f8fafc"><?= h($embed['snippet']) ?></textarea>
+          <div class="field__hint">Salin kode ini ke halaman website Anda. Jangan ubah atribut <code>src</code>.</div>
+        </div>
+
+        <div class="form-actions" style="margin-top:12px">
+          <button type="button" class="btn primary" data-copy-target="code-<?= h($embed['uid']) ?>">Salin kode</button>
+          <span class="muted" data-copy-status="code-<?= h($embed['uid']) ?>" style="font-size:13px" role="status"></span>
+        </div>
+      </div>
+    </section>
+  <?php endforeach; ?>
+<?php endif; ?>
+
+<section class="panel">
+  <div class="panel__head">
+    <h3>Catatan</h3>
   </div>
-</div>
-
-<div class="card">
-  <h3 style="margin:0 0 10px">URL langsung</h3>
-  <p class="muted" style="margin:0 0 10px">Buka halaman booking tanpa elemen situs, cocok untuk iframe atau webview.</p>
-  <input readonly value="<?= h($embedUrl) ?>" style="width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:8px;font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:#f8fafc">
-</div>
-
-<div class="card" style="margin-bottom:0">
-  <h3 style="margin:0 0 8px">Catatan</h3>
-  <p class="muted" style="margin:0">Mode embed tidak menampilkan footer situs. Setelah booking berhasil, konfirmasi tetap tampil di dalam iframe. Untuk integrasi tanpa iframe, nanti tersedia lewat API booking.</p>
-</div>
+  <div class="panel__body">
+    <p class="muted" style="margin:0">Mode embed tidak menampilkan footer situs. Setelah booking berhasil, konfirmasi tetap tampil di dalam iframe. Tinggi iframe menyesuaikan otomatis lewat <code>postMessage</code>.</p>
+  </div>
+</section>
 
 <script>
-(function(){
-  var button = document.getElementById('copyEmbed');
-  var area = document.getElementById('embedCode');
-  var status = document.getElementById('copyStatus');
-  if (!button || !area) return;
-  button.addEventListener('click', function(){
-    area.select();
-    var done = function(){
-      if (status) { status.textContent = 'Kode disalin.'; setTimeout(function(){ status.textContent = ''; }, 2000); }
+(function () {
+  document.addEventListener('click', function (e) {
+    var button = e.target.closest('[data-copy-target]');
+    if (!button) return;
+    var target = document.getElementById(button.getAttribute('data-copy-target'));
+    if (!target) return;
+    var status = document.querySelector('[data-copy-status="' + button.getAttribute('data-copy-target') + '"]');
+    var done = function () {
+      if (!status) return;
+      status.textContent = 'Kode disalin.';
+      setTimeout(function () { status.textContent = ''; }, 2000);
     };
+    target.select();
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(area.value).then(done, function(){ document.execCommand('copy'); done(); });
+      navigator.clipboard.writeText(target.value).then(done, function () {
+        document.execCommand('copy');
+        done();
+      });
     } else {
       document.execCommand('copy');
       done();

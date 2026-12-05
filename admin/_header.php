@@ -161,6 +161,29 @@ textarea.code{font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;min-he
 .inline-filter{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .inline-filter select{min-width:200px;width:auto}
 
+/* Booking calendar */
+.calendar-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid var(--line);background:#fbfcfd}
+.calendar-toolbar__nav{display:flex;align-items:center;gap:8px}
+.calendar-toolbar__nav strong{font-size:13.5px;letter-spacing:-.01em;min-width:130px;text-align:center}
+.calendar-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.booking-calendar{min-width:760px;padding:14px 18px 18px}
+.calendar-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-bottom:6px}
+.calendar-weekdays div{padding:4px 6px;font-size:10.5px;font-weight:750;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);text-align:center}
+.calendar-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cal-cell{min-height:96px;border:1px solid var(--line);border-radius:9px;background:#fff;padding:7px;display:flex;flex-direction:column;gap:5px}
+.cal-cell.is-blank{border:0;background:transparent;min-height:0}
+.cal-cell.is-today{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.cal-cell.has-items{background:#fbfdfc}
+.cal-cell__num{font-size:11.5px;font-weight:750;color:var(--muted);font-variant-numeric:tabular-nums}
+.cal-cell.is-today .cal-cell__num{color:var(--accent-dark)}
+.cal-cell__items{display:flex;flex-direction:column;gap:4px;min-width:0}
+.cal-chip{display:flex;flex-direction:column;gap:1px;padding:5px 7px;border-radius:6px;text-decoration:none;background:var(--accent-soft);color:var(--accent-dark);border:1px solid #cde9e3;font-size:11px;line-height:1.3;min-width:0}
+.cal-chip:hover{background:#d7eee8}
+.cal-chip.cancelled{background:#fdecea;color:#b00020;border-color:#f3c6c2}
+.cal-chip__time{font-weight:750;font-variant-numeric:tabular-nums}
+.cal-chip__name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+@media(max-width:640px){.calendar-toolbar{padding:12px 14px}.booking-calendar{padding:12px 14px 14px}}
+
 /* Page builder */
 .builder{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
 .builder__main{min-width:0}
@@ -330,7 +353,7 @@ textarea.code{font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;min-he
       </a>
       <a class="sidebar__link <?= $__is(['calendar.php']) ?>" href="calendar.php">
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="3" y1="10" x2="21" y2="10"></line><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"></path></svg>
-        Kalender
+        Integrasi Google
       </a>
 
       <div class="sidebar__label">Konten</div>

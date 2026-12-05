@@ -34,7 +34,9 @@ Aplikasi **booking SaaS multi-bisnis** dalam PHP murni (tanpa Composer/framework
 - Email konfirmasi mandiri opsional (`MAIL_ENABLED=1`), berisi ringkasan jadwal dan link Meet.
 - Login Google untuk pelanggan (opsional) atau isi formulir manual.
 - Admin dapat melihat detail, membuka link Meet, dan membatalkan booking.
-- **Embed booking**: halaman booking bisa dipasang di website lain lewat iframe `?embed=1`, dengan tinggi otomatis. Kode embed tersedia di **Admin → Embed Booking** (`/admin/embed.php`).
+- **Tampilan booking**: daftar booking admin bisa dilihat sebagai **list** atau **kalender bulanan** (`/admin/bookings.php?view=calendar`).
+- **Embed booking per tipe**: halaman booking bisa dipasang di website lain lewat iframe `?embed=1&service_id={id}`, dengan tinggi otomatis. Di dalam embed, pengunjung hanya memilih layanan tanpa memilih tipe booking. Kode embed per tipe tersedia di **Admin → Embed Booking** (`/admin/embed.php`).
+- **Integrasi Google**: koneksi Google Calendar dan Meet dikelola lewat **Admin → Integrasi Google** (`/admin/calendar.php`).
 
 ## Struktur project
 
@@ -215,7 +217,7 @@ Modul master:
 | `/b/{slug}/blog/{post}` | Detail postingan |
 | `/b/{slug}/api/...` | JSON API read-only per bisnis |
 | `/b/{slug}/booking` | Halaman booking pelanggan bisnis |
-| `/b/{slug}/booking?embed=1` | Mode iframe: tanpa chrome situs, tinggi otomatis |
+| `/b/{slug}/booking?embed=1&service_id={id}` | Mode iframe per tipe booking: tanpa chrome situs, hanya pilih layanan, tinggi otomatis |
 | `/admin/` | Dashboard pemilik bisnis (perlu login) |
 | `/master/` | Panel admin platform / master (perlu login) |
 | `/booking` | Kompatibilitas: diarahkan ke booking bisnis dari sesi/default |
@@ -348,7 +350,7 @@ Build menghasilkan satu `theme/landing-astro/index.html` (CSS/JS inline). Karena
    - Admin: sesuai `GOOGLE_REDIRECT_URI` (contoh `http://127.0.0.1:8080/admin/calendar.php`).
    - Pelanggan: sesuai `GOOGLE_CLIENT_REDIRECT_URI` (contoh `http://127.0.0.1:8080/b/nama-bisnis/booking`).
 4. Isi `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, dan redirect URI di `.env`.
-5. Buka **Admin → Kalender → Hubungkan Google Calendar**, lalu berikan izin.
+5. Buka **Admin → Integrasi Google → Hubungkan Google Calendar**, lalu berikan izin.
 6. Setiap bisnis menyimpan tokennya sendiri di `storage/google/business-{id}.json` (sebaiknya di luar web root).
 
 Fitur yang terhubung:

@@ -62,36 +62,65 @@ if (isset($_GET['connected'])) {
 
 require __DIR__ . '/_header.php';
 ?>
-<h2>Google Calendar</h2>
-<p class="sub">Sinkronisasi ketersediaan dan event booking dengan kalender bisnis Google.</p>
+<div class="page-head">
+  <div class="page-head__main">
+    <h2>Integrasi Google</h2>
+    <p class="sub">Hubungkan Google Calendar untuk sinkronisasi ketersediaan, undangan email, dan link Google Meet otomatis.</p>
+  </div>
+</div>
 
-<div class="card">
-<h3 style="margin:0 0 10px">Status</h3>
-<?php if ($connected): ?>
-<div class="alert ok">Google Calendar <strong>terhubung</strong> sebagai kalender admin.</div>
-<form method="post" style="display:inline">
-<?= adminCsrfInput() ?>
-<input type="hidden" name="action" value="disconnect">
-<button class="btn danger small" type="submit" onclick="return confirm('Putuskan koneksi Google Calendar?')">Putuskan Koneksi</button>
-</form>
-<?php else: ?>
-<div class="alert err">Google Calendar <strong>belum terhubung</strong>.</div>
-<form method="post" style="margin-top:10px">
-<?= adminCsrfInput() ?>
-<input type="hidden" name="action" value="connect">
-<button class="btn primary" type="submit">Hubungkan Google Calendar</button>
-</form>
-<p class="muted" style="margin-top:8px">Setelah klik, Anda akan diarahkan ke Google untuk memberikan izin akses kalender.</p>
+<?php if ($error): ?>
+  <div class="alert err" role="alert">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path></svg>
+    <span><?= h($error) ?></span>
+  </div>
+<?php endif; ?>
+<?php if ($message): ?>
+  <div class="alert ok" role="status">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>
+    <span><?= h($message) ?></span>
+  </div>
 <?php endif; ?>
 
-<?php if ($error): ?><div class="alert err"><?= h($error) ?></div><?php endif; ?>
-<?php if ($message): ?><div class="alert ok"><?= h($message) ?></div><?php endif; ?>
+<section class="panel">
+  <div class="panel__head">
+    <h3>Google Calendar</h3>
+    <span class="spacer"></span>
+    <span class="badge <?= $connected ? 'confirmed' : 'cancelled' ?>"><?= $connected ? 'Terhubung' : 'Belum terhubung' ?></span>
+  </div>
+  <div class="panel__body">
+    <?php if ($connected): ?>
+      <p class="muted" style="margin:0 0 14px">Akun Google Calendar sudah terhubung. Booking baru akan otomatis dibuatkan event dan undangan.</p>
+      <form method="post" data-confirm="Putuskan koneksi Google Calendar? Booking baru tidak akan disinkronkan sampai Anda menghubungkan ulang." data-confirm-label="Ya, putuskan">
+        <?= adminCsrfInput() ?>
+        <input type="hidden" name="action" value="disconnect">
+        <button class="btn danger" type="submit">Putuskan koneksi</button>
+      </form>
+    <?php else: ?>
+      <p class="muted" style="margin:0 0 14px">Hubungkan akun Google Calendar bisnis ini agar ketersediaan dan booking tersinkron otomatis.</p>
+      <form method="post">
+        <?= adminCsrfInput() ?>
+        <input type="hidden" name="action" value="connect">
+        <button class="btn primary" type="submit">Hubungkan Google Calendar</button>
+      </form>
+      <p class="field__hint">Setelah klik, Anda akan diarahkan ke Google untuk memberikan izin akses kalender.</p>
+    <?php endif; ?>
+  </div>
+</section>
 
-<div class="card">
-<h3 style="margin:0 0 10px">Pengaturan kalender</h3>
-<p class="muted">ID kalender: <code><?= h(App\Tenant::setting('google_calendar_id', env('GOOGLE_CALENDAR_ID', 'primary'))) ?></code></p>
-<p class="muted">Token disimpan di: <code><?= h($calendar->tokenPath()) ?></code></p>
-<p class="muted" style="margin-bottom:0">Setiap bisnis menghubungkan akun Google Calendar-nya sendiri. Token tidak dibagikan antar bisnis.</p>
-</div>
+<section class="panel">
+  <div class="panel__head">
+    <h3>Pengaturan kalender</h3>
+  </div>
+  <div class="panel__body">
+    <dl class="detail-list">
+      <dt>ID kalender</dt>
+      <dd><code><?= h(App\Tenant::setting('google_calendar_id', env('GOOGLE_CALENDAR_ID', 'primary'))) ?></code></dd>
+      <dt>Token</dt>
+      <dd><code><?= h($calendar->tokenPath()) ?></code></dd>
+    </dl>
+    <p class="muted" style="margin:14px 0 0">Setiap bisnis menghubungkan akun Google Calendar-nya sendiri. Token tidak dibagikan antar bisnis.</p>
+  </div>
+</section>
 
 <?php require __DIR__ . '/_footer.php'; ?>

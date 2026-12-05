@@ -1495,7 +1495,7 @@ body.is-embed .cal-page-footer {
           </div>
           <div class="brand-info">
             <span class="brand-org"><?= h($siteName) ?></span>
-            <span class="brand-name" id="sidebarOrgName">Konsultasi Privat</span>
+            <span class="brand-name" id="sidebarOrgName"><?= h($selectedBookName !== '' ? $selectedBookName : 'Booking') ?></span>
           </div>
         </div>
 
@@ -1509,7 +1509,7 @@ body.is-embed .cal-page-footer {
           <h1 class="event-title" id="displayServiceName"><?= h($selectedServiceName) ?></h1>
           <p class="service-description" id="displayServiceDescription"><?= h((string)($currentBookingService['description'] ?? $currentBook['description'] ?? '')) ?></p>
           
-          <?php if (count($services) > 1): ?>
+          <?php if (count($services) > 1 && !$embed): ?>
             <div class="service-selector">
               <label class="service-label" for="bookSelect">Tipe Booking</label>
               <select id="bookSelect" class="select-styled">
@@ -1631,7 +1631,9 @@ body.is-embed .cal-page-footer {
         <h2 class="form-heading">Masukkan Detail Anda</h2>
 
         <div class="booking-summary" id="bookingSummary">
-          <div><span class="label">Tipe Booking</span><strong id="sumBook"><?= h($selectedBookName) ?></strong></div>
+          <?php if (!$embed): ?>
+            <div><span class="label">Tipe Booking</span><strong id="sumBook"><?= h($selectedBookName) ?></strong></div>
+          <?php endif; ?>
           <div><span class="label">Layanan</span><strong id="sumService"><?= h($selectedServiceName) ?></strong></div>
           <div><span class="label">Durasi</span><strong id="sumDuration"><?= $selectedServiceDuration ?> menit</strong></div>
           <div><span class="label">Tanggal</span><strong id="sumDate">—</strong></div>

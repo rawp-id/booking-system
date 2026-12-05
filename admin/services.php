@@ -253,6 +253,7 @@ require __DIR__ . '/_header.php';
               <div class="row-actions">
                 <a class="btn small" href="services.php?edit=<?= $sid ?>#form-tipe">Edit</a>
                 <a class="btn small" href="form-fields.php?service_id=<?= $sid ?>">Form</a>
+                <a class="btn small" href="embed.php#embed-<?= $sid ?>">Embed</a>
                 <a class="btn small" href="<?= h(Tenant::url('booking')) ?>?service_id=<?= $sid ?>" target="_blank" rel="noopener">Pratinjau</a>
                 <form method="post" data-confirm="Hapus tipe booking &quot;<?= h($s['name']) ?>&quot;? Layanan dan pertanyaan form di dalamnya juga akan dihapus." data-confirm-label="Ya, hapus">
                   <?= adminCsrfInput() ?>

@@ -588,6 +588,20 @@ class Booking
         );
     }
 
+    /** Booking dalam rentang tanggal (inklusif), urut kronologis. */
+    public static function range(string $from, string $to, ?string $status = null): array
+    {
+        $sql = 'SELECT b.*, s.name AS service_db_name FROM bookings b LEFT JOIN services s ON s.id = b.service_id
+                WHERE b.business_id = :bid AND b.date >= :from AND b.date <= :to';
+        $params = [':bid' => self::bid(), ':from' => $from, ':to' => $to];
+        if ($status) {
+            $sql .= ' AND b.status = :status';
+            $params[':status'] = $status;
+        }
+        $sql .= ' ORDER BY b.date ASC, b.time ASC';
+        return Db::query($sql, $params);
+    }
+
     public static function countByStatus(string $status): int
     {
         return Db::count('SELECT COUNT(*) FROM bookings WHERE business_id = :bid AND status = :status', [':bid' => self::bid(), ':status' => $status]);

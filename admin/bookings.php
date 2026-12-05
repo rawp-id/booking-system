@@ -46,15 +46,59 @@ $counts = [
     'cancelled' => Booking::countByStatus('cancelled'),
 ];
 
+$view = (string)($_GET['view'] ?? 'list');
+if (!in_array($view, ['list', 'calendar'], true)) {
+    $view = 'list';
+}
+
 $perPage = 25;
 $total = (int)($counts[$statusFilter] ?? 0);
 $pages = max(1, (int)ceil($total / $perPage));
 $page = max(1, min($pages, (int)($_GET['page'] ?? 1)));
 $offset = ($page - 1) * $perPage;
-$bookings = Booking::all($statusFilter === 'all' ? null : $statusFilter, $perPage, $offset);
+$bookings = $view === 'list'
+    ? Booking::all($statusFilter === 'all' ? null : $statusFilter, $perPage, $offset)
+    : [];
 
 $statusLabels = ['confirmed' => 'Terkonfirmasi', 'cancelled' => 'Dibatalkan', 'pending' => 'Menunggu'];
 $tzLabel = adminTimezoneLabel();
+
+// Kalender bulanan untuk tampilan kalender.
+$tz = new \DateTimeZone(Tenant::timezone());
+$monthParam = (string)($_GET['month'] ?? '');
+$monthStart = \DateTimeImmutable::createFromFormat('!Y-m-d', $monthParam . '-01', $tz);
+if (!$monthStart || $monthStart->format('Y-m') !== $monthParam) {
+    $monthStart = new \DateTimeImmutable('first day of this month', $tz);
+}
+$monthEnd = $monthStart->modify('last day of this month');
+$todayYmd = (new \DateTimeImmutable('today', $tz))->format('Y-m-d');
+
+$monthBookings = $view === 'calendar'
+    ? Booking::range($monthStart->format('Y-m-d'), $monthEnd->format('Y-m-d'), $statusFilter === 'all' ? null : $statusFilter)
+    : [];
+$byDate = [];
+foreach ($monthBookings as $mb) {
+    $byDate[(string)$mb['date']][] = $mb;
+}
+
+$monthNames = [1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April', 5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus', 9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember'];
+$monthLabel = $monthNames[(int)$monthStart->format('n')] . ' ' . $monthStart->format('Y');
+$prevMonth = $monthStart->modify('-1 month')->format('Y-m');
+$nextMonth = $monthStart->modify('+1 month')->format('Y-m');
+
+// Hari pertama minggu (0 = Minggu) dan jumlah hari.
+$firstDow = (int)$monthStart->format('w');
+$daysInMonth = (int)$monthStart->format('t');
+
+$baseQuery = static function (array $overrides = []) use ($statusFilter, $view, $monthStart): string {
+    $params = array_merge([
+        'status' => $statusFilter,
+        'view' => $view,
+        'month' => $monthStart->format('Y-m'),
+    ], $overrides);
+    $params = array_filter($params, static fn($v): bool => $v !== null && $v !== '');
+    return 'bookings.php?' . http_build_query($params);
+};
 
 $tabs = [
     'all' => 'Semua',
@@ -70,7 +114,10 @@ require __DIR__ . '/_header.php';
     <p class="sub">Kelola semua janji temu pelanggan, lengkap dengan layanan dan status pertemuannya.</p>
   </div>
   <div class="page-head__actions">
-    <a class="btn" href="calendar.php">Buka kalender</a>
+    <nav class="segmented" aria-label="Tampilan booking">
+      <a class="<?= $view === 'list' ? 'active' : '' ?>" href="<?= h($baseQuery(['view' => 'list', 'page' => null])) ?>" <?= $view === 'list' ? 'aria-current="page"' : '' ?>>List</a>
+      <a class="<?= $view === 'calendar' ? 'active' : '' ?>" href="<?= h($baseQuery(['view' => 'calendar', 'page' => null])) ?>" <?= $view === 'calendar' ? 'aria-current="page"' : '' ?>>Kalender</a>
+    </nav>
   </div>
 </div>
 
@@ -89,18 +136,64 @@ require __DIR__ . '/_header.php';
 
 <section class="panel">
   <div class="panel__head">
-    <h3>Daftar booking</h3>
+    <h3><?= $view === 'calendar' ? 'Kalender booking' : 'Daftar booking' ?></h3>
     <span class="spacer"></span>
     <nav class="segmented" aria-label="Filter status booking">
       <?php foreach ($tabs as $key => $label): ?>
-        <a class="<?= $statusFilter === $key ? 'active' : '' ?>" href="bookings.php?status=<?= h($key) ?>" <?= $statusFilter === $key ? 'aria-current="page"' : '' ?>>
+        <a class="<?= $statusFilter === $key ? 'active' : '' ?>" href="<?= h($baseQuery(['status' => $key, 'page' => null])) ?>" <?= $statusFilter === $key ? 'aria-current="page"' : '' ?>>
           <?= h($label) ?><span class="count"><?= (int)($counts[$key] ?? 0) ?></span>
         </a>
       <?php endforeach; ?>
     </nav>
   </div>
 
-  <?php if (!$bookings): ?>
+  <?php if ($view === 'calendar'): ?>
+    <div class="calendar-toolbar">
+      <div class="calendar-toolbar__nav">
+        <a class="btn small" href="<?= h($baseQuery(['month' => $prevMonth, 'page' => null])) ?>" aria-label="Bulan sebelumnya">‹</a>
+        <strong><?= h($monthLabel) ?></strong>
+        <a class="btn small" href="<?= h($baseQuery(['month' => $nextMonth, 'page' => null])) ?>" aria-label="Bulan berikutnya">›</a>
+      </div>
+      <span class="spacer"></span>
+      <span class="muted" style="font-size:12.5px"><?= count($monthBookings) ?> booking pada bulan ini</span>
+      <a class="btn small" href="<?= h($baseQuery(['month' => (new \DateTimeImmutable('today', $tz))->format('Y-m'), 'page' => null])) ?>">Bulan ini</a>
+    </div>
+    <div class="calendar-scroll">
+      <div class="booking-calendar" aria-label="Kalender booking <?= h($monthLabel) ?>">
+        <div class="calendar-weekdays">
+          <?php foreach (['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'] as $day): ?>
+            <div><?= $day ?></div>
+          <?php endforeach; ?>
+        </div>
+        <div class="calendar-days">
+          <?php for ($i = 0; $i < $firstDow; $i++): ?>
+            <div class="cal-cell is-blank" aria-hidden="true"></div>
+          <?php endfor; ?>
+          <?php for ($d = 1; $d <= $daysInMonth; $d++):
+              $ymd = $monthStart->format('Y-m-') . str_pad((string)$d, 2, '0', STR_PAD_LEFT);
+              $dayBookings = $byDate[$ymd] ?? [];
+          ?>
+            <div class="cal-cell<?= $ymd === $todayYmd ? ' is-today' : '' ?><?= $dayBookings ? ' has-items' : '' ?>">
+              <div class="cal-cell__num"><?= $d ?></div>
+              <div class="cal-cell__items">
+                <?php foreach ($dayBookings as $cb): ?>
+                  <a class="cal-chip <?= h((string)$cb['status']) ?>" href="booking-view.php?id=<?= (int)$cb['id'] ?>" title="<?= h($cb['time'] . ' · ' . $cb['customer_name']) ?>">
+                    <span class="cal-chip__time"><?= h(substr((string)$cb['time'], 0, 5)) ?></span>
+                    <span class="cal-chip__name"><?= h($cb['customer_name']) ?></span>
+                  </a>
+                <?php endforeach; ?>
+              </div>
+            </div>
+          <?php endfor; ?>
+        </div>
+      </div>
+    </div>
+    <?php if (!$monthBookings): ?>
+      <div class="panel__foot" style="justify-content:flex-start">
+        <span class="muted" style="font-size:12.5px">Belum ada booking pada <?= h($monthLabel) ?>.</span>
+      </div>
+    <?php endif; ?>
+  <?php elseif (!$bookings): ?>
     <div class="empty-state">
       <div class="empty-state__icon">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
