@@ -5,6 +5,15 @@ requireAdmin();
 
 use App\{Activity, Booking, Db, Tenant};
 
+// Basis URL publik untuk generator link booking.
+$linkBase = rtrim((string)env('APP_URL', ''), '/');
+if ($linkBase === '') {
+    $linkScheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+    $linkBase = $linkScheme . '://' . (string)($_SERVER['HTTP_HOST'] ?? 'localhost');
+}
+$linkBase .= Tenant::bookingUrl();
+$linkBooks = Booking::services();
+
 $statusFilter = (string)($_GET['status'] ?? 'confirmed');
 if (!in_array($statusFilter, ['all', 'confirmed', 'pending', 'cancelled'], true)) {
     $statusFilter = 'confirmed';
@@ -116,6 +125,7 @@ require __DIR__ . '/_header.php';
     <p class="sub">Kelola semua janji temu pelanggan, lengkap dengan layanan dan status pertemuannya.</p>
   </div>
   <div class="page-head__actions">
+    <button type="button" class="btn" data-link-open>Generate link</button>
     <nav class="segmented" aria-label="Tampilan booking">
       <a class="<?= $view === 'list' ? 'active' : '' ?>" href="<?= h($baseQuery(['view' => 'list', 'page' => null])) ?>" <?= $view === 'list' ? 'aria-current="page"' : '' ?>>List</a>
       <a class="<?= $view === 'calendar' ? 'active' : '' ?>" href="<?= h($baseQuery(['view' => 'calendar', 'page' => null])) ?>" <?= $view === 'calendar' ? 'aria-current="page"' : '' ?>>Kalender</a>
@@ -299,5 +309,58 @@ require __DIR__ . '/_header.php';
     <?php endif; ?>
   <?php endif; ?>
 </section>
+
+<div class="modal" id="linkModal" hidden>
+  <div class="modal__panel" role="dialog" aria-modal="true" aria-label="Generate link booking">
+    <div class="modal__head">
+      <strong>Generate link booking</strong>
+      <button type="button" class="icon-btn" data-link-close aria-label="Tutup">×</button>
+    </div>
+    <div class="modal__body">
+      <p class="muted" style="margin:0 0 14px">Bagikan tautan ini ke pelanggan. Link kalender langsung membuka pemilihan tanggal &amp; jam, sedangkan link form hanya mengirim permintaan booking.</p>
+      <?php if (!$linkBooks): ?>
+        <div class="empty">Belum ada tipe booking aktif. <a href="services.php?new=1">Tambah tipe booking</a>.</div>
+      <?php else: ?>
+        <?php foreach ($linkBooks as $lb):
+            $lid = (int)$lb['id'];
+            $calendarLink = $linkBase . '?service_id=' . $lid;
+            $formLink = $linkBase . '?form=1&service_id=' . $lid;
+        ?>
+          <div class="form-section" style="margin-top:0">
+            <h4 class="form-section__title"><?= h($lb['name']) ?></h4>
+            <div class="field">
+              <label class="field__label" for="link-cal-<?= $lid ?>">Link kalender booking</label>
+              <div class="actions-row">
+                <input id="link-cal-<?= $lid ?>" readonly value="<?= h($calendarLink) ?>" style="flex:1;min-width:0;font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace">
+                <button type="button" class="btn small" data-copy>Salin</button>
+              </div>
+            </div>
+            <div class="field">
+              <label class="field__label" for="link-form-<?= $lid ?>">Link form tanpa kalender</label>
+              <div class="actions-row">
+                <input id="link-form-<?= $lid ?>" readonly value="<?= h($formLink) ?>" style="flex:1;min-width:0;font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace">
+                <button type="button" class="btn small" data-copy>Salin</button>
+              </div>
+            </div>
+          </div>
+        <?php endforeach; ?>
+      <?php endif; ?>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var modal = document.getElementById('linkModal');
+  if (!modal) return;
+  if (location.search.indexOf('links=1') !== -1) modal.hidden = false;
+  document.addEventListener('click', function (e) {
+    if (e.target.closest('[data-link-open]')) { modal.hidden = false; return; }
+    if (e.target.closest('[data-link-close]') || e.target === modal) { modal.hidden = true; }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !modal.hidden) modal.hidden = true;
+  });
+})();
+</script>
 
 <?php require __DIR__ . '/_footer.php'; ?>

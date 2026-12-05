@@ -26,6 +26,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'price' => (int)($_POST['price'] ?? 0),
                     'meeting_mode' => (string)($_POST['meeting_mode'] ?? ''),
                     'meeting_location' => (string)($_POST['meeting_location'] ?? ''),
+                    'availability_days' => $_POST['availability_days'] ?? '',
+                    'opening_time' => (string)($_POST['opening_time'] ?? ''),
+                    'closing_time' => (string)($_POST['closing_time'] ?? ''),
+                    'slot_interval' => (int)($_POST['slot_interval'] ?? 0),
                     'is_active' => (int)($_POST['is_active'] ?? 1),
                     'sort_order' => (int)($_POST['sort_order'] ?? 0),
                 ];
@@ -68,6 +72,10 @@ $form = $edit ?: [
     'price' => 0,
     'meeting_mode' => '',
     'meeting_location' => '',
+    'availability_days' => '',
+    'opening_time' => '',
+    'closing_time' => '',
+    'slot_interval' => 0,
     'is_active' => 1,
     'sort_order' => 0,
 ];
@@ -81,10 +89,16 @@ if ($formError) {
         'price' => (int)($_POST['price'] ?? 0),
         'meeting_mode' => (string)($_POST['meeting_mode'] ?? ''),
         'meeting_location' => (string)($_POST['meeting_location'] ?? ''),
+        'availability_days' => Booking::normalizeDays($_POST['availability_days'] ?? ''),
+        'opening_time' => Booking::normalizeTime($_POST['opening_time'] ?? ''),
+        'closing_time' => Booking::normalizeTime($_POST['closing_time'] ?? ''),
+        'slot_interval' => (int)($_POST['slot_interval'] ?? 0),
         'is_active' => (int)($_POST['is_active'] ?? 0),
         'sort_order' => (int)($_POST['sort_order'] ?? 0),
     ];
 }
+
+$selectedDays = array_map('intval', array_filter(explode(',', Booking::normalizeDays($form['availability_days'] ?? ''))));
 
 $showForm = isset($_GET['new']) || $edit !== null || $formError;
 
@@ -169,6 +183,39 @@ require __DIR__ . '/_header.php';
       </div>
 
       <div class="form-section">
+        <h4 class="form-section__title">Waktu ketersediaan</h4>
+        <div class="form-grid">
+          <div class="field field--full">
+            <label class="field__label">Hari tersedia</label>
+            <div class="check" style="display:flex;flex-wrap:wrap;gap:10px 18px;padding:12px 14px">
+              <?php foreach ([1 => 'Senin', 2 => 'Selasa', 3 => 'Rabu', 4 => 'Kamis', 5 => 'Jumat', 6 => 'Sabtu', 7 => 'Minggu'] as $dayNum => $dayName): ?>
+                <label style="display:flex;align-items:center;gap:7px;margin:0;font-weight:600;font-size:12.5px">
+                  <input type="checkbox" name="availability_days[]" value="<?= $dayNum ?>" style="width:16px;height:16px;accent-color:var(--accent)" <?= in_array($dayNum, $selectedDays, true) ? 'checked' : '' ?>>
+                  <span><?= $dayName ?></span>
+                </label>
+              <?php endforeach; ?>
+            </div>
+            <div class="field__hint">Kosongkan semua untuk mengikuti hari operasional bisnis.</div>
+          </div>
+          <div class="field">
+            <label class="field__label" for="svc-open">Jam mulai</label>
+            <input id="svc-open" name="opening_time" type="time" value="<?= h($form['opening_time'] ?? '') ?>">
+            <div class="field__hint">Kosongkan untuk mengikuti jam buka bisnis.</div>
+          </div>
+          <div class="field">
+            <label class="field__label" for="svc-close">Jam selesai</label>
+            <input id="svc-close" name="closing_time" type="time" value="<?= h($form['closing_time'] ?? '') ?>">
+            <div class="field__hint">Kosongkan untuk mengikuti jam tutup bisnis.</div>
+          </div>
+          <div class="field">
+            <label class="field__label" for="svc-interval">Interval slot (menit)</label>
+            <input id="svc-interval" name="slot_interval" type="number" min="0" step="5" value="<?= (int)($form['slot_interval'] ?? 0) ?>" placeholder="<?= h(Tenant::setting('slot_interval', '30')) ?>">
+            <div class="field__hint">Isi 0 untuk mengikuti interval bisnis.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section">
         <h4 class="form-section__title">Pengaturan</h4>
         <div class="form-grid">
           <div class="field">
@@ -221,6 +268,7 @@ require __DIR__ . '/_header.php';
           <tr>
             <th scope="col">Tipe booking</th>
             <th scope="col">Durasi</th>
+            <th scope="col">Ketersediaan</th>
             <th scope="col">Pertemuan</th>
             <th scope="col">Layanan</th>
             <th scope="col">Status</th>
@@ -241,6 +289,12 @@ require __DIR__ . '/_header.php';
               <?php endif; ?>
             </td>
             <td data-label="Durasi"><?= (int)$s['duration'] ?> menit</td>
+            <td data-label="Ketersediaan">
+              <div class="cell-title" style="font-weight:600;white-space:nowrap"><?= h(Booking::availabilityLabel($s)) ?></div>
+              <?php if (trim((string)($s['availability_days'] ?? '')) === '' && trim((string)($s['opening_time'] ?? '')) === '' && trim((string)($s['closing_time'] ?? '')) === '' && (int)($s['slot_interval'] ?? 0) === 0): ?>
+                <div class="cell-sub">Ikut pengaturan bisnis</div>
+              <?php endif; ?>
+            </td>
             <td data-label="Pertemuan">
               <span class="badge <?= $mode === 'online' ? 'online' : ($mode === 'offline' ? 'offline' : 'home') ?>"><?= $mode === 'online' ? 'Online' : ($mode === 'offline' ? 'Tatap muka' : 'Ikut bisnis') ?></span>
               <?php if ($mode === 'offline' && trim((string)($s['meeting_location'] ?? '')) !== ''): ?>
@@ -253,6 +307,7 @@ require __DIR__ . '/_header.php';
               <div class="row-actions">
                 <a class="btn small" href="services.php?edit=<?= $sid ?>#form-tipe">Edit</a>
                 <a class="btn small" href="form-fields.php?service_id=<?= $sid ?>">Form</a>
+                <a class="btn small" href="bookings.php?links=1">Link</a>
                 <a class="btn small" href="embed.php#embed-<?= $sid ?>">Embed</a>
                 <a class="btn small" href="<?= h(Tenant::url('booking')) ?>?service_id=<?= $sid ?>" target="_blank" rel="noopener">Pratinjau</a>
                 <form method="post" data-confirm="Hapus tipe booking &quot;<?= h($s['name']) ?>&quot;? Layanan dan pertanyaan form di dalamnya juga akan dihapus." data-confirm-label="Ya, hapus">

@@ -65,6 +65,10 @@ class Booking
             ':price' => (int)($input['price'] ?? 0),
             ':meeting_mode' => $meetingMode,
             ':meeting_location' => trim((string)($input['meeting_location'] ?? '')),
+            ':availability_days' => self::normalizeDays($input['availability_days'] ?? ''),
+            ':opening_time' => self::normalizeTime($input['opening_time'] ?? ''),
+            ':closing_time' => self::normalizeTime($input['closing_time'] ?? ''),
+            ':slot_interval' => max(0, (int)($input['slot_interval'] ?? 0)),
             ':is_active' => !empty($input['is_active']) ? 1 : 0,
             ':sort_order' => (int)($input['sort_order'] ?? 0),
         ];
@@ -72,11 +76,15 @@ class Booking
             $params[':id'] = $id;
             Db::affect('UPDATE services SET name = :name, description = :description, duration = :duration, price = :price,
                 meeting_mode = :meeting_mode, meeting_location = :meeting_location,
-                is_active = :is_active, sort_order = :sort_order WHERE id = :id AND business_id = :bid', $params);
+                availability_days = :availability_days, opening_time = :opening_time, closing_time = :closing_time,
+                slot_interval = :slot_interval, is_active = :is_active, sort_order = :sort_order
+                WHERE id = :id AND business_id = :bid', $params);
             $bookId = $id;
         } else {
-            $bookId = Db::execute('INSERT INTO services (business_id, name, description, duration, price, meeting_mode, meeting_location, is_active, sort_order)
-                VALUES (:bid, :name, :description, :duration, :price, :meeting_mode, :meeting_location, :is_active, :sort_order)', $params);
+            $bookId = Db::execute('INSERT INTO services (business_id, name, description, duration, price, meeting_mode, meeting_location,
+                availability_days, opening_time, closing_time, slot_interval, is_active, sort_order)
+                VALUES (:bid, :name, :description, :duration, :price, :meeting_mode, :meeting_location,
+                :availability_days, :opening_time, :closing_time, :slot_interval, :is_active, :sort_order)', $params);
         }
 
         // Pastikan setiap book punya minimal satu layanan. Bila book hanya
@@ -206,6 +214,86 @@ class Booking
             $location = trim(Cms::setting('contact_address', ''));
         }
         return ['mode' => $mode, 'location' => $location];
+    }
+
+    /**
+     * Ketersediaan efektif sebuah tipe booking. Nilai kosong/0 berarti
+     * mengikuti pengaturan operasional bisnis.
+     *
+     * @return array{days: array<int>, open: string, close: string, interval: int}
+     */
+    public static function availability(?array $service = null): array
+    {
+        $daysRaw = self::normalizeDays($service['availability_days'] ?? '');
+        $days = $daysRaw === ''
+            ? Tenant::workingDays()
+            : array_values(array_filter(array_map('intval', explode(',', $daysRaw)), static fn(int $d): bool => $d >= 1 && $d <= 7));
+        if (!$days) {
+            $days = Tenant::workingDays();
+        }
+
+        $open = self::normalizeTime($service['opening_time'] ?? '');
+        if ($open === '') {
+            $open = Tenant::setting('opening_time', '09:00');
+        }
+        $close = self::normalizeTime($service['closing_time'] ?? '');
+        if ($close === '') {
+            $close = Tenant::setting('closing_time', '17:00');
+        }
+        // Jaga urutan jam agar tidak menghasilkan rentang terbalik.
+        if ($close <= $open) {
+            $close = '23:59';
+        }
+
+        $interval = (int)($service['slot_interval'] ?? 0);
+        if ($interval <= 0) {
+            $interval = (int)Tenant::setting('slot_interval', 30);
+        }
+        return ['days' => $days, 'open' => $open, 'close' => $close, 'interval' => max(5, $interval)];
+    }
+
+    /** Normalisasi daftar hari (1=Senin … 7=Minggu) menjadi "1,2,3". */
+    public static function normalizeDays(mixed $value): string
+    {
+        if (is_array($value)) {
+            $parts = $value;
+        } else {
+            $parts = explode(',', (string)$value);
+        }
+        $days = [];
+        foreach ($parts as $part) {
+            $d = (int)trim((string)$part);
+            if ($d >= 1 && $d <= 7 && !in_array($d, $days, true)) {
+                $days[] = $d;
+            }
+        }
+        sort($days);
+        return implode(',', $days);
+    }
+
+    /** Validasi format jam HH:MM; kembalikan string kosong bila tidak valid. */
+    public static function normalizeTime(mixed $value): string
+    {
+        $value = trim((string)$value);
+        return preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $value) ? $value : '';
+    }
+
+    /** Label ringkas ketersediaan untuk tampilan admin. */
+    public static function availabilityLabel(?array $service = null): string
+    {
+        $avail = self::availability($service);
+        $dayNames = [1 => 'Sen', 2 => 'Sel', 3 => 'Rab', 4 => 'Kam', 5 => 'Jum', 6 => 'Sab', 7 => 'Min'];
+        $days = $avail['days'];
+        if ($days === [1, 2, 3, 4, 5, 6, 7]) {
+            $dayLabel = 'Setiap hari';
+        } elseif ($days === [1, 2, 3, 4, 5]) {
+            $dayLabel = 'Sen–Jum';
+        } elseif ($days === [1, 2, 3, 4, 5, 6]) {
+            $dayLabel = 'Sen–Sab';
+        } else {
+            $dayLabel = implode(', ', array_map(static fn(int $d): string => $dayNames[$d] ?? (string)$d, $days));
+        }
+        return $dayLabel . ' · ' . $avail['open'] . '–' . $avail['close'];
     }
 
     /* ===================== pertanyaan formulir booking ===================== */
@@ -360,7 +448,7 @@ class Booking
             throw new RuntimeException('Layanan tidak valid.');
         }
         $duration = (int)$service['duration'];
-        return self::availableSlots($date, $duration);
+        return self::availableSlots($date, $duration, $service);
     }
 
     public static function slotsByName(string $date, string $name): array
@@ -369,7 +457,7 @@ class Booking
         if (!$service) {
             throw new RuntimeException('Layanan tidak valid.');
         }
-        return self::availableSlots($date, (int)$service['duration']);
+        return self::availableSlots($date, (int)$service['duration'], $service);
     }
 
     public static function slotsForBookingService(string $date, int $bookingServiceId): array
@@ -378,7 +466,9 @@ class Booking
         if (!$service) {
             throw new RuntimeException('Layanan booking tidak valid.');
         }
-        return self::availableSlots($date, (int)$service['duration']);
+        // Ketersediaan mengikuti tipe booking induk, bukan layanan.
+        $book = self::findService((int)$service['service_id']);
+        return self::availableSlots($date, (int)$service['duration'], $book);
     }
 
     /**
@@ -431,15 +521,16 @@ class Booking
             $duration = (int)$book['duration'];
         }
 
-        self::validateDate($date);
+        self::validateDate($date, $book);
         if (!preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $time)) {
             throw new RuntimeException('Jam booking tidak valid.');
         }
 
+        $availability = self::availability($book);
         $start = new DateTimeImmutable($date . ' ' . $time, $tz);
         $end = (clone $start)->modify('+' . $duration . ' minutes');
-        $open = new DateTimeImmutable($date . ' ' . Tenant::setting('opening_time', '09:00'), $tz);
-        $close = new DateTimeImmutable($date . ' ' . Tenant::setting('closing_time', '17:00'), $tz);
+        $open = new DateTimeImmutable($date . ' ' . $availability['open'], $tz);
+        $close = new DateTimeImmutable($date . ' ' . $availability['close'], $tz);
         $limit = (new DateTimeImmutable('now', $tz))->modify('+' . (int)Tenant::setting('min_notice_minutes', 60) . ' minutes');
 
         if ($start < $open || $end > $close || $start <= $limit) {
@@ -713,14 +804,15 @@ class Booking
 
     /* ===================== internal ===================== */
 
-    private static function availableSlots(string $date, int $duration): array
+    private static function availableSlots(string $date, int $duration, ?array $service = null): array
     {
         $businessId = self::bid();
         $tz = self::tz();
-        self::validateDate($date);
-        $open = new DateTimeImmutable($date . ' ' . Tenant::setting('opening_time', '09:00'), $tz);
-        $close = new DateTimeImmutable($date . ' ' . Tenant::setting('closing_time', '17:00'), $tz);
-        $interval = max(5, (int)Tenant::setting('slot_interval', 30));
+        self::validateDate($date, $service);
+        $availability = self::availability($service);
+        $open = new DateTimeImmutable($date . ' ' . $availability['open'], $tz);
+        $close = new DateTimeImmutable($date . ' ' . $availability['close'], $tz);
+        $interval = $availability['interval'];
         $nowLimit = (new DateTimeImmutable('now', $tz))->modify('+' . (int)Tenant::setting('min_notice_minutes', 60) . ' minutes');
 
         // Busy dari database lokal
@@ -765,7 +857,7 @@ class Booking
         return $slots;
     }
 
-    private static function validateDate(string $date): void
+    private static function validateDate(string $date, ?array $service = null): void
     {
         $tz = self::tz();
         $d = DateTimeImmutable::createFromFormat('!Y-m-d', $date, $tz);
@@ -776,7 +868,8 @@ class Booking
         if ($d < $today || $d > $today->modify('+' . (int)Tenant::setting('max_days_ahead', 60) . ' days')) {
             throw new RuntimeException('Tanggal di luar rentang booking.');
         }
-        if (!in_array((int)$d->format('N'), Tenant::workingDays(), true)) {
+        $availability = self::availability($service);
+        if (!in_array((int)$d->format('N'), $availability['days'], true)) {
             throw new RuntimeException('Tanggal tersebut bukan hari operasional.');
         }
     }

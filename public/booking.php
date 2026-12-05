@@ -160,6 +160,7 @@ $selectedBookName = (string)($currentBook['name'] ?? '');
 $selectedServiceName = (string)($currentBookingService['name'] ?? '');
 $selectedServiceDuration = (int)($currentBookingService['duration'] ?? 30);
 $selectedBookingServiceId = (int)($currentBookingService['id'] ?? 0);
+$availability = Booking::availability($currentBook);
 
 // Pengaturan pertemuan mengikuti tipe booking (book), lalu pengaturan bisnis.
 $meetingSettings = Booking::meetingSettings($currentBook);
@@ -1977,6 +1978,7 @@ body.is-embed .cal-page-footer {
   
   const todayDate = new Date(todayStr + "T00:00:00");
   const maxDateObj = new Date(maxDateStr + "T00:00:00");
+  const availabilityDays = <?= json_encode($availability['days']) ?>;
   
   let selectedDate = "<?= h($selectedDate) ?>";
   let selectedTime = "<?= h($_GET['time'] ?? '') ?>";
@@ -2116,8 +2118,10 @@ body.is-embed .cal-page-footer {
         btn.classList.add('is-selected');
       }
 
-      // Check disable (past or beyond max)
-      if (cellDate < todayDate || cellDate > maxDateObj) {
+      // Check disable (past, beyond max, atau bukan hari tersedia)
+      const jsDay = cellDate.getDay();
+      const availabilityDay = jsDay === 0 ? 7 : jsDay;
+      if (cellDate < todayDate || cellDate > maxDateObj || !availabilityDays.includes(availabilityDay)) {
         btn.disabled = true;
       } else {
         btn.addEventListener('click', () => {

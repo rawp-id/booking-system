@@ -118,6 +118,10 @@ CREATE TABLE IF NOT EXISTS services (
     price            INTEGER NOT NULL DEFAULT 0,  -- dalam mata uang bisnis
     meeting_mode     TEXT NOT NULL DEFAULT '',    -- '', online, offline
     meeting_location TEXT NOT NULL DEFAULT '',
+    availability_days TEXT NOT NULL DEFAULT '',   -- 1..7 dipisah koma; kosong = ikut bisnis
+    opening_time     TEXT NOT NULL DEFAULT '',    -- kosong = ikut bisnis
+    closing_time     TEXT NOT NULL DEFAULT '',    -- kosong = ikut bisnis
+    slot_interval    INTEGER NOT NULL DEFAULT 0,  -- 0 = ikut bisnis
     is_active        INTEGER NOT NULL DEFAULT 1,
     sort_order       INTEGER NOT NULL DEFAULT 0,
     created_at       TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
