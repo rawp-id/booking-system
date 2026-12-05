@@ -73,7 +73,14 @@ require __DIR__ . '/_header.php';
     <h3 style="margin:0 0 14px">Jadwal</h3>
     <dl class="detail-list">
       <dt>Status</dt><dd><span class="badge <?= h($status) ?>"><?= h($status) ?></span></dd>
-      <dt>Layanan</dt><dd><?= h($booking['service_name'] ?: $booking['service_db_name']) ?></dd>
+      <dt>Tipe Booking</dt><dd><?= h($booking['service_name'] ?: $booking['service_db_name']) ?></dd>
+      <?php
+        $__bookName = (string)($booking['service_name'] ?: $booking['service_db_name']);
+        $__svcName = trim((string)($booking['booking_service_name'] ?? ''));
+      ?>
+      <?php if ($__svcName !== '' && $__svcName !== $__bookName): ?>
+        <dt>Layanan</dt><dd><?= h($__svcName) ?></dd>
+      <?php endif; ?>
       <dt>Tanggal</dt><dd><?= h($booking['date']) ?></dd>
       <dt>Jam</dt><dd><?= h($booking['time']) ?> · <?= h(Tenant::timezone()) ?></dd>
       <dt>Mulai</dt><dd><?= h($booking['start_at']) ?></dd>

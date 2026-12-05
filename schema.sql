@@ -110,23 +110,42 @@ CREATE INDEX IF NOT EXISTS idx_activity_action ON activity_logs(action);
 -- =====================================================================
 
 CREATE TABLE IF NOT EXISTS services (
-    id          INTEGER PRIMARY KEY AUTOINCREMENT,
-    business_id INTEGER NOT NULL,
-    name        TEXT NOT NULL,
-    description TEXT NOT NULL DEFAULT '',
-    duration    INTEGER NOT NULL,            -- menit
-    price       INTEGER NOT NULL DEFAULT 0,  -- dalam mata uang bisnis
-    is_active   INTEGER NOT NULL DEFAULT 1,
-    sort_order  INTEGER NOT NULL DEFAULT 0,
-    created_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    id               INTEGER PRIMARY KEY AUTOINCREMENT,
+    business_id      INTEGER NOT NULL,
+    name             TEXT NOT NULL,
+    description      TEXT NOT NULL DEFAULT '',
+    duration         INTEGER NOT NULL,            -- menit
+    price            INTEGER NOT NULL DEFAULT 0,  -- dalam mata uang bisnis
+    meeting_mode     TEXT NOT NULL DEFAULT '',    -- '', online, offline
+    meeting_location TEXT NOT NULL DEFAULT '',
+    is_active        INTEGER NOT NULL DEFAULT 1,
+    sort_order       INTEGER NOT NULL DEFAULT 0,
+    created_at       TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE (business_id, name),
     FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE
 );
 
--- Pertanyaan tambahan pada formulir booking (per bisnis).
+-- Layanan di dalam satu tipe booking (book). Satu book bisa punya
+-- satu atau beberapa layanan dengan durasi masing-masing.
+CREATE TABLE IF NOT EXISTS booking_services (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    business_id INTEGER NOT NULL,
+    service_id  INTEGER NOT NULL,            -- tipe booking (book)
+    name        TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    duration    INTEGER NOT NULL,            -- menit
+    price       INTEGER NOT NULL DEFAULT 0,
+    is_active   INTEGER NOT NULL DEFAULT 1,
+    sort_order  INTEGER NOT NULL DEFAULT 0,
+    created_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE
+);
+
+-- Pertanyaan tambahan pada formulir booking (per bisnis / tipe booking).
 CREATE TABLE IF NOT EXISTS booking_fields (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     business_id INTEGER NOT NULL,
+    service_id  INTEGER NOT NULL DEFAULT 0,   -- 0 = semua tipe booking
     label       TEXT NOT NULL,
     field_key   TEXT NOT NULL,
     type        TEXT NOT NULL DEFAULT 'text', -- text, textarea, email, tel, number, select, checkbox
@@ -144,6 +163,8 @@ CREATE TABLE IF NOT EXISTS bookings (
     business_id          INTEGER NOT NULL,
     service_id           INTEGER NOT NULL,
     service_name         TEXT NOT NULL,
+    booking_service_id   INTEGER NOT NULL DEFAULT 0,
+    booking_service_name TEXT NOT NULL DEFAULT '',
     customer_name        TEXT NOT NULL,
     customer_email       TEXT NOT NULL,
     customer_phone       TEXT NOT NULL,
@@ -168,6 +189,8 @@ CREATE INDEX IF NOT EXISTS idx_bookings_business_status ON bookings(business_id,
 CREATE INDEX IF NOT EXISTS idx_bookings_business_created ON bookings(business_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_services_business ON services(business_id);
 CREATE INDEX IF NOT EXISTS idx_booking_fields_business ON booking_fields(business_id);
+CREATE INDEX IF NOT EXISTS idx_booking_fields_service ON booking_fields(business_id, service_id);
+CREATE INDEX IF NOT EXISTS idx_booking_services_book ON booking_services(business_id, service_id);
 
 -- =====================================================================
 -- CMS: pengaturan situs, halaman, blok konten, media, dan blog (per bisnis)
@@ -256,5 +279,5 @@ CREATE UNIQUE INDEX IF NOT EXISTS uniq_services_business_name ON services(busine
 CREATE UNIQUE INDEX IF NOT EXISTS uniq_pages_business_slug ON pages(business_id, slug);
 CREATE UNIQUE INDEX IF NOT EXISTS uniq_posts_business_slug ON posts(business_id, slug);
 
-INSERT INTO app_meta (key, value) VALUES ('schema_version', '7')
+INSERT INTO app_meta (key, value) VALUES ('schema_version', '9')
     ON CONFLICT(key) DO UPDATE SET value = excluded.value;

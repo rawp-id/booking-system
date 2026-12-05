@@ -25,11 +25,12 @@ Aplikasi **booking SaaS multi-bisnis** dalam PHP murni (tanpa Composer/framework
 - **Tema kustom** di `theme/<nama>/page.php`, termasuk pola `index.html` mandiri dengan CSS/JS inline, bebas memakai framework frontend apa pun.
 
 ### Booking
-- Halaman booking ala Cal.com dengan pemilihan layanan, deskripsi layanan, mode pertemuan, tanggal, dan slot waktu.
-- **Form booking fleksibel**: admin dapat menambah pertanyaan sendiri (teks, email, telepon, angka, dropdown, centang) lewat **Admin → Form Booking** (`/admin/form-fields.php`). Jawaban tersimpan per booking.
+- **Multi tipe booking per bisnis** (book): setiap tipe punya deskripsi, mode pertemuan (online/offline), dan formulir sendiri. Di dalam satu tipe bisa ada **satu atau beberapa layanan** dengan durasi masing-masing. Alur pelanggan: pilih tipe booking → pilih layanan (otomatis jika hanya satu) → isi formulir → jadwal dikonfirmasi dengan Meet atau lokasi tatap muka. Tautan langsung: `/b/{slug}/booking?service_id={id}`.
+- Halaman booking ala Cal.com dengan pemilihan tipe booking, layanan, deskripsi, mode pertemuan, tanggal, dan slot waktu.
+- **Form booking fleksibel per tipe**: admin dapat menambah pertanyaan sendiri (teks, email, telepon, angka, dropdown, centang) untuk semua tipe atau khusus satu tipe lewat **Admin → Form Booking** (`/admin/form-fields.php`). Jawaban tersimpan per booking.
 - Cek bentrok lokal + **Google Calendar free/busy**.
 - Event otomatis dibuat di Google Calendar dan undangan dikirim ke pelanggan.
-- **Google Meet otomatis**: saat mode pertemuan online dan Google Calendar terhubung, link Meet dibuat dan disertakan pada undangan email pelanggan.
+- **Google Meet otomatis**: saat tipe booking memakai mode online dan Google Calendar terhubung, link Meet dibuat dan disertakan pada undangan email pelanggan.
 - Email konfirmasi mandiri opsional (`MAIL_ENABLED=1`), berisi ringkasan jadwal dan link Meet.
 - Login Google untuk pelanggan (opsional) atau isi formulir manual.
 - Admin dapat melihat detail, membuka link Meet, dan membatalkan booking.
@@ -85,7 +86,8 @@ Aplikasi **booking SaaS multi-bisnis** dalam PHP murni (tanpa Composer/framework
 │   ├── bookings.php      # kelola booking
 │   ├── booking-view.php  # detail booking + jawaban form + link Meet
 │   ├── embed.php         # kode iframe booking untuk web client
-│   ├── services.php      # kelola layanan
+│   ├── services.php      # kelola tipe booking (deskripsi, mode pertemuan, form)
+│   ├── booking-services.php # layanan di dalam tipe booking (satu/banyak)
 │   ├── form-fields.php   # pertanyaan tambahan formulir booking
 │   ├── calendar.php      # koneksi Google Calendar
 │   ├── pages.php         # daftar halaman CMS

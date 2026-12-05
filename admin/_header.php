@@ -224,6 +224,10 @@ textarea.code{font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;min-he
       </a>
       <a class="sidebar__link <?= $__is(['services.php']) ?>" href="services.php">
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7h-9"></path><path d="M14 17H5"></path><circle cx="17" cy="17" r="3"></circle><circle cx="7" cy="7" r="3"></circle></svg>
+        Tipe Booking
+      </a>
+      <a class="sidebar__link <?= $__is(['booking-services.php']) ?>" href="booking-services.php">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
         Layanan
       </a>
       <a class="sidebar__link <?= $__is(['form-fields.php']) ?>" href="form-fields.php">

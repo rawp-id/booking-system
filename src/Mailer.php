@@ -39,6 +39,10 @@ class Mailer
         $fromEmail = trim((string)env('MAIL_FROM', 'no-reply@example.com'));
         $fromName = trim((string)env('MAIL_FROM_NAME', $business));
         $service = (string)($booking['service_name'] ?? '');
+        $bookingServiceName = trim((string)($booking['booking_service_name'] ?? ''));
+        if ($bookingServiceName !== '' && $bookingServiceName !== $service) {
+            $service .= ' — ' . $bookingServiceName;
+        }
         $date = (string)($booking['date'] ?? '');
         $time = (string)($booking['time'] ?? '');
         $duration = (int)($booking['duration'] ?? 0);

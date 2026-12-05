@@ -58,17 +58,11 @@ $bookingBase = Tenant::url('booking');
 $embed = isset($_GET['embed']) && (string)$_GET['embed'] !== '0';
 $siteName = Cms::setting('site_name', Tenant::name());
 $bookingIntro = Cms::setting('booking_intro', 'Pilih waktu yang paling sesuai. Konfirmasi dan link pertemuan dikirim otomatis ke email Anda.');
-$meetingMode = Cms::setting('meeting_mode', 'online') === 'offline' ? 'offline' : 'online';
-$meetingLocation = trim(Cms::setting('meeting_location', ''));
-if ($meetingLocation === '') {
-    $meetingLocation = trim(Cms::setting('contact_address', ''));
-}
 $autoMeet = Cms::setting('auto_meet', '1') === '1';
 $contactEmail = Cms::setting('contact_email', '');
 $contactPhone = Cms::setting('contact_phone', '');
 $contactWhatsapp = Cms::setting('contact_whatsapp', '');
 $contactAddress = Cms::setting('contact_address', '');
-$customFields = Booking::fields();
 
 $tzName = Tenant::timezone();
 $tz = new DateTimeZone($tzName);
@@ -80,28 +74,65 @@ $maxDateObj = $todayObj->modify('+' . $maxDays . ' days');
 $maxDate = $maxDateObj->format('Y-m-d');
 
 $services = Booking::services();
-$selectedServiceId = (int)($_GET['service_id'] ?? 0);
-$currentService = null;
+$selectedBookId = (int)($_GET['service_id'] ?? $_GET['book'] ?? 0);
+$currentBook = null;
 
-if ($selectedServiceId > 0) {
+if ($selectedBookId > 0) {
     foreach ($services as $s) {
-        if ((int)$s['id'] === $selectedServiceId) {
-            $currentService = $s;
+        if ((int)$s['id'] === $selectedBookId) {
+            $currentBook = $s;
             break;
         }
     }
 }
 
-if (!$currentService && !empty($_GET['service'])) {
-    $currentService = Booking::serviceByName((string)$_GET['service']);
+if (!$currentBook && !empty($_GET['service'])) {
+    $currentBook = Booking::serviceByName((string)$_GET['service']);
 }
 
-if (!$currentService && !empty($services)) {
-    $currentService = $services[0];
+if (!$currentBook && !empty($services)) {
+    $currentBook = $services[0];
 }
 
-$selectedServiceName = $currentService['name'] ?? '';
-$selectedServiceDuration = (int)($currentService['duration'] ?? 30);
+$bookServices = $currentBook ? Booking::bookingServices((int)$currentBook['id']) : [];
+$selectedBookingServiceId = (int)($_GET['booking_service'] ?? 0);
+$currentBookingService = null;
+if ($selectedBookingServiceId > 0) {
+    foreach ($bookServices as $bs) {
+        if ((int)$bs['id'] === $selectedBookingServiceId) {
+            $currentBookingService = $bs;
+            break;
+        }
+    }
+}
+if (!$currentBookingService && !empty($bookServices)) {
+    $currentBookingService = $bookServices[0];
+}
+if (!$currentBookingService && $currentBook) {
+    // Fallback untuk data lama yang belum punya layanan.
+    $currentBookingService = [
+        'id' => 0,
+        'name' => (string)$currentBook['name'],
+        'description' => (string)($currentBook['description'] ?? ''),
+        'duration' => (int)($currentBook['duration'] ?? 30),
+        'price' => (int)($currentBook['price'] ?? 0),
+    ];
+}
+
+$selectedBookName = (string)($currentBook['name'] ?? '');
+$selectedServiceName = (string)($currentBookingService['name'] ?? '');
+$selectedServiceDuration = (int)($currentBookingService['duration'] ?? 30);
+$selectedBookingServiceId = (int)($currentBookingService['id'] ?? 0);
+
+// Pengaturan pertemuan mengikuti tipe booking (book), lalu pengaturan bisnis.
+$meetingSettings = Booking::meetingSettings($currentBook);
+$meetingMode = $meetingSettings['mode'];
+$meetingLocation = $meetingSettings['location'];
+
+// Semua pertanyaan aktif dirender; JavaScript hanya menampilkan yang sesuai
+// dengan tipe booking yang dipilih.
+$allCustomFields = Booking::fields();
+
 $selectedDate = (string)($_GET['date'] ?? $_POST['date'] ?? $today);
 
 $error = '';
@@ -131,9 +162,14 @@ try {
     // 1. AJAX slots endpoint
     if (isset($_GET['ajax']) && $_GET['ajax'] === 'slots') {
         $date = (string)($_GET['date'] ?? '');
-        $serviceName = (string)($_GET['service'] ?? '');
+        $bookingServiceId = (int)($_GET['booking_service'] ?? 0);
         header('Content-Type: application/json; charset=utf-8');
-        echo json_encode(['slots' => Booking::slotsByName($date, $serviceName)]);
+        if ($bookingServiceId > 0) {
+            echo json_encode(['slots' => Booking::slotsForBookingService($date, $bookingServiceId)]);
+        } else {
+            $serviceName = (string)($_GET['service'] ?? '');
+            echo json_encode(['slots' => Booking::slotsByName($date, $serviceName)]);
+        }
         exit;
     }
 
@@ -155,6 +191,8 @@ try {
         $_SESSION['booking_business_slug'] = Tenant::slug();
         // Simpan context pilihan saat ini agar setelah kembali tetap di slot yang dipilih
         $_SESSION['client_oauth_context'] = [
+            'book' => (int)($currentBook['id'] ?? 0),
+            'booking_service' => (int)($currentBookingService['id'] ?? 0),
             'service' => (string)($_GET['service'] ?? $selectedServiceName),
             'date' => (string)($_GET['date'] ?? $selectedDate),
             'time' => (string)($_GET['time'] ?? ''),
@@ -222,6 +260,12 @@ try {
         $ctx = $_SESSION['client_oauth_context'] ?? [];
         unset($_SESSION['client_oauth_context']);
         $redirectUrl = $bookingBase . '?logged_in=1';
+        if (!empty($ctx['book'])) {
+            $redirectUrl .= '&service_id=' . (int)$ctx['book'];
+        }
+        if (!empty($ctx['booking_service'])) {
+            $redirectUrl .= '&booking_service=' . (int)$ctx['booking_service'];
+        }
         if (!empty($ctx['service'])) {
             $redirectUrl .= '&service=' . urlencode($ctx['service']);
         }
@@ -249,6 +293,8 @@ try {
         $notes = trim((string)($_POST['notes'] ?? ''));
         $time = (string)($_POST['time'] ?? '');
         $service = (string)($_POST['service'] ?? '');
+        $bookId = (int)($_POST['service_id'] ?? 0);
+        $bookingServiceId = (int)($_POST['booking_service_id'] ?? 0);
         $postDate = (string)($_POST['date'] ?? $selectedDate);
 
         if (strlen($name) < 2 || strlen($name) > 100) {
@@ -266,14 +312,20 @@ try {
         if (!preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $time)) {
             throw new RuntimeException('Jam booking tidak valid.');
         }
-        $svc = Booking::serviceByName($service);
-        if (!$svc) {
-            throw new RuntimeException('Layanan tidak valid.');
+        $book = $bookId > 0 ? Booking::service($bookId) : Booking::serviceByName($service);
+        if (!$book) {
+            throw new RuntimeException('Tipe booking tidak valid.');
         }
+        $bookingService = $bookingServiceId > 0 ? Booking::bookingService($bookingServiceId) : null;
+        if ($bookingService && (int)$bookingService['service_id'] !== (int)$book['id']) {
+            throw new RuntimeException('Layanan tidak sesuai dengan tipe booking.');
+        }
+        $duration = $bookingService ? (int)$bookingService['duration'] : (int)$book['duration'];
+        $serviceMeeting = Booking::meetingSettings($book);
 
         // Kumpulkan jawaban pertanyaan tambahan dan validasi field wajib.
         $formData = [];
-        foreach (Booking::fields() as $field) {
+        foreach (Booking::fieldsForService((int)$book['id']) as $field) {
             $key = (string)$field['field_key'];
             $type = (string)$field['type'];
             if ($type === 'checkbox') {
@@ -302,15 +354,17 @@ try {
         }
 
         $booking = Booking::create([
-            'service_id' => $svc['id'],
-            'service' => $svc['name'],
+            'service_id' => (int)$book['id'],
+            'service' => (string)$book['name'],
+            'booking_service_id' => $bookingServiceId,
+            'booking_service_name' => $bookingService['name'] ?? (string)$book['name'],
             'name' => $name,
             'email' => $email,
             'phone' => $phone,
             'notes' => $notes,
             'date' => $postDate,
             'time' => $time,
-            'duration' => (int)$svc['duration'],
+            'duration' => $duration,
             'business_name' => $siteName,
             'form_data' => $formData,
         ]);
@@ -321,23 +375,24 @@ try {
             'name' => $booking['customer_name'],
             'email' => $booking['customer_email'],
             'phone' => $booking['customer_phone'],
-            'service' => $booking['service_name'],
+            'book' => $booking['service_name'],
+            'service' => $booking['booking_service_name'] ?: $booking['service_name'],
             'date' => $booking['date'],
             'time' => $booking['time'],
-            'duration' => (int)$svc['duration'],
+            'duration' => $duration,
             'google_admin_link' => $booking['google_admin_link'] ?? '',
             'meet_link' => $booking['meet_link'] ?? '',
-            'meeting_mode' => $booking['meeting_mode'] ?? $meetingMode,
-            'meeting_location' => $meetingLocation,
+            'meeting_mode' => $booking['meeting_mode'] ?? $serviceMeeting['mode'],
+            'meeting_location' => $serviceMeeting['location'],
             'form_data' => $formData,
             'is_google_user' => !empty($clientUser),
         ];
 
         // Email konfirmasi mandiri bersifat opsional (MAIL_ENABLED=1).
         try {
-            Mailer::sendBookingConfirmation($booking + ['duration' => (int)$svc['duration']], [
+            Mailer::sendBookingConfirmation($booking + ['duration' => $duration], [
                 'business_name' => $siteName,
-                'meeting_location' => $meetingLocation,
+                'meeting_location' => $serviceMeeting['location'],
             ]);
         } catch (Throwable $e) {
             // Jangan gagalkan booking hanya karena email gagal terkirim.
@@ -347,8 +402,12 @@ try {
         exit;
     }
 
-    if ($currentService) {
-        $available = Booking::slots($selectedDate, (int)$currentService['id']);
+    if ($currentBook) {
+        if ($selectedBookingServiceId > 0) {
+            $available = Booking::slotsForBookingService($selectedDate, $selectedBookingServiceId);
+        } else {
+            $available = Booking::slots($selectedDate, (int)$currentBook['id']);
+        }
     }
     if (isset($_GET['booked'])) {
         $notice = 'Booking berhasil! Konfirmasi dan link pertemuan dikirim ke email Anda.';
@@ -398,7 +457,7 @@ function makeGoogleCalendarWebLink(array $c): string
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title><?= $currentService ? h($currentService['name']) . ' · ' : '' ?><?= h($siteName) ?></title>
+<title><?= $currentBook ? h($currentBook['name']) . ' · ' : '' ?><?= h($siteName) ?></title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -1376,7 +1435,8 @@ body.is-embed .cal-page-footer {
         </div>
         <div class="confirm-row">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-          <span><?= h($confirmation['service']) ?> (<?= (int)$confirmation['duration'] ?> menit)</span>
+          <?php $__bookName = (string)($confirmation['book'] ?? ''); ?>
+          <span><?= ($__bookName !== '' && $__bookName !== $confirmation['service']) ? h($__bookName) . ' — ' : '' ?><?= h($confirmation['service']) ?> (<?= (int)$confirmation['duration'] ?> menit)</span>
         </div>
         <div class="confirm-row">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
@@ -1447,16 +1507,35 @@ body.is-embed .cal-page-footer {
 
         <div class="event-details">
           <h1 class="event-title" id="displayServiceName"><?= h($selectedServiceName) ?></h1>
-          <p class="service-description" id="displayServiceDescription"><?= h((string)($currentService['description'] ?? '')) ?></p>
+          <p class="service-description" id="displayServiceDescription"><?= h((string)($currentBookingService['description'] ?? $currentBook['description'] ?? '')) ?></p>
           
-          <div class="service-selector">
+          <?php if (count($services) > 1): ?>
+            <div class="service-selector">
+              <label class="service-label" for="bookSelect">Tipe Booking</label>
+              <select id="bookSelect" class="select-styled">
+                <?php foreach ($services as $s): ?>
+                  <option value="<?= (int)$s['id'] ?>" <?= ((int)$s['id'] === (int)($currentBook['id'] ?? 0)) ? 'selected' : '' ?>>
+                    <?= h($s['name']) ?>
+                  </option>
+                <?php endforeach; ?>
+              </select>
+            </div>
+          <?php endif; ?>
+
+          <div class="service-selector" <?= count($bookServices) <= 1 ? 'style="display:none"' : '' ?>>
             <label class="service-label" for="serviceSelect">Pilih Layanan</label>
-            <select id="serviceSelect" class="select-styled">
-              <?php foreach ($services as $s): ?>
-                <option value="<?= h($s['name']) ?>" data-duration="<?= (int)$s['duration'] ?>" data-description="<?= h((string)($s['description'] ?? '')) ?>" <?= ($s['name'] === $selectedServiceName) ? 'selected' : '' ?>>
-                  <?= h($s['name']) ?> (<?= (int)$s['duration'] ?>m)
+            <select id="serviceSelect" class="select-styled" data-book-description="<?= h((string)($currentBook['description'] ?? '')) ?>" <?= count($bookServices) <= 1 ? 'disabled' : '' ?>>
+              <?php if (!$bookServices): ?>
+                <option value="0" data-name="<?= h((string)($currentBook['name'] ?? '')) ?>" data-duration="<?= (int)($currentBook['duration'] ?? 30) ?>" data-description="<?= h((string)($currentBook['description'] ?? '')) ?>">
+                  <?= h((string)($currentBook['name'] ?? '')) ?> (<?= (int)($currentBook['duration'] ?? 30) ?>m)
                 </option>
-              <?php endforeach; ?>
+              <?php else: ?>
+                <?php foreach ($bookServices as $bs): ?>
+                  <option value="<?= (int)$bs['id'] ?>" data-name="<?= h($bs['name']) ?>" data-duration="<?= (int)$bs['duration'] ?>" data-description="<?= h((string)($bs['description'] ?? '')) ?>" <?= ((int)$bs['id'] === $selectedBookingServiceId) ? 'selected' : '' ?>>
+                    <?= h($bs['name']) ?> (<?= (int)$bs['duration'] ?>m)
+                  </option>
+                <?php endforeach; ?>
+              <?php endif; ?>
             </select>
           </div>
 
@@ -1480,9 +1559,14 @@ body.is-embed .cal-page-footer {
               <span><?= h($tzName) ?> · <?= h($tzLabel) ?></span>
             </div>
             <?php if ($meetingMode === 'offline' && $meetingLocation !== ''): ?>
-              <div class="meta-item">
+              <div class="meta-item" id="meetingLocationItem">
                 <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
-                <span><?= h($meetingLocation) ?></span>
+                <span id="meetingLocationText"><?= h($meetingLocation) ?></span>
+              </div>
+            <?php else: ?>
+              <div class="meta-item" id="meetingLocationItem" style="display:none">
+                <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                <span id="meetingLocationText"></span>
               </div>
             <?php endif; ?>
           </div>
@@ -1547,11 +1631,12 @@ body.is-embed .cal-page-footer {
         <h2 class="form-heading">Masukkan Detail Anda</h2>
 
         <div class="booking-summary" id="bookingSummary">
+          <div><span class="label">Tipe Booking</span><strong id="sumBook"><?= h($selectedBookName) ?></strong></div>
           <div><span class="label">Layanan</span><strong id="sumService"><?= h($selectedServiceName) ?></strong></div>
           <div><span class="label">Durasi</span><strong id="sumDuration"><?= $selectedServiceDuration ?> menit</strong></div>
           <div><span class="label">Tanggal</span><strong id="sumDate">—</strong></div>
           <div><span class="label">Jam</span><strong id="sumTime">—</strong></div>
-          <div><span class="label">Mode</span><strong><?= $meetingMode === 'offline' ? 'Tatap muka' : 'Online via Google Meet' ?></strong></div>
+          <div><span class="label">Mode</span><strong id="sumMode"><?= $meetingMode === 'offline' ? 'Tatap muka' : 'Online via Google Meet' ?></strong></div>
           <div><span class="label">Zona waktu</span><strong><?= h($tzName) ?> (<?= h($tzLabel) ?>)</strong></div>
         </div>
 
@@ -1592,6 +1677,8 @@ body.is-embed .cal-page-footer {
 
         <form method="post" id="calBookingForm" novalidate>
           <input type="hidden" name="csrf" value="<?= h($_SESSION['booking_csrf']) ?>">
+          <input type="hidden" name="service_id" id="formInputBookId" value="<?= (int)($currentBook['id'] ?? 0) ?>">
+          <input type="hidden" name="booking_service_id" id="formInputBookingServiceId" value="<?= $selectedBookingServiceId ?>">
           <input type="hidden" name="service" id="formInputService" value="<?= h($selectedServiceName) ?>">
           <input type="hidden" name="date" id="formInputDate" value="<?= h($selectedDate) ?>">
           <input type="hidden" name="time" id="formInputTime" value="<?= h($_GET['time'] ?? '') ?>">
@@ -1616,18 +1703,21 @@ body.is-embed .cal-page-footer {
             <textarea class="cal-textarea" id="userNotes" name="notes" placeholder="Beritahukan hal yang perlu dipersiapkan sebelum sesi..." maxlength="1000"></textarea>
           </div>
 
-          <?php foreach ($customFields as $field): ?>
+          <?php foreach ($allCustomFields as $field): ?>
             <?php
               $key = (string)$field['field_key'];
               $type = (string)$field['type'];
               $label = (string)$field['label'];
               $placeholder = (string)($field['placeholder'] ?? '');
               $inputId = 'custom_' . preg_replace('/[^a-z0-9_]+/i', '_', $key);
+              $fieldServiceId = (int)($field['service_id'] ?? 0);
+              $isCurrentField = $fieldServiceId === 0
+                  || ($currentBook && $fieldServiceId === (int)$currentBook['id']);
             ?>
-            <div class="cal-field">
+            <div class="cal-field custom-field-group" data-service-id="<?= $fieldServiceId ?>" <?= $isCurrentField ? '' : 'hidden' ?>>
               <?php if ($type === 'checkbox'): ?>
                 <label class="custom-check" for="<?= h($inputId) ?>">
-                  <input type="checkbox" id="<?= h($inputId) ?>" name="custom[<?= h($key) ?>]" value="1">
+                  <input type="checkbox" id="<?= h($inputId) ?>" name="custom[<?= h($key) ?>]" value="1" <?= $isCurrentField ? '' : 'disabled' ?>>
                   <span><?= h($label) ?><?= !empty($field['required']) ? ' <span class="req" style="color:#ef4444">*</span>' : '' ?></span>
                 </label>
               <?php else: ?>
@@ -1636,9 +1726,9 @@ body.is-embed .cal-page-footer {
                   <?php if (!empty($field['required'])): ?><span class="req">*</span><?php else: ?><span style="font-weight:400;color:var(--text-muted)">(opsional)</span><?php endif; ?>
                 </label>
                 <?php if ($type === 'textarea'): ?>
-                  <textarea class="cal-textarea" id="<?= h($inputId) ?>" name="custom[<?= h($key) ?>]" placeholder="<?= h($placeholder) ?>" maxlength="2000" <?= !empty($field['required']) ? 'required' : '' ?>></textarea>
+                  <textarea class="cal-textarea" id="<?= h($inputId) ?>" name="custom[<?= h($key) ?>]" placeholder="<?= h($placeholder) ?>" maxlength="2000" <?= !empty($field['required']) ? 'required' : '' ?> <?= $isCurrentField ? '' : 'disabled' ?>></textarea>
                 <?php elseif ($type === 'select'): ?>
-                  <select class="cal-input" id="<?= h($inputId) ?>" name="custom[<?= h($key) ?>]" <?= !empty($field['required']) ? 'required' : '' ?>>
+                  <select class="cal-input" id="<?= h($inputId) ?>" name="custom[<?= h($key) ?>]" <?= !empty($field['required']) ? 'required' : '' ?> <?= $isCurrentField ? '' : 'disabled' ?>>
                     <option value="">— Pilih —</option>
                     <?php foreach (Booking::fieldOptions($field) as $option): ?>
                       <option value="<?= h($option) ?>"><?= h($option) ?></option>
@@ -1653,7 +1743,7 @@ body.is-embed .cal-page-footer {
                         default => 'off',
                     };
                   ?>
-                  <input class="cal-input" id="<?= h($inputId) ?>" type="<?= h($inputType) ?>" name="custom[<?= h($key) ?>]" placeholder="<?= h($placeholder) ?>" autocomplete="<?= h($autocomplete) ?>" maxlength="2000" <?= !empty($field['required']) ? 'required' : '' ?>>
+                  <input class="cal-input" id="<?= h($inputId) ?>" type="<?= h($inputType) ?>" name="custom[<?= h($key) ?>]" placeholder="<?= h($placeholder) ?>" autocomplete="<?= h($autocomplete) ?>" maxlength="2000" <?= !empty($field['required']) ? 'required' : '' ?> <?= $isCurrentField ? '' : 'disabled' ?>>
                 <?php endif; ?>
               <?php endif; ?>
             </div>
@@ -1690,6 +1780,8 @@ body.is-embed .cal-page-footer {
 
   // DOM elements
   const gridEl = document.getElementById('calGrid');
+  const currentBookId = <?= (int)($currentBook['id'] ?? 0) ?>;
+  const bookSelect = document.getElementById('bookSelect');
   const serviceSelect = document.getElementById('serviceSelect');
   const displayServiceName = document.getElementById('displayServiceName');
   const displayServiceDescription = document.getElementById('displayServiceDescription');
@@ -1706,16 +1798,35 @@ body.is-embed .cal-page-footer {
   const formBackBtn = document.getElementById('formBackBtn');
   const bookingForm = document.getElementById('calBookingForm');
   const inputService = document.getElementById('formInputService');
+  const inputBookId = document.getElementById('formInputBookId');
+  const inputBookingServiceId = document.getElementById('formInputBookingServiceId');
   const inputDate = document.getElementById('formInputDate');
   const inputTime = document.getElementById('formInputTime');
   const googleLoginBtn = document.getElementById('googleLoginBtn');
   const stepPills = document.querySelectorAll('.step-pill');
+  const sumBook = document.getElementById('sumBook');
   const sumService = document.getElementById('sumService');
   const sumDuration = document.getElementById('sumDuration');
   const sumDate = document.getElementById('sumDate');
   const sumTime = document.getElementById('sumTime');
+  const customFieldGroups = document.querySelectorAll('.custom-field-group');
 
   if (!gridEl) return;
+
+  function selectedServiceOption() {
+    return serviceSelect.options[serviceSelect.selectedIndex];
+  }
+
+  function applyServiceFields(bookId) {
+    customFieldGroups.forEach((group) => {
+      const sid = parseInt(group.dataset.serviceId || '0', 10);
+      const show = sid === 0 || sid === bookId;
+      group.hidden = !show;
+      group.querySelectorAll('input, select, textarea').forEach((input) => {
+        input.disabled = !show;
+      });
+    });
+  }
 
   function setStep(active) {
     const order = ['date', 'time', 'form'];
@@ -1818,12 +1929,16 @@ body.is-embed .cal-page-footer {
     slotsContainer.innerHTML = '<div class="slots-empty">Memeriksa ketersediaan...</div>';
 
     try {
-      const serviceName = serviceSelect.value;
+      const selectedOpt = selectedServiceOption();
+      const bookingServiceId = selectedOpt ? selectedOpt.value : '0';
       const url = new URL(location.href);
       url.search = '';
       url.searchParams.set('ajax', 'slots');
       url.searchParams.set('date', selectedDate);
-      url.searchParams.set('service', serviceName);
+      url.searchParams.set('booking_service', bookingServiceId);
+      if (bookingServiceId === '0' && selectedOpt) {
+        url.searchParams.set('service', selectedOpt.dataset.name || '');
+      }
 
       const res = await fetch(url.toString());
       const data = await res.json();
@@ -1857,13 +1972,17 @@ body.is-embed .cal-page-footer {
   }
 
   function showFormView() {
-    inputService.value = serviceSelect.value;
+    const selectedOpt = selectedServiceOption();
+    const serviceName = selectedOpt.dataset.name || selectedOpt.textContent.trim();
+    inputService.value = serviceName;
+    if (inputBookId) inputBookId.value = currentBookId;
+    if (inputBookingServiceId) inputBookingServiceId.value = selectedOpt.value;
     inputDate.value = selectedDate;
     inputTime.value = selectedTime;
 
-    const selectedOpt = serviceSelect.options[serviceSelect.selectedIndex];
-    if (sumService) sumService.textContent = serviceSelect.value;
-    if (sumDuration) sumDuration.textContent = (selectedOpt ? selectedOpt.dataset.duration : '') + ' menit';
+    if (sumBook) sumBook.textContent = "<?= h($selectedBookName) ?>";
+    if (sumService) sumService.textContent = serviceName;
+    if (sumDuration) sumDuration.textContent = selectedOpt.dataset.duration + ' menit';
     if (sumDate) sumDate.textContent = formatDisplayDate(selectedDate);
     if (sumTime) sumTime.textContent = selectedTime || '—';
 
@@ -1882,14 +2001,15 @@ body.is-embed .cal-page-footer {
     setStep('time');
   }
 
-  // Google Login Button handler: sertakan current service, date, time
+  // Google Login Button handler: sertakan book, layanan, date, time
   if (googleLoginBtn) {
     googleLoginBtn.addEventListener('click', (e) => {
       e.preventDefault();
-      const s = encodeURIComponent(serviceSelect.value);
+      const selectedOpt = selectedServiceOption();
+      const s = encodeURIComponent(selectedOpt.dataset.name || selectedOpt.textContent.trim());
       const d = encodeURIComponent(selectedDate);
       const t = encodeURIComponent(selectedTime || '');
-      location.href = `<?= h($bookingBase) ?>?action=login_google&service=${s}&date=${d}&time=${t}`;
+      location.href = `<?= h($bookingBase) ?>?action=login_google&service_id=${currentBookId}&booking_service=${encodeURIComponent(selectedOpt.value)}&service=${s}&date=${d}&time=${t}`;
     });
   }
 
@@ -1905,14 +2025,29 @@ body.is-embed .cal-page-footer {
   });
 
   serviceSelect.addEventListener('change', () => {
-    const selectedOpt = serviceSelect.options[serviceSelect.selectedIndex];
-    displayServiceName.textContent = selectedOpt.value;
+    const selectedOpt = selectedServiceOption();
+    const serviceName = selectedOpt.dataset.name || selectedOpt.textContent.trim();
+    displayServiceName.textContent = serviceName;
     displayDuration.textContent = selectedOpt.dataset.duration + ' Menit';
     if (displayServiceDescription) {
-      displayServiceDescription.textContent = selectedOpt.dataset.description || '';
+      displayServiceDescription.textContent = selectedOpt.dataset.description || serviceSelect.dataset.bookDescription || '';
     }
+    if (sumService) sumService.textContent = serviceName;
+    if (sumDuration) sumDuration.textContent = selectedOpt.dataset.duration + ' menit';
+    if (inputService) inputService.value = serviceName;
+    if (inputBookingServiceId) inputBookingServiceId.value = selectedOpt.value;
     loadSlots();
   });
+
+  if (bookSelect) {
+    bookSelect.addEventListener('change', () => {
+      const params = new URLSearchParams();
+      params.set('service_id', bookSelect.value);
+      if (selectedDate) params.set('date', selectedDate);
+      if (<?= $embed ? 'true' : 'false' ?>) params.set('embed', '1');
+      window.location.href = location.pathname + '?' + params.toString();
+    });
+  }
 
   formBackBtn.addEventListener('click', hideFormView);
 
@@ -1937,6 +2072,7 @@ body.is-embed .cal-page-footer {
   // Initial load
   renderCalendar();
   loadSlots();
+  applyServiceFields(currentBookId);
 
   // Jika URL mengindikasikan baru selesai login google dan sudah ada time, langsung buka form
   const urlParams = new URLSearchParams(window.location.search);

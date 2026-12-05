@@ -59,7 +59,20 @@ require __DIR__ . '/_header.php';
 <td><?= h($b['time']) ?></td>
 <td><?= h($b['customer_name']) ?></td>
 <td><?= h($b['customer_email']) ?></td>
-<td><?= h($b['service_name'] ?? $b['service_db_name']) ?></td>
+<td>
+  <?php
+    $__bookName = (string)($b['service_name'] ?? $b['service_db_name'] ?? '');
+    $__svcName = trim((string)($b['booking_service_name'] ?? ''));
+  ?>
+  <?php if ($__svcName !== ''): ?>
+    <strong><?= h($__svcName) ?></strong>
+    <?php if ($__svcName !== $__bookName): ?>
+      <div class="muted" style="font-size:11.5px"><?= h($__bookName) ?></div>
+    <?php endif; ?>
+  <?php else: ?>
+    <?= h($__bookName) ?>
+  <?php endif; ?>
+</td>
 <td><?= h($b['customer_phone']) ?></td>
 <td><span class="badge <?= h((string)$b['status']) ?>"><?= h((string)$b['status']) ?></span></td>
 <td class="muted"><?= h($b['created_at']) ?></td>

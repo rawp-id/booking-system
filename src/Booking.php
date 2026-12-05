@@ -50,32 +50,189 @@ class Booking
         return Db::query('SELECT * FROM services WHERE business_id = :bid ORDER BY sort_order ASC, name ASC', [':bid' => self::bid()]);
     }
 
-    public static function upsertService(string $name, int $duration, int $price, int $isActive, int $sortOrder, ?int $id = null, string $description = ''): void
+    public static function upsertService(array $input, ?int $id = null): void
     {
         $businessId = self::bid();
-        if ($id) {
-            Db::affect('UPDATE services SET name = :name, description = :description, duration = :duration, price = :price, is_active = :is_active, sort_order = :sort_order WHERE id = :id AND business_id = :bid', [
-                ':name' => $name, ':description' => $description, ':duration' => $duration, ':price' => $price,
-                ':is_active' => $isActive, ':sort_order' => $sortOrder, ':id' => $id, ':bid' => $businessId,
-            ]);
-            return;
+        $meetingMode = (string)($input['meeting_mode'] ?? '');
+        if (!in_array($meetingMode, ['', 'online', 'offline'], true)) {
+            $meetingMode = '';
         }
-        Db::execute('INSERT INTO services (business_id, name, description, duration, price, is_active, sort_order) VALUES (:bid, :name, :description, :duration, :price, :is_active, :sort_order)', [
-            ':bid' => $businessId, ':name' => $name, ':description' => $description, ':duration' => $duration, ':price' => $price,
-            ':is_active' => $isActive, ':sort_order' => $sortOrder,
+        $params = [
+            ':bid' => $businessId,
+            ':name' => trim((string)($input['name'] ?? '')),
+            ':description' => trim((string)($input['description'] ?? '')),
+            ':duration' => (int)($input['duration'] ?? 30),
+            ':price' => (int)($input['price'] ?? 0),
+            ':meeting_mode' => $meetingMode,
+            ':meeting_location' => trim((string)($input['meeting_location'] ?? '')),
+            ':is_active' => !empty($input['is_active']) ? 1 : 0,
+            ':sort_order' => (int)($input['sort_order'] ?? 0),
+        ];
+        if ($id) {
+            $params[':id'] = $id;
+            Db::affect('UPDATE services SET name = :name, description = :description, duration = :duration, price = :price,
+                meeting_mode = :meeting_mode, meeting_location = :meeting_location,
+                is_active = :is_active, sort_order = :sort_order WHERE id = :id AND business_id = :bid', $params);
+            $bookId = $id;
+        } else {
+            $bookId = Db::execute('INSERT INTO services (business_id, name, description, duration, price, meeting_mode, meeting_location, is_active, sort_order)
+                VALUES (:bid, :name, :description, :duration, :price, :meeting_mode, :meeting_location, :is_active, :sort_order)', $params);
+        }
+
+        // Pastikan setiap book punya minimal satu layanan. Bila book hanya
+        // punya satu layanan, data layanan mengikuti book agar tidak perlu
+        // mengedit durasi/nama di dua tempat.
+        $existing = Db::count('SELECT COUNT(*) FROM booking_services WHERE business_id = :bid AND service_id = :sid', [
+            ':bid' => $businessId, ':sid' => $bookId,
         ]);
+        if ($existing === 0) {
+            Db::execute('INSERT INTO booking_services (business_id, service_id, name, description, duration, price, is_active, sort_order)
+                VALUES (:bid, :sid, :name, :description, :duration, :price, :is_active, :sort_order)', [
+                ':bid' => $businessId,
+                ':sid' => $bookId,
+                ':name' => $params[':name'],
+                ':description' => $params[':description'],
+                ':duration' => $params[':duration'],
+                ':price' => $params[':price'],
+                ':is_active' => $params[':is_active'],
+                ':sort_order' => $params[':sort_order'],
+            ]);
+        } elseif ($existing === 1) {
+            Db::affect('UPDATE booking_services
+                SET name = :name, description = :description, duration = :duration,
+                    price = :price, sort_order = :sort_order
+                WHERE business_id = :bid AND service_id = :sid', [
+                ':bid' => $businessId,
+                ':sid' => $bookId,
+                ':name' => $params[':name'],
+                ':description' => $params[':description'],
+                ':duration' => $params[':duration'],
+                ':price' => $params[':price'],
+                ':sort_order' => $params[':sort_order'],
+            ]);
+        }
     }
 
-    /* ===================== pertanyaan formulir booking ===================== */
+    /* ===================== layanan di dalam satu book ===================== */
 
-    public static function fields(bool $onlyActive = true): array
+    public static function bookingServices(int $bookId, bool $onlyActive = true): array
     {
-        $sql = 'SELECT * FROM booking_fields WHERE business_id = :bid';
+        $sql = 'SELECT * FROM booking_services WHERE business_id = :bid AND service_id = :sid';
         if ($onlyActive) {
             $sql .= ' AND is_active = 1';
         }
         $sql .= ' ORDER BY sort_order ASC, id ASC';
-        return Db::query($sql, [':bid' => self::bid()]);
+        return Db::query($sql, [':bid' => self::bid(), ':sid' => $bookId]);
+    }
+
+    public static function allBookingServices(?int $bookId = null): array
+    {
+        $sql = 'SELECT bs.*, s.name AS book_name FROM booking_services bs
+            LEFT JOIN services s ON s.id = bs.service_id
+            WHERE bs.business_id = :bid';
+        $params = [':bid' => self::bid()];
+        if ($bookId !== null && $bookId > 0) {
+            $sql .= ' AND bs.service_id = :sid';
+            $params[':sid'] = $bookId;
+        }
+        $sql .= ' ORDER BY bs.service_id ASC, bs.sort_order ASC, bs.id ASC';
+        return Db::query($sql, $params);
+    }
+
+    public static function bookingService(int $id): ?array
+    {
+        return Db::find('SELECT * FROM booking_services WHERE id = :id AND business_id = :bid', [
+            ':id' => $id, ':bid' => self::bid(),
+        ]);
+    }
+
+    public static function upsertBookingService(array $input, ?int $id = null): void
+    {
+        $businessId = self::bid();
+        $bookId = (int)($input['service_id'] ?? 0);
+        if ($bookId <= 0 || !self::findService($bookId)) {
+            throw new RuntimeException('Tipe booking tidak valid.');
+        }
+        $name = trim((string)($input['name'] ?? ''));
+        $duration = (int)($input['duration'] ?? 0);
+        if ($name === '' || $duration <= 0) {
+            throw new RuntimeException('Nama dan durasi layanan wajib diisi.');
+        }
+        $params = [
+            ':bid' => $businessId,
+            ':sid' => $bookId,
+            ':name' => $name,
+            ':description' => trim((string)($input['description'] ?? '')),
+            ':duration' => $duration,
+            ':price' => (int)($input['price'] ?? 0),
+            ':is_active' => !empty($input['is_active']) ? 1 : 0,
+            ':sort_order' => (int)($input['sort_order'] ?? 0),
+        ];
+        if ($id) {
+            $params[':id'] = $id;
+            Db::affect('UPDATE booking_services SET service_id = :sid, name = :name, description = :description,
+                duration = :duration, price = :price, is_active = :is_active, sort_order = :sort_order
+                WHERE id = :id AND business_id = :bid', $params);
+            return;
+        }
+        Db::execute('INSERT INTO booking_services (business_id, service_id, name, description, duration, price, is_active, sort_order)
+            VALUES (:bid, :sid, :name, :description, :duration, :price, :is_active, :sort_order)', $params);
+    }
+
+    public static function deleteBookingService(int $id): void
+    {
+        Db::affect('DELETE FROM booking_services WHERE id = :id AND business_id = :bid', [
+            ':id' => $id, ':bid' => self::bid(),
+        ]);
+    }
+
+    /**
+     * Mode pertemuan efektif untuk sebuah layanan/tipe booking.
+     * Nilai layanan menimpa pengaturan bisnis bila diisi.
+     *
+     * @return array{mode:string, location:string}
+     */
+    public static function meetingSettings(?array $service = null): array
+    {
+        $serviceMode = trim((string)($service['meeting_mode'] ?? ''));
+        $mode = $serviceMode !== '' ? $serviceMode : Cms::setting('meeting_mode', 'online');
+        $mode = $mode === 'offline' ? 'offline' : 'online';
+
+        $location = trim((string)($service['meeting_location'] ?? ''));
+        if ($location === '') {
+            $location = trim(Cms::setting('meeting_location', ''));
+        }
+        if ($location === '') {
+            $location = trim(Cms::setting('contact_address', ''));
+        }
+        return ['mode' => $mode, 'location' => $location];
+    }
+
+    /* ===================== pertanyaan formulir booking ===================== */
+
+    /**
+     * Daftar pertanyaan formulir. $serviceId > 0 membatasi ke pertanyaan
+     * milik tipe booking tersebut plus pertanyaan global (service_id = 0).
+     */
+    public static function fields(bool $onlyActive = true, ?int $serviceId = null): array
+    {
+        $sql = 'SELECT * FROM booking_fields WHERE business_id = :bid';
+        $params = [':bid' => self::bid()];
+        if ($onlyActive) {
+            $sql .= ' AND is_active = 1';
+        }
+        if ($serviceId !== null && $serviceId > 0) {
+            $sql .= ' AND (service_id = 0 OR service_id = :sid)';
+            $params[':sid'] = $serviceId;
+        }
+        $sql .= ' ORDER BY service_id ASC, sort_order ASC, id ASC';
+        return Db::query($sql, $params);
+    }
+
+    /** Pertanyaan yang tampil pada satu tipe booking. */
+    public static function fieldsForService(int $serviceId): array
+    {
+        return self::fields(true, $serviceId);
     }
 
     public static function field(int $id): ?array
@@ -100,8 +257,21 @@ class Booking
         if ($type !== 'select') {
             $options = '';
         }
+        $serviceId = (int)($input['service_id'] ?? 0);
+        if ($serviceId > 0 && !self::findService($serviceId)) {
+            throw new RuntimeException('Tipe booking tidak valid.');
+        }
+        $duplicate = Db::find(
+            'SELECT id FROM booking_fields WHERE business_id = :bid AND field_key = :key AND id != :id
+             AND (service_id = :sid OR service_id = 0 OR :sid = 0)',
+            [':bid' => $businessId, ':key' => $key, ':id' => $id ?? 0, ':sid' => $serviceId]
+        );
+        if ($duplicate) {
+            throw new RuntimeException('Kunci pertanyaan "' . $key . '" sudah dipakai pada tipe booking ini.');
+        }
         $params = [
             ':bid' => $businessId,
+            ':service_id' => $serviceId,
             ':label' => $label,
             ':field_key' => $key,
             ':type' => $type,
@@ -113,13 +283,13 @@ class Booking
         ];
         if ($id) {
             $params[':id'] = $id;
-            Db::affect('UPDATE booking_fields SET label = :label, field_key = :field_key, type = :type, placeholder = :placeholder,
+            Db::affect('UPDATE booking_fields SET service_id = :service_id, label = :label, field_key = :field_key, type = :type, placeholder = :placeholder,
                 options = :options, required = :required, is_active = :is_active, sort_order = :sort_order
                 WHERE id = :id AND business_id = :bid', $params);
             return;
         }
-        Db::execute('INSERT INTO booking_fields (business_id, label, field_key, type, placeholder, options, required, is_active, sort_order)
-            VALUES (:bid, :label, :field_key, :type, :placeholder, :options, :required, :is_active, :sort_order)', $params);
+        Db::execute('INSERT INTO booking_fields (business_id, service_id, label, field_key, type, placeholder, options, required, is_active, sort_order)
+            VALUES (:bid, :service_id, :label, :field_key, :type, :placeholder, :options, :required, :is_active, :sort_order)', $params);
     }
 
     public static function deleteField(int $id): void
@@ -149,7 +319,16 @@ class Booking
 
     public static function deleteService(int $id): void
     {
-        Db::affect('DELETE FROM services WHERE id = :id AND business_id = :bid', [':id' => $id, ':bid' => self::bid()]);
+        $businessId = self::bid();
+        Db::affect('DELETE FROM booking_fields WHERE business_id = :bid AND service_id = :id', [
+            ':id' => $id, ':bid' => $businessId,
+        ]);
+        Db::affect('DELETE FROM booking_services WHERE business_id = :bid AND service_id = :id', [
+            ':id' => $id, ':bid' => $businessId,
+        ]);
+        Db::affect('DELETE FROM services WHERE id = :id AND business_id = :bid', [
+            ':id' => $id, ':bid' => $businessId,
+        ]);
     }
 
     public static function seedDefaultServices(int $businessId): void
@@ -193,6 +372,15 @@ class Booking
         return self::availableSlots($date, (int)$service['duration']);
     }
 
+    public static function slotsForBookingService(string $date, int $bookingServiceId): array
+    {
+        $service = self::bookingService($bookingServiceId);
+        if (!$service) {
+            throw new RuntimeException('Layanan booking tidak valid.');
+        }
+        return self::availableSlots($date, (int)$service['duration']);
+    }
+
     /**
      * Buat booking baru. Kembalikan data booking yang disisipkan.
      * Jika Google Calendar terhubung, event juga dibuat di kalender bisnis.
@@ -223,6 +411,26 @@ class Booking
         $date = (string)$input['date'];
         $time = (string)$input['time'];
 
+        $book = self::serviceByName((string)($input['service'] ?? '')) ?? self::service((int)($input['service_id'] ?? 0));
+        if (!$book) {
+            throw new RuntimeException('Tipe booking tidak valid.');
+        }
+        $bookingServiceId = (int)($input['booking_service_id'] ?? 0);
+        $bookingServiceName = '';
+        if ($bookingServiceId > 0) {
+            $bookingService = Db::find(
+                'SELECT * FROM booking_services WHERE id = :id AND business_id = :bid AND service_id = :sid',
+                [':id' => $bookingServiceId, ':bid' => $businessId, ':sid' => (int)$book['id']]
+            );
+            if (!$bookingService) {
+                throw new RuntimeException('Layanan booking tidak valid.');
+            }
+            $bookingServiceName = (string)$bookingService['name'];
+            $duration = (int)$bookingService['duration'];
+        } elseif ((int)($input['duration'] ?? 0) <= 0) {
+            $duration = (int)$book['duration'];
+        }
+
         self::validateDate($date);
         if (!preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $time)) {
             throw new RuntimeException('Jam booking tidak valid.');
@@ -251,12 +459,15 @@ class Booking
         $googleEventId = null;
         $googleAdminLink = '';
         $meetLink = '';
-        $meetingMode = Cms::setting('meeting_mode', 'online') === 'offline' ? 'offline' : 'online';
-        $autoMeet = Cms::setting('auto_meet', '1') === '1';
-        $meetingLocation = trim(Cms::setting('meeting_location', ''));
-        if ($meetingLocation === '') {
-            $meetingLocation = trim(Cms::setting('contact_address', ''));
+        $service = $book;
+        $meeting = self::meetingSettings($service);
+        $meetingMode = $meeting['mode'];
+        $meetingLocation = $meeting['location'];
+        $serviceLabel = (string)$book['name'];
+        if ($bookingServiceName !== '' && $bookingServiceName !== (string)$book['name']) {
+            $serviceLabel .= ' — ' . $bookingServiceName;
         }
+        $autoMeet = Cms::setting('auto_meet', '1') === '1';
         $calendar = new Calendar();
         if ($calendar->isConnected()) {
             $busy = $calendar->freeBusy($start, $end);
@@ -273,17 +484,16 @@ class Booking
                 throw new RuntimeException('Maaf, slot baru saja dipesan. Silakan pilih jam lain.');
             }
 
-            $service = self::serviceByName((string)$input['service']) ?? self::service((int)$input['service_id']);
             $details = "Booking " . Tenant::name() . "\n"
                 . "Nama: {$input['name']}\nEmail: {$input['email']}\nWhatsApp: {$input['phone']}\n"
-                . "Layanan: {$service['name']}\nDurasi: {$duration} menit\n"
+                . "Layanan: {$serviceLabel}\nDurasi: {$duration} menit\n"
                 . "Mode: " . ($meetingMode === 'online' ? 'Online (Google Meet)' : 'Tatap muka') . "\n"
                 . ($meetingLocation !== '' ? "Lokasi: {$meetingLocation}\n" : '')
                 . "Catatan: " . (($input['notes'] ?? '') !== '' ? $input['notes'] : '-') . "\n"
                 . "Zona waktu: " . Tenant::timezone();
 
             $eventBody = [
-                'summary' => Tenant::name() . ' — ' . $service['name'] . ' — ' . $input['name'],
+                'summary' => Tenant::name() . ' — ' . $serviceLabel . ' — ' . $input['name'],
                 'description' => $details,
                 'location' => $meetingMode === 'online' ? 'Google Meet' : $meetingLocation,
                 'start' => ['dateTime' => $start->format(DateTimeInterface::RFC3339), 'timeZone' => Tenant::timezone()],
@@ -327,12 +537,14 @@ class Booking
         }
 
         $id = Db::execute(
-            'INSERT INTO bookings (business_id, service_id, service_name, customer_name, customer_email, customer_phone, notes, start_at, end_at, date, time, status, google_event_id, google_admin_link, meet_link, meeting_mode, form_data)
-             VALUES (:business_id, :service_id, :service_name, :customer_name, :customer_email, :customer_phone, :notes, :start_at, :end_at, :date, :time, :status, :google_event_id, :google_admin_link, :meet_link, :meeting_mode, :form_data)',
+            'INSERT INTO bookings (business_id, service_id, service_name, booking_service_id, booking_service_name, customer_name, customer_email, customer_phone, notes, start_at, end_at, date, time, status, google_event_id, google_admin_link, meet_link, meeting_mode, form_data)
+             VALUES (:business_id, :service_id, :service_name, :booking_service_id, :booking_service_name, :customer_name, :customer_email, :customer_phone, :notes, :start_at, :end_at, :date, :time, :status, :google_event_id, :google_admin_link, :meet_link, :meeting_mode, :form_data)',
             [
                 ':business_id' => $businessId,
-                ':service_id' => (int)($input['service_id'] ?? 0),
-                ':service_name' => (string)($input['service'] ?? ''),
+                ':service_id' => (int)$book['id'],
+                ':service_name' => (string)$book['name'],
+                ':booking_service_id' => $bookingServiceId,
+                ':booking_service_name' => $bookingServiceName,
                 ':customer_name' => trim($input['name']),
                 ':customer_email' => trim($input['email']),
                 ':customer_phone' => trim($input['phone']),

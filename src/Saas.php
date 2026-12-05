@@ -15,7 +15,7 @@ use RuntimeException;
 
 class Saas
 {
-    public const SCHEMA_VERSION = '7';
+    public const SCHEMA_VERSION = '9';
 
     public const PLANS = [
         'trial' => [
@@ -80,8 +80,9 @@ class Saas
 
         $version = (string)(Db::find("SELECT value FROM app_meta WHERE key = 'schema_version'")['value'] ?? '');
         $hasBusinesses = Db::count("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'businesses'") > 0;
+        $hasBookingServices = Db::count("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'booking_services'") > 0;
 
-        if ($version !== self::SCHEMA_VERSION || !$hasBusinesses) {
+        if ($version !== self::SCHEMA_VERSION || !$hasBusinesses || !$hasBookingServices) {
             self::migrate($pdo);
         }
 
@@ -264,6 +265,8 @@ class Saas
             description TEXT NOT NULL DEFAULT \'\',
             duration    INTEGER NOT NULL,
             price       INTEGER NOT NULL DEFAULT 0,
+            meeting_mode TEXT NOT NULL DEFAULT \'\',
+            meeting_location TEXT NOT NULL DEFAULT \'\',
             is_active   INTEGER NOT NULL DEFAULT 1,
             sort_order  INTEGER NOT NULL DEFAULT 0,
             created_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -272,6 +275,8 @@ class Saas
             'id', 'name', 'duration', 'price', 'is_active', 'sort_order', 'created_at',
         ]);
         self::ensureColumn($pdo, 'services', 'description', "TEXT NOT NULL DEFAULT ''");
+        self::ensureColumn($pdo, 'services', 'meeting_mode', "TEXT NOT NULL DEFAULT ''");
+        self::ensureColumn($pdo, 'services', 'meeting_location', "TEXT NOT NULL DEFAULT ''");
 
         self::ensureTable($pdo, 'bookings', $businessId, 'CREATE TABLE bookings (
             id                  INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -302,10 +307,34 @@ class Saas
         self::ensureColumn($pdo, 'bookings', 'meet_link', "TEXT NOT NULL DEFAULT ''");
         self::ensureColumn($pdo, 'bookings', 'meeting_mode', "TEXT NOT NULL DEFAULT ''");
         self::ensureColumn($pdo, 'bookings', 'form_data', "TEXT NOT NULL DEFAULT ''");
+        self::ensureColumn($pdo, 'bookings', 'booking_service_id', 'INTEGER NOT NULL DEFAULT 0');
+        self::ensureColumn($pdo, 'bookings', 'booking_service_name', "TEXT NOT NULL DEFAULT ''");
+
+        // Layanan di dalam satu tipe booking (book). Satu book bisa punya
+        // satu atau beberapa layanan dengan durasi masing-masing.
+        self::ensureTable($pdo, 'booking_services', $businessId, 'CREATE TABLE booking_services (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            business_id INTEGER NOT NULL,
+            service_id  INTEGER NOT NULL,
+            name        TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT \'\',
+            duration    INTEGER NOT NULL,
+            price       INTEGER NOT NULL DEFAULT 0,
+            is_active   INTEGER NOT NULL DEFAULT 1,
+            sort_order  INTEGER NOT NULL DEFAULT 0,
+            created_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )', [
+            'id', 'service_id', 'name', 'duration', 'price', 'is_active', 'sort_order', 'created_at',
+        ]);
+        self::ensureColumn($pdo, 'booking_services', 'description', "TEXT NOT NULL DEFAULT ''");
+        self::ensureColumn($pdo, 'booking_services', 'service_id', 'INTEGER NOT NULL DEFAULT 0');
+
+        self::backfillBookingServices($pdo);
 
         self::ensureTable($pdo, 'booking_fields', $businessId, 'CREATE TABLE booking_fields (
             id          INTEGER PRIMARY KEY AUTOINCREMENT,
             business_id INTEGER NOT NULL,
+            service_id  INTEGER NOT NULL DEFAULT 0,
             label       TEXT NOT NULL,
             field_key   TEXT NOT NULL,
             type        TEXT NOT NULL DEFAULT \'text\',
@@ -319,6 +348,7 @@ class Saas
             'id', 'label', 'field_key', 'type', 'placeholder', 'options', 'required',
             'is_active', 'sort_order', 'created_at',
         ]);
+        self::ensureColumn($pdo, 'booking_fields', 'service_id', 'INTEGER NOT NULL DEFAULT 0');
 
         self::ensureSettingsTable($pdo, $businessId);
 
@@ -417,11 +447,57 @@ class Saas
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_media_business ON media(business_id)');
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_posts_business_status ON posts(business_id, status, published_at)');
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_booking_fields_business ON booking_fields(business_id)');
+        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_booking_fields_service ON booking_fields(business_id, service_id)');
+        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_booking_services_book ON booking_services(business_id, service_id)');
 
         $pdo->exec("INSERT INTO app_meta (key, value) VALUES ('schema_version', '" . self::SCHEMA_VERSION . "')
             ON CONFLICT(key) DO UPDATE SET value = excluded.value");
 
         $pdo->exec('PRAGMA foreign_keys = ON');
+    }
+
+    /**
+     * Setiap tipe booking (book) wajib punya minimal satu layanan. Booking
+     * lama diarahkan ke layanan default agar data tetap konsisten.
+     */
+    private static function backfillBookingServices(PDO $pdo): void
+    {
+        try {
+            $services = $pdo->query('SELECT id, business_id, name, description, duration, price, is_active, sort_order FROM services')->fetchAll();
+        } catch (\Throwable $e) {
+            return;
+        }
+        $countStmt = $pdo->prepare('SELECT COUNT(*) FROM booking_services WHERE service_id = :sid');
+        $insert = $pdo->prepare('INSERT INTO booking_services (business_id, service_id, name, description, duration, price, is_active, sort_order)
+            VALUES (:bid, :sid, :name, :description, :duration, :price, :is_active, :sort_order)');
+        foreach ($services as $svc) {
+            $countStmt->execute([':sid' => (int)$svc['id']]);
+            if ((int)$countStmt->fetchColumn() > 0) {
+                continue;
+            }
+            $insert->execute([
+                ':bid' => (int)$svc['business_id'],
+                ':sid' => (int)$svc['id'],
+                ':name' => (string)$svc['name'],
+                ':description' => (string)($svc['description'] ?? ''),
+                ':duration' => (int)$svc['duration'],
+                ':price' => (int)$svc['price'],
+                ':is_active' => (int)$svc['is_active'],
+                ':sort_order' => (int)$svc['sort_order'],
+            ]);
+        }
+        $pdo->exec("UPDATE bookings
+            SET booking_service_id = COALESCE((
+                    SELECT bs.id FROM booking_services bs
+                    WHERE bs.service_id = bookings.service_id
+                    ORDER BY bs.sort_order ASC, bs.id ASC LIMIT 1
+                ), 0),
+                booking_service_name = COALESCE((
+                    SELECT bs.name FROM booking_services bs
+                    WHERE bs.service_id = bookings.service_id
+                    ORDER BY bs.sort_order ASC, bs.id ASC LIMIT 1
+                ), '')
+            WHERE booking_service_id = 0");
     }
 
     /**
@@ -434,6 +510,8 @@ class Saas
         $pdo->exec('CREATE UNIQUE INDEX IF NOT EXISTS uniq_pages_business_slug ON pages(business_id, slug)');
         $pdo->exec('CREATE UNIQUE INDEX IF NOT EXISTS uniq_posts_business_slug ON posts(business_id, slug)');
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_booking_fields_business ON booking_fields(business_id)');
+        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_booking_fields_service ON booking_fields(business_id, service_id)');
+        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_booking_services_book ON booking_services(business_id, service_id)');
     }
 
     private static function bootstrapDefaultBusiness(PDO $pdo): int
@@ -660,6 +738,8 @@ class Saas
 
             // Layanan awal agar bisnis baru langsung bisa menerima booking.
             $stmt = $pdo->prepare('INSERT INTO services (business_id, name, duration, price, sort_order) VALUES (:bid, :name, :duration, 0, :sort)');
+            $svcStmt = $pdo->prepare('INSERT INTO booking_services (business_id, service_id, name, duration, price, is_active, sort_order)
+                VALUES (:bid, :sid, :name, :duration, 0, 1, :sort)');
             $defaults = [
                 ['Konsultasi', 60],
                 ['Sesi Singkat', 30],
@@ -668,6 +748,13 @@ class Saas
             foreach ($defaults as $i => $service) {
                 $stmt->execute([
                     ':bid' => $businessId,
+                    ':name' => $service[0],
+                    ':duration' => $service[1],
+                    ':sort' => $i + 1,
+                ]);
+                $svcStmt->execute([
+                    ':bid' => $businessId,
+                    ':sid' => (int)$pdo->lastInsertId(),
                     ':name' => $service[0],
                     ':duration' => $service[1],
                     ':sort' => $i + 1,
