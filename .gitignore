@@ -13,3 +13,5 @@ public/uploads/*
 
 # Hasil export statis
 dist/
+
+examples/
