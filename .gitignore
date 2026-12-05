@@ -16,5 +16,4 @@ dist/
 
 examples/
 database/bookings.sqlite-shm
-.gitignore
 database/bookings.sqlite-wal
