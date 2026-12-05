@@ -6,7 +6,7 @@ requireAdmin();
 use App\{Activity, Booking, Db, Tenant};
 
 $statusFilter = (string)($_GET['status'] ?? 'confirmed');
-if (!in_array($statusFilter, ['all', 'confirmed', 'cancelled'], true)) {
+if (!in_array($statusFilter, ['all', 'confirmed', 'pending', 'cancelled'], true)) {
     $statusFilter = 'confirmed';
 }
 
@@ -43,6 +43,7 @@ if (isset($_GET['cancelled'])) {
 $counts = [
     'all' => Db::count('SELECT COUNT(*) FROM bookings WHERE business_id = :bid', [':bid' => Tenant::id()]),
     'confirmed' => Booking::countByStatus('confirmed'),
+    'pending' => Booking::countByStatus('pending'),
     'cancelled' => Booking::countByStatus('cancelled'),
 ];
 
@@ -102,6 +103,7 @@ $baseQuery = static function (array $overrides = []) use ($statusFilter, $view, 
 
 $tabs = [
     'all' => 'Semua',
+    'pending' => 'Menunggu',
     'confirmed' => 'Terkonfirmasi',
     'cancelled' => 'Dibatalkan',
 ];
@@ -232,8 +234,13 @@ require __DIR__ . '/_header.php';
               <?php endif; ?>
             </td>
             <td data-label="Jadwal">
-              <div class="cell-title"><?= h(adminDate((string)$b['date'])) ?></div>
-              <div class="cell-sub"><?= h($b['time']) ?> <?= h($tzLabel) ?></div>
+              <?php if (trim((string)$b['date']) === ''): ?>
+                <div class="cell-title">Belum dijadwalkan</div>
+                <div class="cell-sub">Menunggu konfirmasi admin</div>
+              <?php else: ?>
+                <div class="cell-title"><?= h(adminDate((string)$b['date'])) ?></div>
+                <div class="cell-sub"><?= h($b['time']) ?> <?= h($tzLabel) ?></div>
+              <?php endif; ?>
             </td>
             <td data-label="Layanan">
               <div class="cell-title"><?= h($__svcName !== '' ? $__svcName : $__bookName) ?></div>
@@ -257,8 +264,13 @@ require __DIR__ . '/_header.php';
                 <?php if (!empty($b['google_admin_link'])): ?>
                   <a class="btn small" href="<?= h($b['google_admin_link']) ?>" target="_blank" rel="noopener">Google</a>
                 <?php endif; ?>
-                <?php if ($__status === 'confirmed'): ?>
-                  <form method="post" data-confirm="Batalkan booking <?= h($b['customer_name']) ?> pada <?= h(adminDate((string)$b['date'])) ?> pukul <?= h($b['time']) ?>?" data-confirm-label="Ya, batalkan">
+                <?php if ($__status === 'confirmed' || $__status === 'pending'): ?>
+                  <?php
+                    $__cancelMsg = trim((string)$b['date']) === ''
+                        ? 'Batalkan permintaan booking ' . $b['customer_name'] . '?'
+                        : 'Batalkan booking ' . $b['customer_name'] . ' pada ' . adminDate((string)$b['date']) . ' pukul ' . $b['time'] . '?';
+                  ?>
+                  <form method="post" data-confirm="<?= h($__cancelMsg) ?>" data-confirm-label="Ya, batalkan">
                     <?= adminCsrfInput() ?>
                     <input type="hidden" name="cancel_id" value="<?= (int)$b['id'] ?>">
                     <button class="btn danger small" type="submit">Batalkan</button>

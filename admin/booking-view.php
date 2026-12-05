@@ -92,8 +92,13 @@ require __DIR__ . '/_header.php';
   </div>
   <div class="page-head__actions">
     <a class="btn" href="bookings.php?status=all">Kembali</a>
-    <?php if ($status === 'confirmed'): ?>
-      <form method="post" data-confirm="Batalkan booking <?= h($booking['customer_name']) ?> pada <?= h(adminDate((string)$booking['date'])) ?> pukul <?= h($booking['time']) ?>?" data-confirm-label="Ya, batalkan">
+    <?php if ($status === 'confirmed' || $status === 'pending'): ?>
+      <?php
+        $__cancelMsg = trim((string)$booking['date']) === ''
+            ? 'Batalkan permintaan booking ' . $booking['customer_name'] . '?'
+            : 'Batalkan booking ' . $booking['customer_name'] . ' pada ' . adminDate((string)$booking['date']) . ' pukul ' . $booking['time'] . '?';
+      ?>
+      <form method="post" data-confirm="<?= h($__cancelMsg) ?>" data-confirm-label="Ya, batalkan">
         <?= adminCsrfInput() ?>
         <input type="hidden" name="cancel" value="1">
         <button class="btn danger" type="submit">Batalkan booking</button>
@@ -118,8 +123,12 @@ require __DIR__ . '/_header.php';
         <?php if ($__svcName !== '' && $__svcName !== $__bookName): ?>
           <dt>Layanan</dt><dd><?= h($__svcName) ?></dd>
         <?php endif; ?>
-        <dt>Tanggal</dt><dd><?= h(adminDate((string)$booking['date'])) ?></dd>
-        <dt>Jam</dt><dd><?= h($booking['time']) ?> <?= h(adminTimezoneLabel()) ?></dd>
+        <?php if (trim((string)$booking['date']) === ''): ?>
+          <dt>Jadwal</dt><dd>Belum dijadwalkan — <span class="muted">menunggu konfirmasi admin</span></dd>
+        <?php else: ?>
+          <dt>Tanggal</dt><dd><?= h(adminDate((string)$booking['date'])) ?></dd>
+          <dt>Jam</dt><dd><?= h($booking['time']) ?> <?= h(adminTimezoneLabel()) ?></dd>
+        <?php endif; ?>
         <?php if ($durationMin > 0): ?>
           <dt>Durasi</dt><dd><?= $durationMin ?> menit</dd>
         <?php endif; ?>

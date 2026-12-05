@@ -565,6 +565,77 @@ class Booking
         return self::find($id);
     }
 
+    /**
+     * Simpan permintaan booking tanpa jadwal (status pending).
+     * Dipakai mode form-only: admin menghubungi pelanggan untuk menentukan waktu.
+     */
+    public static function createRequest(array $input): array
+    {
+        $business = Tenant::require();
+        $businessId = (int)$business['id'];
+
+        if (($business['status'] ?? '') !== 'active') {
+            throw new RuntimeException('Bisnis ini sedang tidak menerima booking.');
+        }
+        if (Saas::isTrialExpired($business)) {
+            throw new RuntimeException('Masa trial bisnis sudah berakhir. Hubungi pemilik untuk memperpanjang langganan.');
+        }
+
+        $book = self::serviceByName((string)($input['service'] ?? '')) ?? self::service((int)($input['service_id'] ?? 0));
+        if (!$book) {
+            throw new RuntimeException('Tipe booking tidak valid.');
+        }
+        $bookingServiceId = (int)($input['booking_service_id'] ?? 0);
+        $bookingServiceName = '';
+        $duration = (int)($book['duration'] ?? 0);
+        if ($bookingServiceId > 0) {
+            $bookingService = Db::find(
+                'SELECT * FROM booking_services WHERE id = :id AND business_id = :bid AND service_id = :sid',
+                [':id' => $bookingServiceId, ':bid' => $businessId, ':sid' => (int)$book['id']]
+            );
+            if (!$bookingService) {
+                throw new RuntimeException('Layanan booking tidak valid.');
+            }
+            $bookingServiceName = (string)$bookingService['name'];
+            $duration = (int)$bookingService['duration'];
+        }
+
+        $meeting = self::meetingSettings($book);
+
+        $formData = $input['form_data'] ?? '';
+        if (is_array($formData)) {
+            $formData = json_encode($formData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        }
+
+        $id = Db::execute(
+            'INSERT INTO bookings (business_id, service_id, service_name, booking_service_id, booking_service_name, customer_name, customer_email, customer_phone, notes, start_at, end_at, date, time, status, google_event_id, google_admin_link, meet_link, meeting_mode, form_data)
+             VALUES (:business_id, :service_id, :service_name, :booking_service_id, :booking_service_name, :customer_name, :customer_email, :customer_phone, :notes, :start_at, :end_at, :date, :time, :status, :google_event_id, :google_admin_link, :meet_link, :meeting_mode, :form_data)',
+            [
+                ':business_id' => $businessId,
+                ':service_id' => (int)$book['id'],
+                ':service_name' => (string)$book['name'],
+                ':booking_service_id' => $bookingServiceId,
+                ':booking_service_name' => $bookingServiceName,
+                ':customer_name' => trim((string)$input['name']),
+                ':customer_email' => trim((string)$input['email']),
+                ':customer_phone' => trim((string)$input['phone']),
+                ':notes' => trim((string)($input['notes'] ?? '')),
+                ':start_at' => '',
+                ':end_at' => '',
+                ':date' => '',
+                ':time' => '',
+                ':status' => 'pending',
+                ':google_event_id' => null,
+                ':google_admin_link' => '',
+                ':meet_link' => '',
+                ':meeting_mode' => $meeting['mode'],
+                ':form_data' => (string)$formData,
+            ]
+        );
+
+        return self::find($id);
+    }
+
     public static function find(int $id): ?array
     {
         return Db::find('SELECT b.*, s.name AS service_db_name FROM bookings b LEFT JOIN services s ON s.id = b.service_id

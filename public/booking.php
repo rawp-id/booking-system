@@ -56,6 +56,7 @@ Cms::install();
 
 $bookingBase = Tenant::url('booking');
 $embed = isset($_GET['embed']) && (string)$_GET['embed'] !== '0';
+$formOnly = isset($_GET['form']) && (string)$_GET['form'] !== '0';
 $siteName = Cms::setting('site_name', Tenant::name());
 $bookingIntro = Cms::setting('booking_intro', 'Pilih waktu yang paling sesuai. Konfirmasi dan link pertemuan dikirim otomatis ke email Anda.');
 $autoMeet = Cms::setting('auto_meet', '1') === '1';
@@ -296,6 +297,7 @@ try {
         $bookId = (int)($_POST['service_id'] ?? 0);
         $bookingServiceId = (int)($_POST['booking_service_id'] ?? 0);
         $postDate = (string)($_POST['date'] ?? $selectedDate);
+        $isRequest = $formOnly || !empty($_POST['form_only']);
 
         if (strlen($name) < 2 || strlen($name) > 100) {
             throw new RuntimeException('Nama harus 2–100 karakter.');
@@ -309,7 +311,7 @@ try {
         if (strlen($notes) > 1000) {
             throw new RuntimeException('Catatan maksimal 1000 karakter.');
         }
-        if (!preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $time)) {
+        if (!$isRequest && !preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $time)) {
             throw new RuntimeException('Jam booking tidak valid.');
         }
         $book = $bookId > 0 ? Booking::service($bookId) : Booking::serviceByName($service);
@@ -351,6 +353,44 @@ try {
             if ($value !== '') {
                 $formData[$key] = ['label' => (string)$field['label'], 'value' => $value];
             }
+        }
+
+        if ($isRequest) {
+            $booking = Booking::createRequest([
+                'service_id' => (int)$book['id'],
+                'service' => (string)$book['name'],
+                'booking_service_id' => $bookingServiceId,
+                'booking_service_name' => $bookingService['name'] ?? (string)$book['name'],
+                'name' => $name,
+                'email' => $email,
+                'phone' => $phone,
+                'notes' => $notes,
+                'duration' => $duration,
+                'business_name' => $siteName,
+                'form_data' => $formData,
+            ]);
+
+            $_SESSION['booking_csrf'] = bin2hex(random_bytes(32));
+            $_SESSION['booking_confirmation'] = [
+                'id' => $booking['id'],
+                'name' => $booking['customer_name'],
+                'email' => $booking['customer_email'],
+                'phone' => $booking['customer_phone'],
+                'book' => $booking['service_name'],
+                'service' => $booking['booking_service_name'] ?: $booking['service_name'],
+                'date' => '',
+                'time' => '',
+                'duration' => $duration,
+                'meet_link' => '',
+                'meeting_mode' => $booking['meeting_mode'] ?? $serviceMeeting['mode'],
+                'meeting_location' => $serviceMeeting['location'],
+                'form_data' => $formData,
+                'is_google_user' => !empty($clientUser),
+                'is_request' => true,
+            ];
+
+            header('Location: ' . $bookingBase . '?booked=1&form=1' . ($embed ? '&embed=1' : '') . '&service_id=' . (int)$book['id']);
+            exit;
         }
 
         $booking = Booking::create([
@@ -410,7 +450,9 @@ try {
         }
     }
     if (isset($_GET['booked'])) {
-        $notice = 'Booking berhasil! Konfirmasi dan link pertemuan dikirim ke email Anda.';
+        $notice = $formOnly
+            ? 'Permintaan booking diterima. Admin akan menghubungi Anda untuk menentukan jadwal.'
+            : 'Booking berhasil! Konfirmasi dan link pertemuan dikirim ke email Anda.';
     }
 } catch (Throwable $e) {
     if (isset($_GET['ajax'])) {
@@ -1359,7 +1401,8 @@ body.is-embed .cal-page-footer {
 @media (max-width: 900px) {
   body { padding: 16px 8px; }
   .cal-container { border-radius: 14px; }
-  .cal-grid {
+  .cal-grid,
+  .cal-grid.view-form {
     grid-template-columns: 1fr;
     min-height: auto;
   }
@@ -1400,6 +1443,58 @@ body.is-embed .cal-page-footer {
   <?php endif; ?>
 
   <?php if ($confirmation): ?>
+    <?php if (!empty($confirmation['is_request'])): ?>
+      <!-- PERMINTAAN BOOKING (FORM ONLY) -->
+      <?php
+        $__resetUrl = $bookingBase . '?form=1' . ($embed ? '&embed=1' : '')
+            . (!empty($currentBook) ? '&service_id=' . (int)$currentBook['id'] : '');
+        $__reqBook = (string)($confirmation['book'] ?? '');
+      ?>
+      <div class="cal-confirm-card">
+        <div class="confirm-icon-wrap">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+        </div>
+        <h2 class="confirm-title">Permintaan Booking Diterima</h2>
+        <p class="confirm-sub">Terima kasih, <strong><?= h($confirmation['name']) ?></strong>. Permintaan Anda sudah kami terima. Admin akan menghubungi <strong><?= h($confirmation['email']) ?></strong> untuk menentukan jadwal.</p>
+
+        <div class="confirm-box">
+          <div class="confirm-row">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+            <span><strong><?= h($confirmation['name']) ?></strong> (<?= h($confirmation['phone']) ?>)</span>
+          </div>
+          <div class="confirm-row">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            <span><?= ($__reqBook !== '' && $__reqBook !== $confirmation['service']) ? h($__reqBook) . ' — ' : '' ?><?= h($confirmation['service']) ?> (<?= (int)$confirmation['duration'] ?> menit)</span>
+          </div>
+          <div class="confirm-row">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+            <span>
+              <?php if (($confirmation['meeting_mode'] ?? '') === 'offline'): ?>
+                Tatap muka<?= !empty($confirmation['meeting_location']) ? ' · ' . h($confirmation['meeting_location']) : '' ?>
+              <?php else: ?>
+                Online — link Meet dikirim setelah jadwal dikonfirmasi
+              <?php endif; ?>
+            </span>
+          </div>
+          <div class="confirm-row">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+            <span>Jadwal: <strong>menunggu konfirmasi admin</strong></span>
+          </div>
+          <?php if (!empty($confirmation['form_data'])): ?>
+            <?php foreach ($confirmation['form_data'] as $answer): ?>
+              <div class="confirm-row">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+                <span><span class="muted"><?= h($answer['label']) ?>:</span> <?= h($answer['value']) ?></span>
+              </div>
+            <?php endforeach; ?>
+          <?php endif; ?>
+        </div>
+
+        <div class="confirm-actions">
+          <a href="<?= h($__resetUrl) ?>" class="btn-reset">Kirim Permintaan Lain</a>
+        </div>
+      </div>
+    <?php else: ?>
     <!-- SUCCESS CONFIRMATION (CAL.COM STYLE) -->
     <div class="cal-confirm-card">
       <div class="confirm-icon-wrap">
@@ -1481,11 +1576,12 @@ body.is-embed .cal-page-footer {
         <a href="<?= h($bookingBase) ?>" class="btn-reset">Jadwalkan Sesi Lain</a>
       </div>
     </div>
+    <?php endif; ?>
 
   <?php else: ?>
 
     <!-- MAIN BOOKING WIDGET -->
-    <div class="cal-grid" id="calGrid">
+    <div class="cal-grid<?= $formOnly ? ' view-form' : '' ?>" id="calGrid">
       
       <!-- LEFT SIDEBAR -->
       <aside class="cal-sidebar">
@@ -1499,11 +1595,17 @@ body.is-embed .cal-page-footer {
           </div>
         </div>
 
+        <?php if (!$formOnly): ?>
         <div class="step-indicator" id="bookingSteps">
           <span class="step-pill is-active" data-step="date"><span class="num">1</span> Tanggal</span>
           <span class="step-pill" data-step="time"><span class="num">2</span> Jam</span>
           <span class="step-pill" data-step="form"><span class="num">3</span> Detail</span>
         </div>
+        <?php else: ?>
+        <div class="step-indicator">
+          <span class="step-pill is-active" data-step="form"><span class="num">1</span> Detail Permintaan</span>
+        </div>
+        <?php endif; ?>
 
         <div class="event-details">
           <h1 class="event-title" id="displayServiceName"><?= h($selectedServiceName) ?></h1>
@@ -1584,10 +1686,11 @@ body.is-embed .cal-page-footer {
         </div>
 
         <div class="event-desc">
-          <?= h($bookingIntro) ?>
+          <?= h($formOnly ? 'Isi formulir di samping. Admin akan menghubungi Anda untuk menentukan jadwal.' : $bookingIntro) ?>
         </div>
       </aside>
 
+      <?php if (!$formOnly): ?>
       <!-- CENTER STEP: DATE PICKER -->
       <section class="cal-main" id="calDatePane">
         <div class="cal-header">
@@ -1620,15 +1723,18 @@ body.is-embed .cal-page-footer {
           <div class="slots-empty">Memuat slot...</div>
         </div>
       </section>
+      <?php endif; ?>
 
       <!-- STEP 3: DETAILS FORM (Shown when slot is clicked) -->
-      <section class="cal-form-pane" id="calFormPane" style="display:none;">
+      <section class="cal-form-pane" id="calFormPane" style="<?= $formOnly ? 'display:flex' : 'display:none' ?>;">
+        <?php if (!$formOnly): ?>
         <button type="button" class="form-back-btn" id="formBackBtn">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
           Kembali pilih jadwal
         </button>
+        <?php endif; ?>
 
-        <h2 class="form-heading">Masukkan Detail Anda</h2>
+        <h2 class="form-heading"><?= $formOnly ? 'Kirim Permintaan Booking' : 'Masukkan Detail Anda' ?></h2>
 
         <div class="booking-summary" id="bookingSummary">
           <?php if (!$embed): ?>
@@ -1636,12 +1742,17 @@ body.is-embed .cal-page-footer {
           <?php endif; ?>
           <div><span class="label">Layanan</span><strong id="sumService"><?= h($selectedServiceName) ?></strong></div>
           <div><span class="label">Durasi</span><strong id="sumDuration"><?= $selectedServiceDuration ?> menit</strong></div>
-          <div><span class="label">Tanggal</span><strong id="sumDate">—</strong></div>
-          <div><span class="label">Jam</span><strong id="sumTime">—</strong></div>
+          <?php if (!$formOnly): ?>
+            <div><span class="label">Tanggal</span><strong id="sumDate">—</strong></div>
+            <div><span class="label">Jam</span><strong id="sumTime">—</strong></div>
+          <?php else: ?>
+            <div><span class="label">Jadwal</span><strong>Menunggu konfirmasi admin</strong></div>
+          <?php endif; ?>
           <div><span class="label">Mode</span><strong id="sumMode"><?= $meetingMode === 'offline' ? 'Tatap muka' : 'Online via Google Meet' ?></strong></div>
           <div><span class="label">Zona waktu</span><strong><?= h($tzName) ?> (<?= h($tzLabel) ?>)</strong></div>
         </div>
 
+        <?php if (!$formOnly): ?>
         <!-- Google Auth Section -->
         <div class="google-auth-box">
           <?php if (!empty($clientUser)): ?>
@@ -1676,9 +1787,11 @@ body.is-embed .cal-page-footer {
             </div>
           <?php endif; ?>
         </div>
+        <?php endif; ?>
 
         <form method="post" id="calBookingForm" novalidate>
           <input type="hidden" name="csrf" value="<?= h($_SESSION['booking_csrf']) ?>">
+          <?php if ($formOnly): ?><input type="hidden" name="form_only" value="1"><?php endif; ?>
           <input type="hidden" name="service_id" id="formInputBookId" value="<?= (int)($currentBook['id'] ?? 0) ?>">
           <input type="hidden" name="booking_service_id" id="formInputBookingServiceId" value="<?= $selectedBookingServiceId ?>">
           <input type="hidden" name="service" id="formInputService" value="<?= h($selectedServiceName) ?>">
@@ -1751,7 +1864,7 @@ body.is-embed .cal-page-footer {
             </div>
           <?php endforeach; ?>
 
-          <button type="submit" class="cal-btn-submit" id="submitBookingBtn">Konfirmasi Jadwal</button>
+          <button type="submit" class="cal-btn-submit" id="submitBookingBtn"><?= $formOnly ? 'Kirim Permintaan Booking' : 'Konfirmasi Jadwal' ?></button>
         </form>
       </section>
 
@@ -1782,6 +1895,7 @@ body.is-embed .cal-page-footer {
 
   // DOM elements
   const gridEl = document.getElementById('calGrid');
+  const formOnly = <?= $formOnly ? 'true' : 'false' ?>;
   const currentBookId = <?= (int)($currentBook['id'] ?? 0) ?>;
   const bookSelect = document.getElementById('bookSelect');
   const serviceSelect = document.getElementById('serviceSelect');
@@ -2016,12 +2130,12 @@ body.is-embed .cal-page-footer {
   }
 
   // Events
-  prevMonthBtn.addEventListener('click', () => {
+  if (prevMonthBtn) prevMonthBtn.addEventListener('click', () => {
     viewDate.setMonth(viewDate.getMonth() - 1);
     renderCalendar();
   });
 
-  nextMonthBtn.addEventListener('click', () => {
+  if (nextMonthBtn) nextMonthBtn.addEventListener('click', () => {
     viewDate.setMonth(viewDate.getMonth() + 1);
     renderCalendar();
   });
@@ -2038,7 +2152,7 @@ body.is-embed .cal-page-footer {
     if (sumDuration) sumDuration.textContent = selectedOpt.dataset.duration + ' menit';
     if (inputService) inputService.value = serviceName;
     if (inputBookingServiceId) inputBookingServiceId.value = selectedOpt.value;
-    loadSlots();
+    if (!formOnly) loadSlots();
   });
 
   if (bookSelect) {
@@ -2047,11 +2161,12 @@ body.is-embed .cal-page-footer {
       params.set('service_id', bookSelect.value);
       if (selectedDate) params.set('date', selectedDate);
       if (<?= $embed ? 'true' : 'false' ?>) params.set('embed', '1');
+      if (formOnly) params.set('form', '1');
       window.location.href = location.pathname + '?' + params.toString();
     });
   }
 
-  formBackBtn.addEventListener('click', hideFormView);
+  if (formBackBtn) formBackBtn.addEventListener('click', hideFormView);
 
   bookingForm.addEventListener('submit', (e) => {
     const name = document.getElementById('userName').value.trim();
@@ -2063,7 +2178,7 @@ body.is-embed .cal-page-footer {
       alert('Mohon isi semua kolom yang diperlukan.');
       return;
     }
-    if (!inputTime.value) {
+    if (!formOnly && !inputTime.value) {
       e.preventDefault();
       alert('Jam belum dipilih. Silakan kembali.');
       hideFormView();
@@ -2072,13 +2187,15 @@ body.is-embed .cal-page-footer {
   });
 
   // Initial load
-  renderCalendar();
-  loadSlots();
+  if (!formOnly) {
+    renderCalendar();
+    loadSlots();
+  }
   applyServiceFields(currentBookId);
 
   // Jika URL mengindikasikan baru selesai login google dan sudah ada time, langsung buka form
   const urlParams = new URLSearchParams(window.location.search);
-  if (urlParams.get('logged_in') === '1' && selectedTime) {
+  if (!formOnly && urlParams.get('logged_in') === '1' && selectedTime) {
     showFormView();
   }
 

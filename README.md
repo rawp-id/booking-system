@@ -36,6 +36,7 @@ Aplikasi **booking SaaS multi-bisnis** dalam PHP murni (tanpa Composer/framework
 - Admin dapat melihat detail, membuka link Meet, dan membatalkan booking.
 - **Tampilan booking**: daftar booking admin bisa dilihat sebagai **list** atau **kalender bulanan** (`/admin/bookings.php?view=calendar`).
 - **Embed booking per tipe**: halaman booking bisa dipasang di website lain lewat iframe `?embed=1&service_id={id}`, dengan tinggi otomatis. Di dalam embed, pengunjung hanya memilih layanan tanpa memilih tipe booking. Kode embed per tipe tersedia di **Admin → Embed Booking** (`/admin/embed.php`).
+- **Form only tanpa kalender**: mode `?form=1` menampilkan formulir saja (tanpa pemilih tanggal/jam). Permintaan tersimpan sebagai booking berstatus **Menunggu** tanpa jadwal; admin menghubungi pelanggan lalu menentukan waktu. Kode embed form-only juga tersedia per tipe di **Admin → Embed Booking**.
 - **Integrasi Google**: koneksi Google Calendar dan Meet dikelola lewat **Admin → Integrasi Google** (`/admin/calendar.php`).
 
 ## Struktur project
@@ -218,6 +219,7 @@ Modul master:
 | `/b/{slug}/api/...` | JSON API read-only per bisnis |
 | `/b/{slug}/booking` | Halaman booking pelanggan bisnis |
 | `/b/{slug}/booking?embed=1&service_id={id}` | Mode iframe per tipe booking: tanpa chrome situs, hanya pilih layanan, tinggi otomatis |
+| `/b/{slug}/booking?form=1` | Mode form only: tanpa kalender, permintaan booking berstatus Menunggu |
 | `/admin/` | Dashboard pemilik bisnis (perlu login) |
 | `/master/` | Panel admin platform / master (perlu login) |
 | `/booking` | Kompatibilitas: diarahkan ke booking bisnis dari sesi/default |
