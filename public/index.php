@@ -65,6 +65,12 @@ if ($route === 'logout') {
     exit;
 }
 
+/* ---------- Callback OAuth universal login pelanggan ---------- */
+if ($route === 'oauth/google' || $route === 'oauth/google/') {
+    require __DIR__ . '/google-callback.php';
+    return;
+}
+
 /* ---------- Resolusi tenant dari /b/{slug} ---------- */
 $tenantResolved = false;
 if (preg_match('~^b/([a-z0-9][a-z0-9-]*)(?:/(.*))?$~', $route, $m)) {

@@ -19,17 +19,53 @@ require_once __DIR__ . '/../src/Booking.php';
 require_once __DIR__ . '/../src/Calendar.php';
 require_once __DIR__ . '/../src/Cms.php';
 require_once __DIR__ . '/../src/Mailer.php';
+require_once __DIR__ . '/../src/GoogleClient.php';
 
-use App\{Db, Booking, Calendar, Cms, Mailer, Saas, Tenant};
+use App\{Db, Booking, Calendar, Cms, GoogleClient, Mailer, Saas, Tenant};
+
+/**
+ * CSRF token untuk formulir booking dibuat stateless (HMAC) supaya tetap
+ * valid saat halaman dipasang sebagai iframe di domain lain, di mana cookie
+ * sesi pihak ketiga sering diblokir browser.
+ */
+function bookingCsrfSecret(): string
+{
+    $secret = (string)env('APP_KEY', '');
+    if ($secret === '') {
+        $secret = hash('sha256', APP_ROOT . '|' . (string)env('DB_PATH', 'database/bookings.sqlite'));
+    }
+    return $secret;
+}
+
+function bookingCsrfToken(): string
+{
+    $payload = time() . '.' . bin2hex(random_bytes(8));
+    return $payload . '.' . hash_hmac('sha256', $payload, bookingCsrfSecret());
+}
+
+function bookingCsrfValid(string $token): bool
+{
+    $parts = explode('.', $token);
+    if (count($parts) !== 3) {
+        return false;
+    }
+    [$ts, $nonce, $sig] = $parts;
+    if (!ctype_digit($ts) || strlen($nonce) < 8) {
+        return false;
+    }
+    // Berlaku 7 hari agar formulir yang dibiarkan terbuka tetap bisa dikirim.
+    if (time() - (int)$ts > 604800) {
+        return false;
+    }
+    return hash_equals(hash_hmac('sha256', $ts . '.' . $nonce, bookingCsrfSecret()), $sig);
+}
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
 Saas::install();
 
-if (empty($_SESSION['booking_csrf'])) {
-    $_SESSION['booking_csrf'] = bin2hex(random_bytes(32));
-}
+$bookingCsrf = bookingCsrfToken();
 
 // Jika diakses langsung (mis. Apache memetakan /booking ke file ini),
 // tentukan tenant dari URL /b/{slug}/booking atau sesi terakhir.
@@ -145,19 +181,8 @@ unset($_SESSION['booking_confirmation']);
 // Ambil data client login dari session jika ada
 $clientUser = $_SESSION['client_user'] ?? null;
 
-// Helper untuk URL redirect Google Client OAuth
-// Prioritas: GOOGLE_CLIENT_REDIRECT_URI di .env jika ada, jika tidak otomatis
-// ke halaman booking bisnis ini (/b/{slug}/booking).
-$clientRedirectUri = env('GOOGLE_CLIENT_REDIRECT_URI', '');
-if ($clientRedirectUri === '') {
-    $appUrl = rtrim((string)env('APP_URL', ''), '/');
-    if ($appUrl === '') {
-        $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-        $host = $_SERVER['HTTP_HOST'] ?? '127.0.0.1:8080';
-        $appUrl = $scheme . '://' . $host;
-    }
-    $clientRedirectUri = $appUrl . $bookingBase;
-}
+// Redirect URI universal untuk login pelanggan (dipakai semua bisnis).
+$clientRedirectUri = GoogleClient::redirectUri();
 
 try {
     // 1. AJAX slots endpoint
@@ -187,18 +212,20 @@ try {
         if (!$clientId) {
             throw new RuntimeException('GOOGLE_CLIENT_ID belum dikonfigurasi di .env.');
         }
-        $state = bin2hex(random_bytes(16));
-        $_SESSION['client_oauth_state'] = $state;
         $_SESSION['booking_business_slug'] = Tenant::slug();
-        // Simpan context pilihan saat ini agar setelah kembali tetap di slot yang dipilih
-        $_SESSION['client_oauth_context'] = [
+        // Konteks dibawa di state bertanda tangan supaya callback universal
+        // (/oauth/google) tahu bisnis dan pilihan booking yang harus dipulihkan.
+        $state = GoogleClient::encodeState([
+            'slug' => Tenant::slug(),
             'book' => (int)($currentBook['id'] ?? 0),
             'booking_service' => (int)($currentBookingService['id'] ?? 0),
             'service' => (string)($_GET['service'] ?? $selectedServiceName),
             'date' => (string)($_GET['date'] ?? $selectedDate),
             'time' => (string)($_GET['time'] ?? ''),
             'embed' => $embed,
-        ];
+            'form' => $formOnly,
+            'popup' => !empty($_GET['popup']),
+        ]);
 
         $params = [
             'client_id' => $clientId,
@@ -212,80 +239,9 @@ try {
         exit;
     }
 
-    // 4. Callback OAuth dari Google Client
-    if (isset($_GET['code']) && isset($_GET['state'])) {
-        $state = (string)$_GET['state'];
-        $savedState = (string)($_SESSION['client_oauth_state'] ?? '');
-        unset($_SESSION['client_oauth_state']);
-
-        if (!$savedState || !hash_equals($savedState, $state)) {
-            throw new RuntimeException('Sesi otorisasi Google tidak valid atau telah kedaluwarsa.');
-        }
-
-        $code = (string)$_GET['code'];
-        $clientId = env('GOOGLE_CLIENT_ID', '');
-        $clientSecret = env('GOOGLE_CLIENT_SECRET', '');
-
-        // Tukar kode dengan access token
-        $r = \App\httpRequest('POST', 'https://oauth2.googleapis.com/token', [
-            'Content-Type: application/x-www-form-urlencoded',
-        ], http_build_query([
-            'code' => $code,
-            'client_id' => $clientId,
-            'client_secret' => $clientSecret,
-            'redirect_uri' => $clientRedirectUri,
-            'grant_type' => 'authorization_code',
-        ]));
-
-        $tokenData = json_decode($r['body'], true) ?: [];
-        if ($r['status'] !== 200 || empty($tokenData['access_token'])) {
-            throw new RuntimeException('Gagal masuk dengan Google: ' . ($tokenData['error_description'] ?? 'Respon tidak valid'));
-        }
-
-        // Ambil profil user dari Google
-        $userRes = \App\httpRequest('GET', 'https://www.googleapis.com/oauth2/v3/userinfo', [
-            'Authorization: Bearer ' . $tokenData['access_token'],
-        ]);
-        $userData = json_decode($userRes['body'], true) ?: [];
-        if ($userRes['status'] !== 200 || empty($userData['email'])) {
-            throw new RuntimeException('Gagal mengambil profil akun Google.');
-        }
-
-        $_SESSION['client_user'] = [
-            'name' => (string)($userData['name'] ?? ''),
-            'email' => (string)$userData['email'],
-            'picture' => (string)($userData['picture'] ?? ''),
-        ];
-
-        // Pulihkan konteks booking jika ada
-        $ctx = $_SESSION['client_oauth_context'] ?? [];
-        unset($_SESSION['client_oauth_context']);
-        $redirectUrl = $bookingBase . '?logged_in=1';
-        if (!empty($ctx['book'])) {
-            $redirectUrl .= '&service_id=' . (int)$ctx['book'];
-        }
-        if (!empty($ctx['booking_service'])) {
-            $redirectUrl .= '&booking_service=' . (int)$ctx['booking_service'];
-        }
-        if (!empty($ctx['service'])) {
-            $redirectUrl .= '&service=' . urlencode($ctx['service']);
-        }
-        if (!empty($ctx['date'])) {
-            $redirectUrl .= '&date=' . urlencode($ctx['date']);
-        }
-        if (!empty($ctx['time'])) {
-            $redirectUrl .= '&time=' . urlencode($ctx['time']);
-        }
-        if (!empty($ctx['embed'])) {
-            $redirectUrl .= '&embed=1';
-        }
-        header('Location: ' . $redirectUrl);
-        exit;
-    }
-
-    // 5. Booking Form Submission (POST)
+    // 4. Booking Form Submission (POST)
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-        if (!hash_equals($_SESSION['booking_csrf'], (string)($_POST['csrf'] ?? ''))) {
+        if (!bookingCsrfValid((string)($_POST['csrf'] ?? ''))) {
             throw new RuntimeException('Sesi tidak valid. Silakan muat ulang halaman.');
         }
         $name = trim((string)($_POST['name'] ?? ''));
@@ -370,8 +326,7 @@ try {
                 'form_data' => $formData,
             ]);
 
-            $_SESSION['booking_csrf'] = bin2hex(random_bytes(32));
-            $_SESSION['booking_confirmation'] = [
+            $confirmation = [
                 'id' => $booking['id'],
                 'name' => $booking['customer_name'],
                 'email' => $booking['customer_email'],
@@ -389,60 +344,65 @@ try {
                 'is_request' => true,
             ];
 
-            header('Location: ' . $bookingBase . '?booked=1&form=1' . ($embed ? '&embed=1' : '') . '&service_id=' . (int)$book['id']);
-            exit;
-        }
-
-        $booking = Booking::create([
-            'service_id' => (int)$book['id'],
-            'service' => (string)$book['name'],
-            'booking_service_id' => $bookingServiceId,
-            'booking_service_name' => $bookingService['name'] ?? (string)$book['name'],
-            'name' => $name,
-            'email' => $email,
-            'phone' => $phone,
-            'notes' => $notes,
-            'date' => $postDate,
-            'time' => $time,
-            'duration' => $duration,
-            'business_name' => $siteName,
-            'form_data' => $formData,
-        ]);
-
-        $_SESSION['booking_csrf'] = bin2hex(random_bytes(32));
-        $_SESSION['booking_confirmation'] = [
-            'id' => $booking['id'],
-            'name' => $booking['customer_name'],
-            'email' => $booking['customer_email'],
-            'phone' => $booking['customer_phone'],
-            'book' => $booking['service_name'],
-            'service' => $booking['booking_service_name'] ?: $booking['service_name'],
-            'date' => $booking['date'],
-            'time' => $booking['time'],
-            'duration' => $duration,
-            'google_admin_link' => $booking['google_admin_link'] ?? '',
-            'meet_link' => $booking['meet_link'] ?? '',
-            'meeting_mode' => $booking['meeting_mode'] ?? $serviceMeeting['mode'],
-            'meeting_location' => $serviceMeeting['location'],
-            'form_data' => $formData,
-            'is_google_user' => !empty($clientUser),
-        ];
-
-        // Email konfirmasi mandiri bersifat opsional (MAIL_ENABLED=1).
-        try {
-            Mailer::sendBookingConfirmation($booking + ['duration' => $duration], [
+            if (!$embed) {
+                $_SESSION['booking_confirmation'] = $confirmation;
+                header('Location: ' . $bookingBase . '?booked=1&form=1&service_id=' . (int)$book['id']);
+                exit;
+            }
+        } else {
+            $booking = Booking::create([
+                'service_id' => (int)$book['id'],
+                'service' => (string)$book['name'],
+                'booking_service_id' => $bookingServiceId,
+                'booking_service_name' => $bookingService['name'] ?? (string)$book['name'],
+                'name' => $name,
+                'email' => $email,
+                'phone' => $phone,
+                'notes' => $notes,
+                'date' => $postDate,
+                'time' => $time,
+                'duration' => $duration,
                 'business_name' => $siteName,
-                'meeting_location' => $serviceMeeting['location'],
+                'form_data' => $formData,
             ]);
-        } catch (Throwable $e) {
-            // Jangan gagalkan booking hanya karena email gagal terkirim.
-        }
 
-        header('Location: ' . $bookingBase . '?booked=1' . ($embed ? '&embed=1' : ''));
-        exit;
+            $confirmation = [
+                'id' => $booking['id'],
+                'name' => $booking['customer_name'],
+                'email' => $booking['customer_email'],
+                'phone' => $booking['customer_phone'],
+                'book' => $booking['service_name'],
+                'service' => $booking['booking_service_name'] ?: $booking['service_name'],
+                'date' => $booking['date'],
+                'time' => $booking['time'],
+                'duration' => $duration,
+                'google_admin_link' => $booking['google_admin_link'] ?? '',
+                'meet_link' => $booking['meet_link'] ?? '',
+                'meeting_mode' => $booking['meeting_mode'] ?? $serviceMeeting['mode'],
+                'meeting_location' => $serviceMeeting['location'],
+                'form_data' => $formData,
+                'is_google_user' => !empty($clientUser),
+            ];
+
+            // Email konfirmasi mandiri bersifat opsional (MAIL_ENABLED=1).
+            try {
+                Mailer::sendBookingConfirmation($booking + ['duration' => $duration], [
+                    'business_name' => $siteName,
+                    'meeting_location' => $serviceMeeting['location'],
+                ]);
+            } catch (Throwable $e) {
+                // Jangan gagalkan booking hanya karena email gagal terkirim.
+            }
+
+            if (!$embed) {
+                $_SESSION['booking_confirmation'] = $confirmation;
+                header('Location: ' . $bookingBase . '?booked=1');
+                exit;
+            }
+        }
     }
 
-    if ($currentBook) {
+    if (!$confirmation && $currentBook) {
         if ($selectedBookingServiceId > 0) {
             $available = Booking::slotsForBookingService($selectedDate, $selectedBookingServiceId);
         } else {
@@ -581,6 +541,67 @@ body {
 }
 .cal-grid.view-form {
   grid-template-columns: 340px 1fr;
+}
+.cal-grid.form-only {
+  grid-template-columns: 1fr;
+  min-height: auto;
+}
+.cal-grid.form-only .cal-form-pane {
+  max-width: 620px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 34px 38px 40px;
+}
+.form-only-head {
+  margin-bottom: 22px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--divider);
+}
+.form-only-org {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .6px;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+  margin-bottom: 6px;
+}
+.form-only-title {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -.5px;
+  line-height: 1.2;
+  color: var(--text-main);
+  margin: 0 0 8px;
+}
+.form-only-service {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+.form-only-service strong {
+  color: var(--text-main);
+  font-weight: 700;
+}
+.form-only-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.form-only-chip {
+  display: inline-flex;
+  align-items: center;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: #f8fafc;
+  border: 1px solid var(--card-border);
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+.cal-grid.form-only .booking-summary {
+  display: none;
 }
 
 /* Sidebar / Left Column */
@@ -1423,10 +1444,32 @@ body.is-embed .cal-page-footer {
   .cal-form-pane {
     padding: 24px 20px;
   }
+  .cal-grid.form-only .cal-form-pane {
+    max-width: none;
+    padding: 24px 20px 28px;
+  }
 }
 </style>
 </head>
 <body class="<?= $embed ? 'is-embed' : '' ?>">
+
+<?php if (!empty($clientUser) && !empty($_GET['popup'])): ?>
+<script>
+(function () {
+  var user = <?= json_encode([
+      'name' => (string)($clientUser['name'] ?? ''),
+      'email' => (string)($clientUser['email'] ?? ''),
+      'picture' => (string)($clientUser['picture'] ?? ''),
+  ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
+  try {
+    if (window.opener) {
+      window.opener.postMessage({ type: 'booking:google-login', user: user }, '*');
+    }
+  } catch (e) {}
+  window.close();
+})();
+</script>
+<?php endif; ?>
 
 <div class="cal-container">
   <?php if ($notice): ?>
@@ -1466,6 +1509,7 @@ body.is-embed .cal-page-footer {
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
             <span><?= ($__reqBook !== '' && $__reqBook !== $confirmation['service']) ? h($__reqBook) . ' — ' : '' ?><?= h($confirmation['service']) ?> (<?= (int)$confirmation['duration'] ?> menit)</span>
           </div>
+          <?php if (empty($confirmation['is_request'])): ?>
           <div class="confirm-row">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
             <span>
@@ -1476,6 +1520,7 @@ body.is-embed .cal-page-footer {
               <?php endif; ?>
             </span>
           </div>
+          <?php endif; ?>
           <div class="confirm-row">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
             <span>Jadwal: <strong>menunggu konfirmasi admin</strong></span>
@@ -1573,7 +1618,7 @@ body.is-embed .cal-page-footer {
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
           Buka di Google Calendar
         </a>
-        <a href="<?= h($bookingBase) ?>" class="btn-reset">Jadwalkan Sesi Lain</a>
+        <a href="<?= h($bookingBase . ($embed ? '?embed=1' . ($formOnly ? '&form=1' : '') . '&service_id=' . (int)($currentBook['id'] ?? 0) : '')) ?>" class="btn-reset"><?= $formOnly ? 'Kirim Permintaan Lain' : 'Jadwalkan Sesi Lain' ?></a>
       </div>
     </div>
     <?php endif; ?>
@@ -1581,8 +1626,9 @@ body.is-embed .cal-page-footer {
   <?php else: ?>
 
     <!-- MAIN BOOKING WIDGET -->
-    <div class="cal-grid<?= $formOnly ? ' view-form' : '' ?>" id="calGrid">
+    <div class="cal-grid<?= $formOnly ? ' view-form form-only' : '' ?>" id="calGrid">
       
+      <?php if (!$formOnly): ?>
       <!-- LEFT SIDEBAR -->
       <aside class="cal-sidebar">
         <div class="brand-badge">
@@ -1689,6 +1735,7 @@ body.is-embed .cal-page-footer {
           <?= h($formOnly ? 'Isi formulir di samping. Admin akan menghubungi Anda untuk menentukan jadwal.' : $bookingIntro) ?>
         </div>
       </aside>
+      <?php endif; ?>
 
       <?php if (!$formOnly): ?>
       <!-- CENTER STEP: DATE PICKER -->
@@ -1734,7 +1781,52 @@ body.is-embed .cal-page-footer {
         </button>
         <?php endif; ?>
 
-        <h2 class="form-heading"><?= $formOnly ? 'Kirim Permintaan Booking' : 'Masukkan Detail Anda' ?></h2>
+        <?php if ($formOnly): ?>
+        <div class="form-only-head">
+          <span class="form-only-org"><?= h($siteName) ?></span>
+          <h1 class="form-only-title">Kirim Permintaan Booking</h1>
+          <p class="form-only-service">
+            <strong id="formOnlyServiceName"><?= h($selectedServiceName) ?></strong><span id="formOnlyServiceDesc"><?php $__foDesc = (string)($currentBookingService['description'] ?? $currentBook['description'] ?? ''); ?><?= $__foDesc !== '' ? ' — ' . h($__foDesc) : '' ?></span>
+          </p>
+          <div class="form-only-meta">
+            <span class="form-only-chip" id="formOnlyDuration"><?= (int)$selectedServiceDuration ?> menit</span>
+            <span class="form-only-chip">Jadwal menyusul</span>
+            <span class="form-only-chip">Admin akan menghubungi Anda</span>
+          </div>
+
+          <?php if (count($services) > 1 && !$embed): ?>
+            <div class="service-selector">
+              <label class="service-label" for="bookSelect">Tipe Booking</label>
+              <select id="bookSelect" class="select-styled">
+                <?php foreach ($services as $s): ?>
+                  <option value="<?= (int)$s['id'] ?>" <?= ((int)$s['id'] === (int)($currentBook['id'] ?? 0)) ? 'selected' : '' ?>>
+                    <?= h($s['name']) ?>
+                  </option>
+                <?php endforeach; ?>
+              </select>
+            </div>
+          <?php endif; ?>
+
+          <div class="service-selector" <?= count($bookServices) <= 1 ? 'style="display:none"' : '' ?>>
+            <label class="service-label" for="serviceSelect">Pilih Layanan</label>
+            <select id="serviceSelect" class="select-styled" data-book-description="<?= h((string)($currentBook['description'] ?? '')) ?>" <?= count($bookServices) <= 1 ? 'disabled' : '' ?>>
+              <?php if (!$bookServices): ?>
+                <option value="0" data-name="<?= h((string)($currentBook['name'] ?? '')) ?>" data-duration="<?= (int)($currentBook['duration'] ?? 30) ?>" data-description="<?= h((string)($currentBook['description'] ?? '')) ?>">
+                  <?= h((string)($currentBook['name'] ?? '')) ?> (<?= (int)($currentBook['duration'] ?? 30) ?>m)
+                </option>
+              <?php else: ?>
+                <?php foreach ($bookServices as $bs): ?>
+                  <option value="<?= (int)$bs['id'] ?>" data-name="<?= h($bs['name']) ?>" data-duration="<?= (int)$bs['duration'] ?>" data-description="<?= h((string)($bs['description'] ?? '')) ?>" <?= ((int)$bs['id'] === $selectedBookingServiceId) ? 'selected' : '' ?>>
+                    <?= h($bs['name']) ?> (<?= (int)$bs['duration'] ?>m)
+                  </option>
+                <?php endforeach; ?>
+              <?php endif; ?>
+            </select>
+          </div>
+        </div>
+        <?php endif; ?>
+
+        <h2 class="form-heading"<?= $formOnly ? ' style="display:none"' : '' ?>><?= $formOnly ? 'Kirim Permintaan Booking' : 'Masukkan Detail Anda' ?></h2>
 
         <div class="booking-summary" id="bookingSummary">
           <?php if (!$embed): ?>
@@ -1790,7 +1882,7 @@ body.is-embed .cal-page-footer {
         <?php endif; ?>
 
         <form method="post" id="calBookingForm" novalidate>
-          <input type="hidden" name="csrf" value="<?= h($_SESSION['booking_csrf']) ?>">
+          <input type="hidden" name="csrf" value="<?= h($bookingCsrf) ?>">
           <?php if ($formOnly): ?><input type="hidden" name="form_only" value="1"><?php endif; ?>
           <input type="hidden" name="service_id" id="formInputBookId" value="<?= (int)($currentBook['id'] ?? 0) ?>">
           <input type="hidden" name="booking_service_id" id="formInputBookingServiceId" value="<?= $selectedBookingServiceId ?>">
@@ -1930,6 +2022,7 @@ body.is-embed .cal-page-footer {
   if (!gridEl) return;
 
   function selectedServiceOption() {
+    if (!serviceSelect) return null;
     return serviceSelect.options[serviceSelect.selectedIndex];
   }
 
@@ -2117,17 +2210,54 @@ body.is-embed .cal-page-footer {
     setStep('time');
   }
 
-  // Google Login Button handler: sertakan book, layanan, date, time
+  // Google Login Button handler: sertakan book, layanan, date, time.
+  // Di embed, buka popup (bukan navigasi iframe) karena Google menolak
+  // ditampilkan dalam iframe dan cookie sesi pihak ketiga sering diblokir.
   if (googleLoginBtn) {
     googleLoginBtn.addEventListener('click', (e) => {
       e.preventDefault();
       const selectedOpt = selectedServiceOption();
+      if (!selectedOpt) return;
       const s = encodeURIComponent(selectedOpt.dataset.name || selectedOpt.textContent.trim());
       const d = encodeURIComponent(selectedDate);
       const t = encodeURIComponent(selectedTime || '');
-      location.href = `<?= h($bookingBase) ?>?action=login_google&service_id=${currentBookId}&booking_service=${encodeURIComponent(selectedOpt.value)}&service=${s}&date=${d}&time=${t}`;
+      const qs = `?action=login_google&service_id=${currentBookId}&booking_service=${encodeURIComponent(selectedOpt.value)}&service=${s}&date=${d}&time=${t}`;
+      const isEmbed = <?= $embed ? 'true' : 'false' ?>;
+      const appBase = <?= json_encode(rtrim((string)env('APP_URL', ''), '/')) ?>;
+      const origin = appBase || location.origin;
+      if (isEmbed) {
+        const w = 520, h = 640;
+        const left = Math.max(0, Math.round((screen.width - w) / 2));
+        const top = Math.max(0, Math.round((screen.height - h) / 2));
+        window.open(origin + `<?= h($bookingBase) ?>` + qs + '&popup=1', 'booking-google-login', `width=${w},height=${h},left=${left},top=${top}`);
+      } else {
+        // Pastikan login dimulai dari origin kanonik (APP_URL) agar cookie
+        // session dan redirect URI Google tetap cocok.
+        location.href = (appBase && location.origin !== appBase ? appBase : '') + `<?= h($bookingBase) ?>` + qs;
+      }
     });
   }
+
+  // Terima data login Google dari popup (mode embed).
+  const allowedLoginOrigin = <?= json_encode(rtrim((string)env('APP_URL', ''), '/')) ?>;
+  window.addEventListener('message', (event) => {
+    if (allowedLoginOrigin && event.origin !== allowedLoginOrigin) return;
+    if (!event.data || event.data.type !== 'booking:google-login' || !event.data.user) return;
+    const u = event.data.user;
+    const nameEl = document.getElementById('userName');
+    const emailEl = document.getElementById('userEmail');
+    if (nameEl && !nameEl.value) nameEl.value = u.name || '';
+    if (emailEl && !emailEl.value) emailEl.value = u.email || '';
+    const box = document.querySelector('.google-auth-box');
+    if (box) {
+      const esc = (v) => String(v || '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      const initial = (u.name || 'G').charAt(0).toUpperCase();
+      box.innerHTML = '<div class="logged-in-badge"><div class="user-identity">' +
+        '<div class="user-avatar-initial">' + esc(initial) + '</div>' +
+        '<div class="user-meta-txt"><strong>' + esc(u.name || 'Akun Google') + '</strong>' +
+        '<span>' + esc(u.email || '') + '</span></div></div></div>';
+    }
+  });
 
   // Events
   if (prevMonthBtn) prevMonthBtn.addEventListener('click', () => {
@@ -2140,20 +2270,32 @@ body.is-embed .cal-page-footer {
     renderCalendar();
   });
 
-  serviceSelect.addEventListener('change', () => {
-    const selectedOpt = selectedServiceOption();
-    const serviceName = selectedOpt.dataset.name || selectedOpt.textContent.trim();
-    displayServiceName.textContent = serviceName;
-    displayDuration.textContent = selectedOpt.dataset.duration + ' Menit';
-    if (displayServiceDescription) {
-      displayServiceDescription.textContent = selectedOpt.dataset.description || serviceSelect.dataset.bookDescription || '';
-    }
-    if (sumService) sumService.textContent = serviceName;
-    if (sumDuration) sumDuration.textContent = selectedOpt.dataset.duration + ' menit';
-    if (inputService) inputService.value = serviceName;
-    if (inputBookingServiceId) inputBookingServiceId.value = selectedOpt.value;
-    if (!formOnly) loadSlots();
-  });
+  if (serviceSelect) {
+    serviceSelect.addEventListener('change', () => {
+      const selectedOpt = selectedServiceOption();
+      if (!selectedOpt) return;
+      const serviceName = selectedOpt.dataset.name || selectedOpt.textContent.trim();
+      if (displayServiceName) displayServiceName.textContent = serviceName;
+      if (displayDuration) displayDuration.textContent = selectedOpt.dataset.duration + ' Menit';
+      if (displayServiceDescription) {
+        displayServiceDescription.textContent = selectedOpt.dataset.description || serviceSelect.dataset.bookDescription || '';
+      }
+      if (sumService) sumService.textContent = serviceName;
+      if (sumDuration) sumDuration.textContent = selectedOpt.dataset.duration + ' menit';
+      if (inputService) inputService.value = serviceName;
+      if (inputBookingServiceId) inputBookingServiceId.value = selectedOpt.value;
+
+      const foName = document.getElementById('formOnlyServiceName');
+      const foDesc = document.getElementById('formOnlyServiceDesc');
+      const foDuration = document.getElementById('formOnlyDuration');
+      const foDescription = selectedOpt.dataset.description || (serviceSelect ? serviceSelect.dataset.bookDescription : '') || '';
+      if (foName) foName.textContent = serviceName;
+      if (foDesc) foDesc.textContent = foDescription !== '' ? ' — ' + foDescription : '';
+      if (foDuration) foDuration.textContent = selectedOpt.dataset.duration + ' menit';
+
+      if (!formOnly) loadSlots();
+    });
+  }
 
   if (bookSelect) {
     bookSelect.addEventListener('change', () => {

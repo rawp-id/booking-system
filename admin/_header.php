@@ -17,7 +17,7 @@ $__publicUrl = App\Tenant::url('');
 <html lang="id">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Admin — <?= h($__siteName) ?></title>
+<title>Admin | <?= h($__siteName) ?></title>
 <style>
 :root{
   --ink:#16181d;--muted:#5f6b7a;--line:#e4e7ec;--line-strong:#cdd3db;

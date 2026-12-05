@@ -350,7 +350,7 @@ Build menghasilkan satu `theme/landing-astro/index.html` (CSS/JS inline). Karena
 2. Buat OAuth Client ID (tipe Web Application).
 3. Daftarkan redirect URI:
    - Admin: sesuai `GOOGLE_REDIRECT_URI` (contoh `http://127.0.0.1:8080/admin/calendar.php`).
-   - Pelanggan: sesuai `GOOGLE_CLIENT_REDIRECT_URI` (contoh `http://127.0.0.1:8080/b/nama-bisnis/booking`).
+   - Pelanggan: satu URL universal untuk semua bisnis, sesuai `GOOGLE_CLIENT_REDIRECT_URI` (contoh `http://127.0.0.1:8080/oauth/google`).
 4. Isi `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, dan redirect URI di `.env`.
 5. Buka **Admin → Integrasi Google → Hubungkan Google Calendar**, lalu berikan izin.
 6. Setiap bisnis menyimpan tokennya sendiri di `storage/google/business-{id}.json` (sebaiknya di luar web root).

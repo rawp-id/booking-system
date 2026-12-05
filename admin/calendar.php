@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/_init.php';
+require_once __DIR__ . '/../src/GoogleClient.php';
 requireAdmin();
 
 use App\Calendar;
@@ -105,6 +106,21 @@ require __DIR__ . '/_header.php';
       </form>
       <p class="field__hint">Setelah klik, Anda akan diarahkan ke Google untuk memberikan izin akses kalender.</p>
     <?php endif; ?>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel__head">
+    <h3>Redirect URI OAuth</h3>
+  </div>
+  <div class="panel__body">
+    <p class="muted" style="margin:0 0 12px">Daftarkan URL berikut di Google Cloud Console pada OAuth Client yang sama.</p>
+    <dl class="detail-list">
+      <dt>Login pelanggan (universal)</dt>
+      <dd><code><?= h(App\GoogleClient::redirectUri()) ?></code></dd>
+      <dt>Hubungkan kalender admin</dt>
+      <dd><code><?= h((string)env('GOOGLE_REDIRECT_URI', '')) ?></code></dd>
+    </dl>
   </div>
 </section>
 
