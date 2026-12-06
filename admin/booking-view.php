@@ -7,13 +7,23 @@ declare(strict_types=1);
 require_once __DIR__ . '/_init.php';
 requireAdmin();
 
-use App\{Activity, Booking, Tenant};
+use App\{Activity, Booking, Cms, Tenant};
 
 $id = (int)($_GET['id'] ?? 0);
 $booking = $id > 0 ? Booking::find($id) : null;
 
 $message = '';
-$notice = isset($_GET['meet']) ? 'Link Google Meet berhasil dibuat.' : '';
+$notice = '';
+if (isset($_GET['meet'])) {
+    $notice = 'Link Google Meet berhasil dibuat.';
+}
+if (isset($_GET['scheduled'])) {
+    $notice = 'Jadwal booking disimpan dan status menjadi Terkonfirmasi.';
+}
+if (isset($_GET['status_saved'])) {
+    $notice = 'Status booking diperbarui.';
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $booking) {
     if (!adminCsrfValid()) {
         $message = 'Sesi tidak valid. Muat ulang halaman lalu coba lagi.';
@@ -30,7 +40,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $booking) {
         } catch (Throwable $e) {
             $message = $e->getMessage();
         }
-    } elseif (!empty($_POST['meet'])) {
+    } elseif (isset($_POST['save_status'])) {
+        try {
+            $newStatus = (string)($_POST['status'] ?? '');
+            $updated = Booking::updateStatus($id, $newStatus);
+            Activity::log('booking.status', 'Mengubah status booking ' . $updated['customer_name'] . ' menjadi ' . $newStatus, [
+                'business_id' => Tenant::id(),
+                'target_type' => 'booking',
+                'target_id' => $id,
+            ]);
+            $_SESSION['admin_csrf'] = bin2hex(random_bytes(32));
+            header('Location: booking-view.php?id=' . $id . '&status_saved=1');
+            exit;
+        } catch (Throwable $e) {
+            $message = $e->getMessage();
+        }
+    } elseif (isset($_POST['save_schedule'])) {
+        try {
+            $updated = Booking::setSchedule($id, (string)($_POST['date'] ?? ''), (string)($_POST['time'] ?? ''), (int)($_POST['duration'] ?? 0), !empty($_POST['meet']));
+            Activity::log('booking.schedule', 'Mengatur jadwal booking ' . $updated['customer_name'] . ' menjadi ' . $updated['date'] . ' ' . $updated['time'], [
+                'business_id' => Tenant::id(),
+                'target_type' => 'booking',
+                'target_id' => $id,
+            ]);
+            $_SESSION['admin_csrf'] = bin2hex(random_bytes(32));
+            header('Location: booking-view.php?id=' . $id . '&scheduled=1');
+            exit;
+        } catch (Throwable $e) {
+            $message = $e->getMessage();
+        }
+    } elseif (!empty($_POST['generate_meet'])) {
         try {
             $updated = Booking::generateMeetLink($id);
             Activity::log('booking.meet', 'Membuat link Google Meet untuk booking ' . $updated['customer_name'] . ' (' . $updated['date'] . ' ' . $updated['time'] . ')', [
@@ -82,6 +121,7 @@ if (!is_array($formData)) {
 $status = (string)$booking['status'];
 $statusLabels = ['confirmed' => 'Terkonfirmasi', 'cancelled' => 'Dibatalkan', 'pending' => 'Menunggu'];
 $isOnline = (string)($booking['meeting_mode'] ?? '') !== 'offline';
+$autoMeetSetting = Cms::setting('auto_meet', '1') === '1';
 
 $serviceRow = (int)($booking['service_id'] ?? 0) > 0 ? Booking::findService((int)$booking['service_id']) : null;
 $meeting = Booking::meetingSettings($serviceRow);
@@ -110,7 +150,7 @@ require __DIR__ . '/_header.php';
     <?php if (empty($booking['meet_link']) && $status !== 'cancelled' && trim((string)$booking['date']) !== ''): ?>
       <form method="post">
         <?= adminCsrfInput() ?>
-        <input type="hidden" name="meet" value="1">
+        <input type="hidden" name="generate_meet" value="1">
         <button class="btn primary" type="submit">Buat Google Meet</button>
       </form>
     <?php endif; ?>
@@ -193,6 +233,57 @@ require __DIR__ . '/_header.php';
     </div>
   </section>
 </div>
+
+<section class="panel" id="kelola-booking">
+  <div class="panel__head"><h3>Kelola booking</h3></div>
+  <div class="panel__body">
+    <div class="two-col">
+      <form method="post" class="form-section" style="margin:0">
+        <h4 class="form-section__title">Ubah status</h4>
+        <?= adminCsrfInput() ?>
+        <input type="hidden" name="save_status" value="1">
+        <div class="field">
+          <label class="field__label" for="bookingStatus">Status booking</label>
+          <select id="bookingStatus" name="status">
+            <option value="pending" <?= $status === 'pending' ? 'selected' : '' ?>>Menunggu</option>
+            <option value="confirmed" <?= $status === 'confirmed' ? 'selected' : '' ?>>Terkonfirmasi</option>
+            <option value="cancelled" <?= $status === 'cancelled' ? 'selected' : '' ?>>Dibatalkan</option>
+          </select>
+          <div class="field__hint">Status Terkonfirmasi membutuhkan jadwal. Atur jadwal terlebih dahulu bila booking belum punya tanggal.</div>
+        </div>
+        <div><button class="btn primary" type="submit">Simpan status</button></div>
+      </form>
+
+      <form method="post" class="form-section" style="margin:0">
+        <h4 class="form-section__title">Atur jadwal</h4>
+        <?= adminCsrfInput() ?>
+        <input type="hidden" name="save_schedule" value="1">
+        <div class="form-grid">
+          <div class="field">
+            <label class="field__label" for="bookingDate">Tanggal</label>
+            <input id="bookingDate" name="date" type="date" value="<?= h((string)$booking['date']) ?>" required>
+          </div>
+          <div class="field">
+            <label class="field__label" for="bookingTime">Jam</label>
+            <input id="bookingTime" name="time" type="time" value="<?= h(substr((string)$booking['time'], 0, 5)) ?>" required>
+          </div>
+          <div class="field">
+            <label class="field__label" for="bookingDuration">Durasi (menit)</label>
+            <input id="bookingDuration" name="duration" type="number" min="5" step="5" value="<?= $durationMin > 0 ? (int)$durationMin : '' ?>" placeholder="Ikuti durasi layanan">
+          </div>
+          <div class="field">
+            <span class="field__label">Pertemuan</span>
+            <label class="check">
+              <input type="checkbox" name="meet" value="1" <?= $autoMeetSetting && $isOnline && empty($booking['meet_link']) ? 'checked' : '' ?>>
+              <span>Buat link Google Meet<small>Jika Google Calendar terhubung.</small></span>
+            </label>
+          </div>
+        </div>
+        <div><button class="btn primary" type="submit">Simpan jadwal &amp; konfirmasi</button></div>
+      </form>
+    </div>
+  </div>
+</section>
 
 <section class="panel">
   <div class="panel__head"><h3>Jawaban formulir</h3></div>

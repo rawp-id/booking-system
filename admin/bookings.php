@@ -3,7 +3,9 @@ declare(strict_types=1);
 require_once __DIR__ . '/_init.php';
 requireAdmin();
 
-use App\{Activity, Booking, Db, Tenant};
+use App\{Activity, Booking, Cms, Db, Tenant};
+
+$autoMeetSetting = Cms::setting('auto_meet', '1') === '1';
 
 // Basis URL publik untuk generator link booking.
 $linkBase = rtrim((string)env('APP_URL', ''), '/');
@@ -66,12 +68,60 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['meet_id'])) {
     }
 }
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['manage_id'])) {
+    if (!adminCsrfValid()) {
+        $error = 'Sesi tidak valid. Muat ulang halaman lalu coba lagi.';
+    } else {
+        $manageId = (int)$_POST['manage_id'];
+        try {
+            if (isset($_POST['save_status'])) {
+                $newStatus = (string)($_POST['status'] ?? '');
+                $updated = Booking::updateStatus($manageId, $newStatus);
+                Activity::log('booking.status', 'Mengubah status booking ' . $updated['customer_name'] . ' menjadi ' . $newStatus, [
+                    'business_id' => Tenant::id(),
+                    'target_type' => 'booking',
+                    'target_id' => $manageId,
+                ]);
+                $_SESSION['admin_csrf'] = bin2hex(random_bytes(32));
+                $target = $statusFilter === 'all' ? 'all' : $newStatus;
+                header('Location: bookings.php?status=' . urlencode($target) . '&status_saved=1');
+                exit;
+            }
+
+            if (isset($_POST['save_schedule'])) {
+                $updated = Booking::setSchedule($manageId, (string)($_POST['date'] ?? ''), (string)($_POST['time'] ?? ''), (int)($_POST['duration'] ?? 0), !empty($_POST['meet']));
+                Activity::log('booking.schedule', 'Mengatur jadwal booking ' . $updated['customer_name'] . ' menjadi ' . $updated['date'] . ' ' . $updated['time'], [
+                    'business_id' => Tenant::id(),
+                    'target_type' => 'booking',
+                    'target_id' => $manageId,
+                ]);
+                $_SESSION['admin_csrf'] = bin2hex(random_bytes(32));
+                $target = $statusFilter === 'all' ? 'all' : 'confirmed';
+                header('Location: bookings.php?status=' . urlencode($target) . '&scheduled=1');
+                exit;
+            }
+
+            throw new RuntimeException('Aksi tidak dikenali.');
+        } catch (Throwable $e) {
+            $error = $e->getMessage();
+        }
+    }
+}
+
 if (isset($_GET['cancelled'])) {
     $message = 'Booking dibatalkan.';
 }
 
 if (isset($_GET['meet'])) {
     $message = 'Link Google Meet berhasil dibuat.';
+}
+
+if (isset($_GET['status_saved'])) {
+    $message = 'Status booking diperbarui.';
+}
+
+if (isset($_GET['scheduled'])) {
+    $message = 'Jadwal booking disimpan dan status menjadi Terkonfirmasi.';
 }
 
 $counts = [
@@ -259,6 +309,10 @@ require __DIR__ . '/_header.php';
             $__svcName = trim((string)($b['booking_service_name'] ?? ''));
             $__status = (string)$b['status'];
             $__isOnline = (string)($b['meeting_mode'] ?? '') !== 'offline';
+            $__duration = 0;
+            if (!empty($b['start_at']) && !empty($b['end_at'])) {
+                $__duration = (int)round((strtotime((string)$b['end_at']) - strtotime((string)$b['start_at'])) / 60);
+            }
         ?>
           <tr>
             <td>
@@ -292,6 +346,15 @@ require __DIR__ . '/_header.php';
             <td data-label="Dibuat" class="muted" style="font-size:12px;white-space:nowrap"><?= h(adminDateTime((string)$b['created_at'])) ?></td>
             <td data-label="Aksi">
               <div class="row-actions">
+                <button type="button" class="btn small primary" data-manage-open
+                  data-id="<?= (int)$b['id'] ?>"
+                  data-name="<?= h((string)$b['customer_name']) ?>"
+                  data-status="<?= h($__status) ?>"
+                  data-date="<?= h((string)$b['date']) ?>"
+                  data-time="<?= h(substr((string)$b['time'], 0, 5)) ?>"
+                  data-duration="<?= $__duration > 0 ? $__duration : '' ?>"
+                  data-online="<?= $__isOnline ? '1' : '0' ?>"
+                  data-meet="<?= !empty($b['meet_link']) ? '1' : '0' ?>">Kelola</button>
                 <a class="btn small" href="booking-view.php?id=<?= (int)$b['id'] ?>">Lihat</a>
                 <?php if (!empty($b['meet_link'])): ?>
                   <a class="btn small" href="<?= h($b['meet_link']) ?>" target="_blank" rel="noopener">Meet</a>
@@ -379,6 +442,67 @@ require __DIR__ . '/_header.php';
     </div>
   </div>
 </div>
+<div class="modal" id="manageModal" hidden>
+  <div class="modal__panel" role="dialog" aria-modal="true" aria-label="Kelola booking">
+    <div class="modal__head">
+      <strong id="manageTitle">Kelola booking</strong>
+      <button type="button" class="icon-btn" data-manage-close aria-label="Tutup">×</button>
+    </div>
+    <div class="modal__body">
+      <div class="form-section" style="margin-top:0">
+        <h4 class="form-section__title">Ubah status</h4>
+        <form method="post">
+          <?= adminCsrfInput() ?>
+          <input type="hidden" name="manage_id" data-manage-id>
+          <input type="hidden" name="save_status" value="1">
+          <div class="field">
+            <label class="field__label" for="manageStatus">Status booking</label>
+            <select id="manageStatus" name="status">
+              <option value="pending">Menunggu</option>
+              <option value="confirmed">Terkonfirmasi</option>
+              <option value="cancelled">Dibatalkan</option>
+            </select>
+            <div class="field__hint">Status Terkonfirmasi membutuhkan jadwal. Gunakan formulir jadwal di bawah untuk mengatur waktu sekaligus mengonfirmasi.</div>
+          </div>
+          <button class="btn primary" type="submit">Simpan status</button>
+        </form>
+      </div>
+      <div class="form-section">
+        <h4 class="form-section__title">Atur jadwal</h4>
+        <form method="post">
+          <?= adminCsrfInput() ?>
+          <input type="hidden" name="manage_id" data-manage-id>
+          <input type="hidden" name="save_schedule" value="1">
+          <div class="form-grid">
+            <div class="field">
+              <label class="field__label" for="manageDate">Tanggal</label>
+              <input id="manageDate" name="date" type="date" required>
+            </div>
+            <div class="field">
+              <label class="field__label" for="manageTime">Jam</label>
+              <input id="manageTime" name="time" type="time" required>
+            </div>
+            <div class="field">
+              <label class="field__label" for="manageDuration">Durasi (menit)</label>
+              <input id="manageDuration" name="duration" type="number" min="5" step="5" placeholder="Ikuti durasi layanan">
+            </div>
+            <div class="field">
+              <span class="field__label">Pertemuan</span>
+              <label class="check">
+                <input id="manageMeet" type="checkbox" name="meet" value="1">
+                <span>Buat link Google Meet<small>Jika Google Calendar terhubung.</small></span>
+              </label>
+            </div>
+          </div>
+          <div class="actions-row" style="margin-top:4px">
+            <button class="btn primary" type="submit">Simpan jadwal &amp; konfirmasi</button>
+            <a class="btn" id="manageDetailLink" href="booking-view.php">Buka detail</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
 <script>
 (function () {
   var modal = document.getElementById('linkModal');
@@ -387,6 +511,40 @@ require __DIR__ . '/_header.php';
   document.addEventListener('click', function (e) {
     if (e.target.closest('[data-link-open]')) { modal.hidden = false; return; }
     if (e.target.closest('[data-link-close]') || e.target === modal) { modal.hidden = true; }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !modal.hidden) modal.hidden = true;
+  });
+})();
+(function () {
+  var modal = document.getElementById('manageModal');
+  if (!modal) return;
+  var title = document.getElementById('manageTitle');
+  var status = document.getElementById('manageStatus');
+  var date = document.getElementById('manageDate');
+  var time = document.getElementById('manageTime');
+  var duration = document.getElementById('manageDuration');
+  var meet = document.getElementById('manageMeet');
+  var detail = document.getElementById('manageDetailLink');
+  var ids = modal.querySelectorAll('[data-manage-id]');
+  var autoMeet = <?= $autoMeetSetting ? 'true' : 'false' ?>;
+
+  document.addEventListener('click', function (e) {
+    var open = e.target.closest('[data-manage-open]');
+    if (open) {
+      var d = open.dataset;
+      title.textContent = 'Kelola booking — ' + d.name;
+      ids.forEach(function (input) { input.value = d.id; });
+      status.value = d.status || 'pending';
+      date.value = d.date || '';
+      time.value = d.time || '';
+      duration.value = d.duration || '';
+      meet.checked = autoMeet && d.online === '1' && d.meet !== '1';
+      detail.href = 'booking-view.php?id=' + encodeURIComponent(d.id) + '#kelola-booking';
+      modal.hidden = false;
+      return;
+    }
+    if (e.target.closest('[data-manage-close]') || e.target === modal) { modal.hidden = true; }
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && !modal.hidden) modal.hidden = true;

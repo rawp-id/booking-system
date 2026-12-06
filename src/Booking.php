@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace App;
 
+require_once __DIR__ . '/Mailer.php';
+
 use DateTimeImmutable;
 use DateTimeZone;
 use DateTimeInterface;
@@ -799,7 +801,11 @@ class Booking
                 // gagal menghapus event Google tetap lanjutkan status lokal
             }
         }
-        Db::affect('UPDATE bookings SET status = "cancelled" WHERE id = :id AND business_id = :bid', [':id' => $id, ':bid' => self::bid()]);
+        Db::affect(
+            'UPDATE bookings SET status = "cancelled", meet_link = "", google_event_id = NULL, google_admin_link = ""
+             WHERE id = :id AND business_id = :bid',
+            [':id' => $id, ':bid' => self::bid()]
+        );
     }
 
     /**
@@ -969,6 +975,257 @@ class Booking
         return self::find($id) ?? $row;
     }
 
+    /**
+     * Ubah status booking tanpa mengubah jadwal.
+     * Status "confirmed" mensyaratkan booking sudah punya tanggal dan jam.
+     */
+    public static function updateStatus(int $id, string $status): array
+    {
+        if (!in_array($status, ['pending', 'confirmed', 'cancelled'], true)) {
+            throw new RuntimeException('Status booking tidak valid.');
+        }
+        $row = self::find($id);
+        if (!$row) {
+            throw new RuntimeException('Booking tidak ditemukan.');
+        }
+        if ($status === 'cancelled') {
+            self::cancel($id);
+            return self::find($id) ?? $row;
+        }
+        if ($status === 'confirmed' && (trim((string)$row['date']) === '' || trim((string)$row['time']) === '')) {
+            throw new RuntimeException('Atur tanggal dan jam terlebih dahulu sebelum mengonfirmasi booking.');
+        }
+
+        $sql = 'UPDATE bookings SET status = :status';
+        if ((string)$row['status'] === 'cancelled') {
+            // Pastikan referensi event lama (termasuk data sebelum fitur ini) bersih.
+            $sql .= ', google_event_id = NULL, google_admin_link = "", meet_link = ""';
+        }
+        $sql .= ' WHERE id = :id AND business_id = :bid';
+
+        Db::affect($sql, [
+            ':status' => $status,
+            ':id' => $id,
+            ':bid' => self::bid(),
+        ]);
+
+        return self::find($id) ?? $row;
+    }
+
+    /**
+     * Atur ulang jadwal booking. Jadwal yang disimpan otomatis mengonfirmasi
+     * booking dan menyinkronkan event Google Calendar bila terhubung.
+     */
+    public static function setSchedule(int $id, string $date, string $time, ?int $duration = null, bool $wantMeet = false, ?Calendar $calendar = null): array
+    {
+        $row = self::find($id);
+        if (!$row) {
+            throw new RuntimeException('Booking tidak ditemukan.');
+        }
+        $date = trim($date);
+        $time = substr(trim($time), 0, 5);
+        $tz = self::tz();
+
+        $d = DateTimeImmutable::createFromFormat('!Y-m-d', $date, $tz);
+        if (!$d || $d->format('Y-m-d') !== $date) {
+            throw new RuntimeException('Tanggal tidak valid.');
+        }
+        if (!preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $time)) {
+            throw new RuntimeException('Jam booking tidak valid.');
+        }
+
+        // Event lama sudah dihapus saat pembatalan; jangan pakai referensinya.
+        if ((string)$row['status'] === 'cancelled') {
+            $row['meet_link'] = '';
+            $row['google_event_id'] = '';
+            $row['google_admin_link'] = '';
+        }
+
+        $book = self::findService((int)$row['service_id']);
+        if (!$book) {
+            throw new RuntimeException('Tipe booking tidak ditemukan.');
+        }
+        // Admin boleh menjadwalkan melebihi batas maksimum milik pelanggan.
+        self::validateDate($date, $book, false);
+
+        $duration = $duration !== null ? (int)$duration : 0;
+        if ($duration <= 0) {
+            $duration = self::bookingDuration($row, $book);
+        }
+
+        $availability = self::availability($book);
+        $start = new DateTimeImmutable($date . ' ' . $time, $tz);
+        $end = $start->modify('+' . $duration . ' minutes');
+        $open = new DateTimeImmutable($date . ' ' . $availability['open'], $tz);
+        $close = new DateTimeImmutable($date . ' ' . $availability['close'], $tz);
+        if ($start < $open || $end > $close) {
+            throw new RuntimeException('Jam di luar waktu ketersediaan (' . $availability['open'] . '–' . $availability['close'] . ').');
+        }
+        if ($start < new DateTimeImmutable('now', $tz)) {
+            throw new RuntimeException('Waktu yang dipilih sudah lewat.');
+        }
+
+        $clash = Db::find(
+            'SELECT id FROM bookings WHERE business_id = :bid AND id != :id AND date = :date
+                AND status != "cancelled" AND start_at < :end AND end_at > :start',
+            [
+                ':bid' => self::bid(),
+                ':id' => $id,
+                ':date' => $date,
+                ':start' => $start->format(DateTimeInterface::RFC3339),
+                ':end' => $end->format(DateTimeInterface::RFC3339),
+            ]
+        );
+        if ($clash) {
+            throw new RuntimeException('Slot bertabrakan dengan booking lain. Pilih jam lain.');
+        }
+
+        $meeting = self::meetingSettings($book);
+        // Meminta link Meet berarti pertemuan diubah menjadi online.
+        $meetingMode = $wantMeet ? 'online' : $meeting['mode'];
+        $meetingLocation = $meeting['location'];
+        $serviceLabel = (string)$book['name'];
+        $bookingServiceName = trim((string)($row['booking_service_name'] ?? ''));
+        if ($bookingServiceName !== '' && $bookingServiceName !== (string)$book['name']) {
+            $serviceLabel .= ' — ' . $bookingServiceName;
+        }
+
+        $withMeet = $wantMeet && trim((string)($row['meet_link'] ?? '')) === '';
+
+        $sync = self::syncCalendarEvent($row, $start, $end, $serviceLabel, $meetingMode, $meetingLocation, $withMeet, $calendar);
+
+        Db::affect(
+            'UPDATE bookings SET date = :date, time = :time, start_at = :start, end_at = :end,
+                status = "confirmed", meeting_mode = :mode, google_event_id = :event_id,
+                google_admin_link = :admin_link, meet_link = :meet_link
+             WHERE id = :id AND business_id = :bid',
+            [
+                ':date' => $date,
+                ':time' => $time,
+                ':start' => $start->format(DateTimeInterface::RFC3339),
+                ':end' => $end->format(DateTimeInterface::RFC3339),
+                ':mode' => $meetingMode,
+                ':event_id' => $sync['event_id'],
+                ':admin_link' => $sync['admin_link'],
+                ':meet_link' => $sync['meet_link'],
+                ':id' => $id,
+                ':bid' => self::bid(),
+            ]
+        );
+
+        $fresh = self::find($id) ?? $row;
+        try {
+            Mailer::sendBookingConfirmation($fresh + ['duration' => $duration], [
+                'business_name' => Tenant::name(),
+                'meeting_location' => $meetingLocation,
+            ]);
+        } catch (Throwable $e) {
+            // Email opsional; jangan gagalkan penyimpanan jadwal.
+        }
+
+        return $fresh;
+    }
+
+    private static function syncCalendarEvent(array $row, DateTimeImmutable $start, DateTimeImmutable $end, string $serviceLabel, string $meetingMode, string $meetingLocation, bool $withMeet, ?Calendar $calendar = null): array
+    {
+        $eventId = trim((string)($row['google_event_id'] ?? ''));
+        $adminLink = (string)($row['google_admin_link'] ?? '');
+        $meetLink = (string)($row['meet_link'] ?? '');
+
+        $calendar = $calendar ?? new Calendar();
+        if (!$calendar->isConnected()) {
+            return ['event_id' => $eventId, 'admin_link' => $adminLink, 'meet_link' => $meetLink];
+        }
+
+        $details = 'Booking ' . Tenant::name() . "\n"
+            . 'Nama: ' . $row['customer_name'] . "\n"
+            . 'Email: ' . $row['customer_email'] . "\n"
+            . 'WhatsApp: ' . $row['customer_phone'] . "\n"
+            . 'Layanan: ' . $serviceLabel . "\n"
+            . 'Durasi: ' . max(1, (int)round(($end->getTimestamp() - $start->getTimestamp()) / 60)) . " menit\n"
+            . 'Mode: ' . ($meetingMode === 'online' ? 'Online (Google Meet)' : 'Tatap muka') . "\n"
+            . ($meetingLocation !== '' ? 'Lokasi: ' . $meetingLocation . "\n" : '')
+            . 'Catatan: ' . (trim((string)$row['notes']) !== '' ? $row['notes'] : '-') . "\n"
+            . 'Zona waktu: ' . Tenant::timezone();
+
+        $payload = [
+            'summary' => Tenant::name() . ' — ' . $serviceLabel . ' — ' . $row['customer_name'],
+            'description' => $details,
+            'location' => $meetingMode === 'online' ? 'Google Meet' : $meetingLocation,
+            'start' => ['dateTime' => $start->format(DateTimeInterface::RFC3339), 'timeZone' => Tenant::timezone()],
+            'end' => ['dateTime' => $end->format(DateTimeInterface::RFC3339), 'timeZone' => Tenant::timezone()],
+            'attendees' => trim((string)$row['customer_email']) !== ''
+                ? [[
+                    'email' => (string)$row['customer_email'],
+                    'displayName' => (string)$row['customer_name'],
+                ]]
+                : [],
+            'guestsCanInviteOthers' => false,
+            'guestsCanModify' => false,
+            'guestsCanSeeOtherGuests' => false,
+        ];
+        $query = ['sendUpdates' => 'all'];
+        if ($withMeet) {
+            $payload['conferenceData'] = [
+                'createRequest' => [
+                    'requestId' => 'booking-' . (int)$row['business_id'] . '-' . (int)$row['id'] . '-' . bin2hex(random_bytes(6)),
+                    'conferenceSolutionKey' => ['type' => 'hangoutsMeet'],
+                ],
+            ];
+            $query['conferenceDataVersion'] = 1;
+        }
+
+        try {
+            if ($eventId !== '') {
+                try {
+                    $ev = $calendar->patchEvent($eventId, $payload, $query);
+                } catch (Throwable $e) {
+                    if (strpos($e->getMessage(), '404') === false) {
+                        throw $e;
+                    }
+                    $ev = $calendar->createEvent($payload, $query);
+                }
+            } else {
+                $ev = $calendar->createEvent($payload, $query);
+            }
+        } catch (Throwable $e) {
+            throw new RuntimeException('Gagal menyinkronkan Google Calendar: ' . $e->getMessage());
+        }
+
+        $found = self::meetLinkFromEvent($ev);
+        if ($found !== '') {
+            $meetLink = $found;
+        }
+        return [
+            'event_id' => (string)($ev['id'] ?? $eventId),
+            'admin_link' => (string)($ev['htmlLink'] ?? $adminLink),
+            'meet_link' => $meetLink,
+        ];
+    }
+
+    private static function bookingDuration(array $row, ?array $book = null): int
+    {
+        if (!empty($row['start_at']) && !empty($row['end_at'])) {
+            $minutes = (int)round((strtotime((string)$row['end_at']) - strtotime((string)$row['start_at'])) / 60);
+            if ($minutes > 0) {
+                return $minutes;
+            }
+        }
+        if (!empty($row['booking_service_id'])) {
+            $service = Db::find(
+                'SELECT duration FROM booking_services WHERE id = :id AND business_id = :bid',
+                [':id' => (int)$row['booking_service_id'], ':bid' => self::bid()]
+            );
+            if ($service && (int)$service['duration'] > 0) {
+                return (int)$service['duration'];
+            }
+        }
+        if ($book && (int)($book['duration'] ?? 0) > 0) {
+            return (int)$book['duration'];
+        }
+        return 30;
+    }
+
     private static function meetLinkFromEvent(array $event): string
     {
         foreach (($event['conferenceData']['entryPoints'] ?? []) as $entry) {
@@ -1034,7 +1291,7 @@ class Booking
         return $slots;
     }
 
-    private static function validateDate(string $date, ?array $service = null): void
+    private static function validateDate(string $date, ?array $service = null, bool $enforceMax = true): void
     {
         $tz = self::tz();
         $d = DateTimeImmutable::createFromFormat('!Y-m-d', $date, $tz);
@@ -1042,7 +1299,10 @@ class Booking
             throw new RuntimeException('Tanggal tidak valid.');
         }
         $today = new DateTimeImmutable('today', $tz);
-        if ($d < $today || $d > $today->modify('+' . (int)Tenant::setting('max_days_ahead', 60) . ' days')) {
+        if ($d < $today) {
+            throw new RuntimeException('Tanggal di luar rentang booking.');
+        }
+        if ($enforceMax && $d > $today->modify('+' . (int)Tenant::setting('max_days_ahead', 60) . ' days')) {
             throw new RuntimeException('Tanggal di luar rentang booking.');
         }
         $availability = self::availability($service);
