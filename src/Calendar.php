@@ -25,7 +25,7 @@ class Calendar
         $businessId = Tenant::id();
         $defaultToken = $businessId > 0
             ? APP_ROOT . '/storage/google/business-' . $businessId . '.json'
-            : env('GOOGLE_ADMIN_TOKEN_FILE', APP_ROOT . '/storage/booking-admin-token.json');
+            : app_path((string)env('GOOGLE_ADMIN_TOKEN_FILE', 'storage/booking-admin-token.json'));
         $this->cfg = array_merge([
             'google_client_id'     => env('GOOGLE_CLIENT_ID', ''),
             'google_client_secret' => env('GOOGLE_CLIENT_SECRET', ''),

@@ -34,7 +34,7 @@ class Db
 
             // SQLite default jika DSN tidak di-set
             if ($dsn === '') {
-                $dbPath = env('DB_DATABASE', APP_ROOT . '/database/bookings.sqlite');
+                $dbPath = app_path((string)env('DB_DATABASE', 'database/bookings.sqlite'));
                 $dir = dirname($dbPath);
                 if (!is_dir($dir) && !@mkdir($dir, 0777, true) && !is_dir($dir)) {
                     throw new RuntimeException("Gagal membuat folder database: {$dir}");

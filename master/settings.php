@@ -30,7 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $settings = Platform::settings();
 $stats = Platform::stats();
-$dbPath = (string)env('DB_DATABASE', APP_ROOT . '/database/bookings.sqlite');
+$dbPath = app_path((string)env('DB_DATABASE', 'database/bookings.sqlite'));
 $schemaVersion = (string)(Db::find("SELECT value FROM app_meta WHERE key = 'schema_version'")['value'] ?? '—');
 
 require __DIR__ . '/_header.php';

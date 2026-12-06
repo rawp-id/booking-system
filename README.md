@@ -141,7 +141,7 @@ Aplikasi **booking SaaS multi-bisnis** dalam PHP murni (tanpa Composer/framework
    cp .env.example .env
    ```
 2. Sesuaikan `.env`:
-   - `DB_DATABASE` — path absolut ke `database/bookings.sqlite`.
+   - `DB_DATABASE` — path SQLite relatif ke root proyek, mis. `/database/bookings.sqlite`.
    - `ADMIN_USER`, `ADMIN_EMAIL`, `ADMIN_PASS_HASH` — akun pemilik bisnis default saat migrasi.
    - `MASTER_USER`, `MASTER_EMAIL`, `MASTER_PASS_HASH` — akun admin platform (master). Jika `MASTER_PASS_HASH` kosong, aplikasi memakai `ADMIN_PASS_HASH`; jika keduanya kosong, memakai `MASTER_PASSWORD` (default `admin123`).
    - `SAAS_NAME`, `SAAS_TAGLINE`, `SAAS_SUPPORT_EMAIL` — merek SaaS.

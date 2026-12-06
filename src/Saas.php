@@ -193,7 +193,7 @@ class Saas
     /** Salin token Google Calendar lama (single-tenant) ke bisnis default. */
     private static function migrateLegacyCalendarToken(): void
     {
-        $legacy = (string)env('GOOGLE_ADMIN_TOKEN_FILE', APP_ROOT . '/storage/booking-admin-token.json');
+        $legacy = app_path((string)env('GOOGLE_ADMIN_TOKEN_FILE', 'storage/booking-admin-token.json'));
         if (!is_file($legacy)) {
             return;
         }

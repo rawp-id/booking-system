@@ -41,6 +41,30 @@ if (!function_exists('env')) {
     }
 }
 
+if (!function_exists('app_path')) {
+    /**
+     * Resolve path konfigurasi relatif terhadap root aplikasi.
+     *
+     * Path absolut yang benar-benar ada (atau folder induknya tersedia)
+     * dipakai apa adanya. Path seperti /database/bookings.sqlite dianggap
+     * relatif ke root aplikasi supaya .env tetap portable.
+     */
+    function app_path(string $path): string
+    {
+        $path = trim($path);
+        if ($path === '') {
+            return APP_ROOT;
+        }
+        if ($path[0] === '/') {
+            if (file_exists($path) || is_dir(dirname($path))) {
+                return $path;
+            }
+            return APP_ROOT . '/' . ltrim($path, '/');
+        }
+        return APP_ROOT . '/' . $path;
+    }
+}
+
 /**
  * Muat file .env dari APP_ROOT ke $_ENV / getenv (tidak menimpa env yang sudah ada).
  */
