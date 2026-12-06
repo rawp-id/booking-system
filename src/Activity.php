@@ -31,6 +31,7 @@ class Activity
         'admin.update'        => 'Admin platform diperbarui',
         'admin.delete'        => 'Admin platform dihapus',
         'booking.cancel'      => 'Booking dibatalkan',
+        'booking.meet'        => 'Link Google Meet dibuat',
         'payment.create'      => 'Pembayaran dicatat',
         'payment.update'      => 'Pembayaran diperbarui',
         'payment.delete'      => 'Pembayaran dihapus',

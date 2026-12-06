@@ -13,6 +13,7 @@ $id = (int)($_GET['id'] ?? 0);
 $booking = $id > 0 ? Booking::find($id) : null;
 
 $message = '';
+$notice = isset($_GET['meet']) ? 'Link Google Meet berhasil dibuat.' : '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $booking) {
     if (!adminCsrfValid()) {
         $message = 'Sesi tidak valid. Muat ulang halaman lalu coba lagi.';
@@ -25,6 +26,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $booking) {
                 'target_id' => $id,
             ]);
             header('Location: bookings.php?status=all&cancelled=1');
+            exit;
+        } catch (Throwable $e) {
+            $message = $e->getMessage();
+        }
+    } elseif (!empty($_POST['meet'])) {
+        try {
+            $updated = Booking::generateMeetLink($id);
+            Activity::log('booking.meet', 'Membuat link Google Meet untuk booking ' . $updated['customer_name'] . ' (' . $updated['date'] . ' ' . $updated['time'] . ')', [
+                'business_id' => Tenant::id(),
+                'target_type' => 'booking',
+                'target_id' => $id,
+            ]);
+            $_SESSION['admin_csrf'] = bin2hex(random_bytes(32));
+            header('Location: booking-view.php?id=' . $id . '&meet=1');
             exit;
         } catch (Throwable $e) {
             $message = $e->getMessage();
@@ -92,6 +107,13 @@ require __DIR__ . '/_header.php';
   </div>
   <div class="page-head__actions">
     <a class="btn" href="bookings.php?status=all">Kembali</a>
+    <?php if (empty($booking['meet_link']) && $status !== 'cancelled' && trim((string)$booking['date']) !== ''): ?>
+      <form method="post">
+        <?= adminCsrfInput() ?>
+        <input type="hidden" name="meet" value="1">
+        <button class="btn primary" type="submit">Buat Google Meet</button>
+      </form>
+    <?php endif; ?>
     <?php if ($status === 'confirmed' || $status === 'pending'): ?>
       <?php
         $__cancelMsg = trim((string)$booking['date']) === ''
@@ -107,6 +129,12 @@ require __DIR__ . '/_header.php';
   </div>
 </div>
 
+<?php if ($notice): ?>
+  <div class="alert ok" role="status">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>
+    <span><?= h($notice) ?></span>
+  </div>
+<?php endif; ?>
 <?php if ($message): ?>
   <div class="alert err" role="alert">
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path></svg>

@@ -155,6 +155,23 @@ class Calendar
         return $this->api('POST', $url, $payload);
     }
 
+    public function patchEvent(string $eventId, array $payload, array $queryParams = []): array
+    {
+        $url = 'https://www.googleapis.com/calendar/v3/calendars/' . rawurlencode((string)$this->cfg['calendar_id'])
+            . '/events/' . rawurlencode($eventId);
+        if (!empty($queryParams)) {
+            $url .= '?' . http_build_query($queryParams);
+        }
+        return $this->api('PATCH', $url, $payload);
+    }
+
+    public function getEvent(string $eventId): array
+    {
+        $url = 'https://www.googleapis.com/calendar/v3/calendars/' . rawurlencode((string)$this->cfg['calendar_id'])
+            . '/events/' . rawurlencode($eventId);
+        return $this->api('GET', $url);
+    }
+
     public function deleteEvent(string $eventId): void
     {
         $this->api('DELETE', 'https://www.googleapis.com/calendar/v3/calendars/' . rawurlencode((string)$this->cfg['calendar_id']) . '/events/' . rawurlencode($eventId));

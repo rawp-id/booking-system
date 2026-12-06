@@ -45,8 +45,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_id'])) {
     }
 }
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['meet_id'])) {
+    if (!adminCsrfValid()) {
+        $error = 'Sesi tidak valid. Muat ulang halaman lalu coba lagi.';
+    } else {
+        try {
+            $meetId = (int)$_POST['meet_id'];
+            $updated = Booking::generateMeetLink($meetId);
+            Activity::log('booking.meet', 'Membuat link Google Meet untuk booking ' . $updated['customer_name'] . ' (' . $updated['date'] . ' ' . $updated['time'] . ')', [
+                'business_id' => Tenant::id(),
+                'target_type' => 'booking',
+                'target_id' => $meetId,
+            ]);
+            $_SESSION['admin_csrf'] = bin2hex(random_bytes(32));
+            header('Location: bookings.php?status=' . urlencode($statusFilter) . '&meet=1');
+            exit;
+        } catch (Throwable $e) {
+            $error = $e->getMessage();
+        }
+    }
+}
+
 if (isset($_GET['cancelled'])) {
     $message = 'Booking dibatalkan.';
+}
+
+if (isset($_GET['meet'])) {
+    $message = 'Link Google Meet berhasil dibuat.';
 }
 
 $counts = [
@@ -270,6 +295,12 @@ require __DIR__ . '/_header.php';
                 <a class="btn small" href="booking-view.php?id=<?= (int)$b['id'] ?>">Lihat</a>
                 <?php if (!empty($b['meet_link'])): ?>
                   <a class="btn small" href="<?= h($b['meet_link']) ?>" target="_blank" rel="noopener">Meet</a>
+                <?php elseif ($__status !== 'cancelled' && trim((string)$b['date']) !== ''): ?>
+                  <form method="post">
+                    <?= adminCsrfInput() ?>
+                    <input type="hidden" name="meet_id" value="<?= (int)$b['id'] ?>">
+                    <button class="btn small" type="submit">Buat Meet</button>
+                  </form>
                 <?php endif; ?>
                 <?php if (!empty($b['google_admin_link'])): ?>
                   <a class="btn small" href="<?= h($b['google_admin_link']) ?>" target="_blank" rel="noopener">Google</a>

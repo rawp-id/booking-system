@@ -802,6 +802,183 @@ class Booking
         Db::affect('UPDATE bookings SET status = "cancelled" WHERE id = :id AND business_id = :bid', [':id' => $id, ':bid' => self::bid()]);
     }
 
+    /**
+     * Buat atau lengkapi link Google Meet untuk booking yang sudah dijadwalkan.
+     * Memakai event Google Calendar yang sudah ada bila tersedia.
+     *
+     * @return array booking terbaru
+     */
+    public static function generateMeetLink(int $id, ?Calendar $calendar = null): array
+    {
+        $row = self::find($id);
+        if (!$row) {
+            throw new RuntimeException('Booking tidak ditemukan.');
+        }
+        if ((string)$row['status'] === 'cancelled') {
+            throw new RuntimeException('Booking yang dibatalkan tidak bisa dibuatkan link Meet.');
+        }
+        if (trim((string)$row['date']) === '' || trim((string)$row['time']) === '') {
+            throw new RuntimeException('Booking belum dijadwalkan. Tentukan tanggal dan jam terlebih dahulu.');
+        }
+        if (!empty($row['meet_link'])) {
+            return $row;
+        }
+
+        $calendar = $calendar ?? new Calendar();
+        if (!$calendar->isConnected()) {
+            throw new RuntimeException('Google Calendar belum terhubung. Hubungkan lewat menu Kalender Google.');
+        }
+
+        $tz = self::tz();
+        $start = null;
+        if (trim((string)($row['start_at'] ?? '')) !== '') {
+            try {
+                $start = new DateTimeImmutable((string)$row['start_at']);
+            } catch (Throwable $e) {
+                $start = null;
+            }
+        }
+        if (!$start) {
+            $start = DateTimeImmutable::createFromFormat(
+                '!Y-m-d H:i',
+                trim((string)$row['date']) . ' ' . substr(trim((string)$row['time']), 0, 5),
+                $tz
+            ) ?: null;
+        }
+        if (!$start) {
+            throw new RuntimeException('Jadwal booking tidak valid.');
+        }
+        $start = $start->setTimezone($tz);
+
+        $end = null;
+        if (trim((string)($row['end_at'] ?? '')) !== '') {
+            try {
+                $end = (new DateTimeImmutable((string)$row['end_at']))->setTimezone($tz);
+            } catch (Throwable $e) {
+                $end = null;
+            }
+        }
+        if (!$end || $end <= $start) {
+            $duration = 30;
+            $serviceRow = (int)($row['service_id'] ?? 0) > 0 ? self::findService((int)$row['service_id']) : null;
+            if ($serviceRow && (int)$serviceRow['duration'] > 0) {
+                $duration = (int)$serviceRow['duration'];
+            }
+            $end = $start->modify('+' . $duration . ' minutes');
+        }
+
+        $serviceLabel = trim((string)($row['booking_service_name'] ?? ''));
+        if ($serviceLabel === '') {
+            $serviceLabel = trim((string)($row['service_name'] ?? $row['service_db_name'] ?? 'Booking'));
+        }
+        if ($serviceLabel === '') {
+            $serviceLabel = 'Booking';
+        }
+
+        $details = 'Booking ' . Tenant::name() . "\n"
+            . 'Nama: ' . $row['customer_name'] . "\n"
+            . 'Email: ' . $row['customer_email'] . "\n"
+            . 'WhatsApp: ' . $row['customer_phone'] . "\n"
+            . 'Layanan: ' . $serviceLabel . "\n"
+            . 'Durasi: ' . max(1, (int)round(($end->getTimestamp() - $start->getTimestamp()) / 60)) . " menit\n"
+            . "Mode: Online (Google Meet)\n"
+            . 'Catatan: ' . (trim((string)$row['notes']) !== '' ? $row['notes'] : '-') . "\n"
+            . 'Zona waktu: ' . Tenant::timezone();
+
+        $eventBody = [
+            'summary' => Tenant::name() . ' — ' . $serviceLabel . ' — ' . $row['customer_name'],
+            'description' => $details,
+            'location' => 'Google Meet',
+            'start' => ['dateTime' => $start->format(DateTimeInterface::RFC3339), 'timeZone' => Tenant::timezone()],
+            'end' => ['dateTime' => $end->format(DateTimeInterface::RFC3339), 'timeZone' => Tenant::timezone()],
+            'attendees' => trim((string)$row['customer_email']) !== ''
+                ? [[
+                    'email' => (string)$row['customer_email'],
+                    'displayName' => (string)$row['customer_name'],
+                ]]
+                : [],
+            'guestsCanInviteOthers' => false,
+            'guestsCanModify' => false,
+            'guestsCanSeeOtherGuests' => false,
+            'conferenceData' => [
+                'createRequest' => [
+                    'requestId' => 'meet-' . (int)$row['business_id'] . '-' . $id . '-' . bin2hex(random_bytes(6)),
+                    'conferenceSolutionKey' => ['type' => 'hangoutsMeet'],
+                ],
+            ],
+        ];
+        $query = ['conferenceDataVersion' => 1, 'sendUpdates' => 'all'];
+
+        $eventId = trim((string)($row['google_event_id'] ?? ''));
+        $meetLink = '';
+        $adminLink = (string)($row['google_admin_link'] ?? '');
+
+        // Event lama mungkin sudah punya link Meet meski kolomnya kosong.
+        if ($eventId !== '') {
+            try {
+                $existing = $calendar->getEvent($eventId);
+                $meetLink = self::meetLinkFromEvent($existing);
+                $adminLink = (string)($existing['htmlLink'] ?? $adminLink);
+            } catch (Throwable $e) {
+                if (strpos($e->getMessage(), '404') !== false) {
+                    $eventId = ''; // event sudah dihapus di Google Calendar
+                }
+            }
+        }
+
+        if ($meetLink === '') {
+            try {
+                if ($eventId !== '') {
+                    try {
+                        $ev = $calendar->patchEvent($eventId, $eventBody, $query);
+                    } catch (Throwable $e) {
+                        // Event lama hilang di tengah jalan → buat event baru.
+                        if (strpos($e->getMessage(), '404') === false) {
+                            throw $e;
+                        }
+                        $ev = $calendar->createEvent($eventBody, $query);
+                    }
+                } else {
+                    $ev = $calendar->createEvent($eventBody, $query);
+                }
+            } catch (Throwable $e) {
+                throw new RuntimeException('Gagal membuat link Google Meet: ' . $e->getMessage());
+            }
+            $meetLink = self::meetLinkFromEvent($ev);
+            $eventId = (string)($ev['id'] ?? $eventId);
+            $adminLink = (string)($ev['htmlLink'] ?? $adminLink);
+        }
+
+        if ($meetLink === '') {
+            throw new RuntimeException('Google tidak mengembalikan link Meet. Coba lagi beberapa saat.');
+        }
+
+        Db::affect(
+            'UPDATE bookings SET meet_link = :meet, google_event_id = :event_id,
+                google_admin_link = :admin_link, meeting_mode = "online"
+             WHERE id = :id AND business_id = :bid',
+            [
+                ':meet' => $meetLink,
+                ':event_id' => $eventId,
+                ':admin_link' => $adminLink,
+                ':id' => $id,
+                ':bid' => self::bid(),
+            ]
+        );
+
+        return self::find($id) ?? $row;
+    }
+
+    private static function meetLinkFromEvent(array $event): string
+    {
+        foreach (($event['conferenceData']['entryPoints'] ?? []) as $entry) {
+            if (($entry['entryPointType'] ?? '') === 'video' && !empty($entry['uri'])) {
+                return (string)$entry['uri'];
+            }
+        }
+        return (string)($event['hangoutLink'] ?? '');
+    }
+
     /* ===================== internal ===================== */
 
     private static function availableSlots(string $date, int $duration, ?array $service = null): array
