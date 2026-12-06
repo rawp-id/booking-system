@@ -972,7 +972,20 @@ class Booking
             ]
         );
 
-        return self::find($id) ?? $row;
+        $fresh = self::find($id) ?? $row;
+        try {
+            // Email aplikasi opsional; Google juga mengirim undangan ke pelanggan
+            // selama alamatnya berbeda dari akun Google yang terhubung.
+            Mailer::sendBookingConfirmation($fresh + [
+                'duration' => max(1, (int)round(($end->getTimestamp() - $start->getTimestamp()) / 60)),
+            ], [
+                'business_name' => Tenant::name(),
+            ]);
+        } catch (Throwable $e) {
+            // Jangan gagalkan pembuatan link Meet hanya karena email.
+        }
+
+        return $fresh;
     }
 
     /**
