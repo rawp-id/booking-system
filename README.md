@@ -2,6 +2,8 @@
 
 Aplikasi **booking SaaS multi-bisnis** dalam PHP murni (tanpa Composer/framework) dengan database **SQLite**. Satu instalasi melayani banyak bisnis; setiap bisnis punya situs publik, halaman booking, layanan, jadwal, pengguna, dan koneksi Google Calendar sendiri. Situs publik dikelola penuh dari admin: halaman, blok konten (page builder), blog, media, dan pengaturan situs.
 
+> **Arah baru CMS:** engine sedang dipindahkan dari page builder + `theme/` ke **template API**. Kontraknya ada di [`templates/README.md`](templates/README.md) dan template contoh di `templates/hotel/`. Bagian lama di bawah masih berlaku sampai integrasi engine selesai.
+
 ## Fitur utama
 
 ### SaaS multi-bisnis

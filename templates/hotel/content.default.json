@@ -1,0 +1,145 @@
+{
+  "schema": 1,
+  "template": "hotel",
+  "version": 1,
+  "site": {
+    "name": "Sepoi",
+    "brand_meta": "Amed, Bali",
+    "locale": "id",
+    "phone_display": "+62 812 0000 0000",
+    "phone": "+6281200000000",
+    "whatsapp": "6281200000000",
+    "email": "reservasi@sepoi.example",
+    "address_street": "Jalan Raya Amed, Banjar Bunutan",
+    "address_locality": "Abang, Karangasem",
+    "address_region": "Bali",
+    "address_postcode": "80852",
+    "address_country": "ID",
+    "hours": "08.00–21.00 WITA",
+    "maps_url": "https://www.google.com/maps/search/?api=1&query=-8.3383,115.6575",
+    "geo_lat": -8.3383,
+    "geo_lng": 115.6575,
+    "price_range": "Rp 850.000 – Rp 1.950.000",
+    "checkin_time": "14:00",
+    "checkout_time": "11:00",
+    "room_count": 12
+  },
+  "pages": {
+    "home": {
+      "seo": {
+        "title": "Sepoi — dua belas kamar di tepi teluk Amed",
+        "description": "Rumah pantai keluarga di Amed, Bali. Dua belas kamar lima belas meter dari laut. Mulai Rp 850.000 per malam.",
+        "og_title": "Sepoi — Amed, Bali",
+        "og_description": "Dua belas kamar di tepi teluk.",
+        "og_image": "assets/img/hero.webp"
+      },
+      "nav": {
+        "menu_label": "Menu",
+        "rooms_label": "Kamar",
+        "experiences_label": "Pengalaman",
+        "location_label": "Lokasi",
+        "cta_label": "Pesan kamar"
+      },
+      "hero": {
+        "title": "Dua belas kamar di tepi teluk.",
+        "lede": "Rumah pantai keluarga, lima belas meter dari air.",
+        "booking_note": "Mulai Rp 850.000 per malam, termasuk sarapan.",
+        "image": "assets/img/hero.webp",
+        "image_mobile": "assets/img/hero-mobile.webp",
+        "image_alt": "Siluet Gunung Agung di seberang teluk Amed saat matahari terbenam, dengan jukung dan orang-orang di pantai berpasir hitam."
+      },
+      "rooms": {
+        "title": "Tiga kamar, semuanya dekat air.",
+        "note": "Harga per malam untuk dua orang, termasuk sarapan dan pajak.",
+        "figure_image": "assets/img/paviliun.webp",
+        "figure_alt": "Paviliun beratap kanvas dengan teras kayu, dikelilingi rumput hias dan pohon kelapa.",
+        "items": [
+          {
+            "name": "Kamar Taman",
+            "description": "Kebun kelapa, teras kecil.",
+            "meta": "28 m² · 2 tamu",
+            "price": "Rp 850.000"
+          },
+          {
+            "name": "Kamar Laut",
+            "description": "Jendela lebar ke teluk.",
+            "meta": "34 m² · 2 tamu",
+            "price": "Rp 1.250.000"
+          },
+          {
+            "name": "Paviliun Jukung",
+            "description": "Bangunan sendiri, mandi terbuka.",
+            "meta": "48 m² · 2–3 tamu",
+            "price": "Rp 1.950.000"
+          }
+        ]
+      },
+      "band": {
+        "image": "assets/img/pantai.webp",
+        "image_alt": "Pantai berbatu hitam di Amed dengan perahu jukung dan awan gelap di atas perbukitan.",
+        "text": "Pagi dimulai sebelum matahari."
+      },
+      "experiences": {
+        "title": "Tiga hal yang biasa dilakukan.",
+        "note": "Dipesan di resepsionis, sehari sebelumnya.",
+        "image": "assets/img/desa.webp",
+        "image_alt": "Seorang pria berdiri di jalan atas desa, memandang teluk Amed dan deretan perahu di pantai.",
+        "items": [
+          {
+            "time": "05.30",
+            "title": "Jukung ke tengah teluk",
+            "price": "Rp 150.000"
+          },
+          {
+            "time": "09.30",
+            "title": "Snorkel di terumbu depan",
+            "price": "Gratis"
+          },
+          {
+            "time": "14.00",
+            "title": "Menyelam di Tulamben",
+            "price": "Rp 250.000"
+          }
+        ]
+      },
+      "location": {
+        "title": "Cara sampai.",
+        "note": "Dua setengah jam dari Bandara Ngurah Rai. Antar-jemput Rp 650.000.",
+        "maps_label": "Buka rute di Google Maps ↗"
+      },
+      "reservation": {
+        "title": "Pesan kamar.",
+        "note": "Kami balas lewat WhatsApp, biasanya dalam dua jam.",
+        "room_unknown_label": "Belum tahu",
+        "submit_label": "Kirim ke WhatsApp"
+      },
+      "footer": {
+        "copyright_note": "situs contoh, nama dan tarif adalah ilustrasi.",
+        "credits_html": "Foto: <a href=\"https://commons.wikimedia.org/wiki/File:Amed_Beach_during_sunset.JPG\" target=\"_blank\" rel=\"noopener noreferrer\">Whatsinaname</a> (domain publik), <a href=\"https://commons.wikimedia.org/wiki/File:Bali-amed-village-fishing-beach-boats.jpg\" target=\"_blank\" rel=\"noopener noreferrer\">Marklchaves</a>, <a href=\"https://commons.wikimedia.org/wiki/File:Amed_beach.jpg\" target=\"_blank\" rel=\"noopener noreferrer\">Ch cat</a>, <a href=\"https://commons.wikimedia.org/wiki/File:Balinese_Local_in_Amed_Beach.jpg\" target=\"_blank\" rel=\"noopener noreferrer\">Deerpeter</a>, <a href=\"https://commons.wikimedia.org/wiki/File:Pavilion_2_at_the_Sanctuary_in_Ubud,_Bali.jpg\" target=\"_blank\" rel=\"noopener noreferrer\">Escape Nomade</a> · CC BY-SA 4.0 / Wikimedia Commons",
+        "reservation_label": "Reservasi"
+      }
+    },
+    "privacy": {
+      "seo": {
+        "title": "Kebijakan privasi — Sepoi",
+        "description": "Data apa yang dikumpulkan saat Anda menghubungi Sepoi, dan apa yang terjadi setelahnya."
+      },
+      "page": {
+        "title": "Kebijakan privasi",
+        "updated_label": "Berlaku 1 Januari 2026",
+        "body_html": "<p>Situs ini tidak punya formulir yang menyimpan data ke server kami. Semua permintaan reservasi dikirim lewat WhatsApp atau email yang Anda pilih sendiri. Halaman ini menjelaskan data apa yang berpindah dan apa yang kami lakukan dengannya.</p>\n<h2>1. Data yang kami terima</h2>\n<p>Saat Anda mengirim permintaan reservasi, kami menerima: nama, tanggal tiba dan pulang, jumlah tamu, jenis kamar yang diminati, nomor WhatsApp atau alamat email, dan catatan yang Anda tulis.</p>\n<p>Kami tidak meminta data pembayaran lewat situs ini. Pembayaran dilakukan lewat transfer bank atau tunai, dan bukti transfer disimpan hanya untuk pembukuan.</p>\n<h2>2. Yang tidak kami pakai</h2>\n<p>Situs ini tidak memasang cookie iklan, tidak menjalankan analitik pihak ketiga, dan tidak membuat profil pengunjung. Foto dimuat dari server kami sendiri; font juga disimpan di server kami.</p>\n<h2>3. Penggunaan data</h2>\n<p>Data reservasi hanya dipakai untuk menjawab permintaan Anda, menyiapkan kamar, dan mencatat pembayaran. Kami tidak menjual atau membagikan data tamu untuk pemasaran.</p>\n<h2>4. Pihak lain yang terlibat</h2>\n<p>Pesan WhatsApp melewati layanan WhatsApp (Meta), dan email melewati penyedia email kami. Keduanya punya kebijakan privasi sendiri yang berlaku untuk data yang lewat di sana. Kalau Anda memesan antar-jemput atau kegiatan menyelam, kami meneruskan nama dan jam jemput ke penyedia tersebut saja.</p>\n<h2>5. Berapa lama disimpan</h2>\n<p>Catatan reservasi disimpan dua belas bulan setelah tanggal menginap, lalu dihapus. Catatan pembukuan disimpan lebih lama karena kewajiban pajak.</p>\n<h2>6. Hak Anda</h2>\n<p>Anda bisa meminta salinan, koreksi, atau penghapusan data Anda kapan saja dengan mengirim email ke <a href=\"mailto:reservasi@sepoi.example\">reservasi@sepoi.example</a>. Kami menjawab dalam tujuh hari kerja.</p>\n<h2>7. Anak-anak</h2>\n<p>Kami tidak mengumpulkan data anak secara terpisah. Kalau Anda memesan untuk keluarga, cukup sebutkan jumlah anak dan usia mereka di catatan.</p>\n<h2>8. Perubahan</h2>\n<p>Kalau kebijakan ini berubah, tanggal di atas ikut berubah dan versi baru langsung menggantikan halaman ini.</p>\n<h2>9. Kontak</h2>\n<p>Sepoi, Jalan Raya Amed, Banjar Bunutan, Abang, Karangasem 80852, Bali.<br>\n<a href=\"mailto:reservasi@sepoi.example\">reservasi@sepoi.example</a> · <a href=\"tel:+6281200000000\">+62 812 0000 0000</a></p>\n<p class=\"doc-note\">Situs ini adalah contoh. Nama, tarif, dan nomor kontak di atas bukan layanan yang beroperasi.</p>"
+      }
+    },
+    "terms": {
+      "seo": {
+        "title": "Syarat & ketentuan — Sepoi",
+        "description": "Syarat reservasi, pembayaran, dan pembatalan di Sepoi, Amed."
+      },
+      "page": {
+        "title": "Syarat & ketentuan",
+        "updated_label": "Berlaku 1 Januari 2026",
+        "body_html": "<p>Halaman ini menjelaskan bagaimana reservasi di Sepoi bekerja, apa yang termasuk dalam tarif, dan bagaimana pembatalan dihitung. Kalau ada yang belum jelas, tanyakan sebelum memesan.</p>\n<h2>1. Reservasi</h2>\n<p>Permintaan lewat WhatsApp, telepon, atau email belum mengikat. Kamar baru dianggap dipesan setelah kami membalas ketersediaan dan uang muka 50% kami terima. Konfirmasi dikirim lewat WhatsApp atau email yang Anda berikan.</p>\n<h2>2. Tarif dan pembayaran</h2>\n<p>Tarif tercantum per malam untuk dua orang, sudah termasuk sarapan, pajak, dan biaya layanan. Tamu tambahan dikenakan Rp 250.000 per malam. Pembayaran lewat transfer bank atau tunai saat tiba, dalam rupiah.</p>\n<p>Harga di situs ini adalah contoh dan bisa berubah. Harga yang berlaku adalah yang tertulis pada konfirmasi reservasi Anda.</p>\n<h2>3. Pembatalan</h2>\n<ul>\n<li>Lebih dari 7 hari sebelum tanggal tiba: uang muka dikembalikan penuh.</li>\n<li>3–7 hari sebelum tanggal tiba: uang muka dikembalikan 50%.</li>\n<li>Kurang dari 72 jam: uang muka tidak dikembalikan.</li>\n<li>Tidak datang tanpa kabar: satu malam pertama tetap ditagihkan.</li>\n</ul>\n<p>Kalau kami harus membatalkan karena hal di luar kendali, uang muka dikembalikan penuh dan kami bantu mencari penginapan lain di sekitar Amed.</p>\n<h2>4. Check-in dan check-out</h2>\n<p>Check-in mulai pukul 14.00, check-out paling lambat 11.00. Tiba lebih awal atau berangkat lebih malam bisa diatur kalau ada kamar kosong; barang bawaan bisa dititipkan di lobi tanpa biaya.</p>\n<h2>5. Di dalam properti</h2>\n<p>Merokok hanya di teras kamar dan area terbuka, tidak di dalam kamar. Tidak ada televisi, musik keras, atau pesta di area kamar setelah pukul 22.00. Anak di bawah lima tahun gratis kalau tidur di kasur yang sama.</p>\n<p>Kami tidak bertanggung jawab atas kehilangan barang berharga yang tidak dititipkan. Brankas kecil tersedia di setiap kamar.</p>\n<h2>6. Keadaan di luar kendali</h2>\n<p>Gempa, letusan gunung, penutupan jalan, atau kondisi cuaca ekstrem bisa mengubah rencana. Dalam kasus seperti ini kami akan menawarkan perubahan tanggal atau pengembalian uang sesuai kesepakatan, tanpa biaya tambahan dari pihak kami.</p>\n<h2>7. Hukum yang berlaku</h2>\n<p>Ketentuan ini mengikuti hukum Republik Indonesia. Sengketa diselesaikan secara musyawarah terlebih dahulu.</p>\n<h2>8. Kontak</h2>\n<p>Sepoi, Jalan Raya Amed, Banjar Bunutan, Abang, Karangasem 80852, Bali.<br>\nWhatsApp <a href=\"tel:+6281200000000\">+62 812 0000 0000</a> · <a href=\"mailto:reservasi@sepoi.example\">reservasi@sepoi.example</a></p>\n<p class=\"doc-note\">Situs ini adalah contoh. Nama, tarif, dan nomor kontak di atas bukan layanan yang beroperasi.</p>"
+      }
+    }
+  }
+}

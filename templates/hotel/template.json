@@ -1,0 +1,526 @@
+{
+  "schema": 1,
+  "id": "hotel",
+  "name": "Hotel & Villa",
+  "version": "1.0.0",
+  "description": "Halaman penginapan dengan hero, daftar kamar, pengalaman, lokasi, dan formulir reservasi WhatsApp.",
+  "preview": "index.html",
+  "locale": "id",
+  "site": {
+    "label": "Identitas situs",
+    "fields": {
+      "name": {
+        "type": "text",
+        "label": "Nama properti",
+        "required": true,
+        "max": 60
+      },
+      "brand_meta": {
+        "type": "text",
+        "label": "Keterangan merek",
+        "help": "Baris kecil di bawah nama, mis. kota atau wilayah.",
+        "max": 40
+      },
+      "locale": {
+        "type": "select",
+        "label": "Bahasa halaman",
+        "options": {
+          "id": "Bahasa Indonesia",
+          "en": "English"
+        },
+        "default": "id"
+      },
+      "phone_display": {
+        "type": "tel",
+        "label": "Nomor telepon (tampilan)",
+        "max": 30
+      },
+      "phone": {
+        "type": "tel",
+        "label": "Nomor telepon (tautan)",
+        "help": "Format internasional tanpa spasi, mis. +6281200000000.",
+        "max": 20
+      },
+      "whatsapp": {
+        "type": "tel",
+        "label": "Nomor WhatsApp",
+        "help": "Hanya angka, mis. 6281200000000.",
+        "max": 20
+      },
+      "email": {
+        "type": "email",
+        "label": "Alamat email",
+        "max": 120
+      },
+      "address_street": {
+        "type": "text",
+        "label": "Alamat baris 1",
+        "max": 120
+      },
+      "address_locality": {
+        "type": "text",
+        "label": "Kecamatan / kota",
+        "max": 80
+      },
+      "address_region": {
+        "type": "text",
+        "label": "Provinsi",
+        "max": 60
+      },
+      "address_postcode": {
+        "type": "text",
+        "label": "Kode pos",
+        "max": 10
+      },
+      "address_country": {
+        "type": "text",
+        "label": "Kode negara",
+        "help": "Kode dua huruf, mis. ID.",
+        "max": 2
+      },
+      "hours": {
+        "type": "text",
+        "label": "Jam operasional",
+        "max": 60
+      },
+      "maps_url": {
+        "type": "url",
+        "label": "Tautan Google Maps"
+      },
+      "geo_lat": {
+        "type": "number",
+        "label": "Lintang"
+      },
+      "geo_lng": {
+        "type": "number",
+        "label": "Bujur"
+      },
+      "price_range": {
+        "type": "text",
+        "label": "Kisaran harga",
+        "max": 80
+      },
+      "checkin_time": {
+        "type": "text",
+        "label": "Jam check-in",
+        "max": 10
+      },
+      "checkout_time": {
+        "type": "text",
+        "label": "Jam check-out",
+        "max": 10
+      },
+      "room_count": {
+        "type": "number",
+        "label": "Jumlah kamar"
+      }
+    }
+  },
+  "pages": {
+    "home": {
+      "label": "Beranda",
+      "file": "index.html",
+      "route": "",
+      "sections": {
+        "seo": {
+          "label": "SEO & media sosial",
+          "fields": {
+            "title": {
+              "type": "text",
+              "label": "Judul halaman",
+              "required": true,
+              "max": 70
+            },
+            "description": {
+              "type": "textarea",
+              "label": "Deskripsi",
+              "required": true,
+              "max": 170
+            },
+            "og_title": {
+              "type": "text",
+              "label": "Judul saat dibagikan",
+              "max": 70
+            },
+            "og_description": {
+              "type": "textarea",
+              "label": "Deskripsi saat dibagikan",
+              "max": 170
+            },
+            "og_image": {
+              "type": "image",
+              "label": "Gambar saat dibagikan"
+            }
+          }
+        },
+        "nav": {
+          "label": "Navigasi",
+          "fields": {
+            "menu_label": {
+              "type": "text",
+              "label": "Label tombol menu",
+              "max": 20
+            },
+            "rooms_label": {
+              "type": "text",
+              "label": "Label Kamar",
+              "max": 30
+            },
+            "experiences_label": {
+              "type": "text",
+              "label": "Label Pengalaman",
+              "max": 30
+            },
+            "location_label": {
+              "type": "text",
+              "label": "Label Lokasi",
+              "max": 30
+            },
+            "cta_label": {
+              "type": "text",
+              "label": "Label tombol reservasi",
+              "max": 30
+            }
+          }
+        },
+        "hero": {
+          "label": "Hero",
+          "fields": {
+            "title": {
+              "type": "text",
+              "label": "Judul",
+              "required": true,
+              "max": 80
+            },
+            "lede": {
+              "type": "text",
+              "label": "Subjudul",
+              "max": 120
+            },
+            "booking_note": {
+              "type": "text",
+              "label": "Catatan di bawah formulir",
+              "max": 120
+            },
+            "image": {
+              "type": "image",
+              "label": "Foto hero"
+            },
+            "image_mobile": {
+              "type": "image",
+              "label": "Foto hero (ponsel)"
+            },
+            "image_alt": {
+              "type": "text",
+              "label": "Teks alternatif foto",
+              "max": 200
+            }
+          }
+        },
+        "rooms": {
+          "label": "Kamar",
+          "fields": {
+            "title": {
+              "type": "text",
+              "label": "Judul bagian",
+              "required": true,
+              "max": 80
+            },
+            "note": {
+              "type": "textarea",
+              "label": "Catatan harga",
+              "max": 160
+            },
+            "figure_image": {
+              "type": "image",
+              "label": "Foto pendamping"
+            },
+            "figure_alt": {
+              "type": "text",
+              "label": "Teks alternatif foto pendamping",
+              "max": 200
+            },
+            "items": {
+              "type": "repeater",
+              "label": "Daftar kamar",
+              "item_label": "name",
+              "min": 1,
+              "max": 12,
+              "fields": {
+                "name": {
+                  "type": "text",
+                  "label": "Nama kamar",
+                  "required": true,
+                  "max": 60
+                },
+                "description": {
+                  "type": "textarea",
+                  "label": "Deskripsi",
+                  "max": 160
+                },
+                "meta": {
+                  "type": "text",
+                  "label": "Ukuran & kapasitas",
+                  "max": 60
+                },
+                "price": {
+                  "type": "text",
+                  "label": "Harga per malam",
+                  "max": 40
+                }
+              }
+            }
+          }
+        },
+        "band": {
+          "label": "Foto lebar",
+          "fields": {
+            "image": {
+              "type": "image",
+              "label": "Foto"
+            },
+            "image_alt": {
+              "type": "text",
+              "label": "Teks alternatif foto",
+              "max": 200
+            },
+            "text": {
+              "type": "text",
+              "label": "Teks di atas foto",
+              "max": 80
+            }
+          }
+        },
+        "experiences": {
+          "label": "Pengalaman",
+          "fields": {
+            "title": {
+              "type": "text",
+              "label": "Judul bagian",
+              "required": true,
+              "max": 80
+            },
+            "note": {
+              "type": "textarea",
+              "label": "Catatan",
+              "max": 160
+            },
+            "image": {
+              "type": "image",
+              "label": "Foto"
+            },
+            "image_alt": {
+              "type": "text",
+              "label": "Teks alternatif foto",
+              "max": 200
+            },
+            "items": {
+              "type": "repeater",
+              "label": "Daftar kegiatan",
+              "item_label": "title",
+              "min": 0,
+              "max": 8,
+              "fields": {
+                "time": {
+                  "type": "text",
+                  "label": "Jam",
+                  "required": true,
+                  "max": 10
+                },
+                "title": {
+                  "type": "text",
+                  "label": "Nama kegiatan",
+                  "required": true,
+                  "max": 80
+                },
+                "price": {
+                  "type": "text",
+                  "label": "Biaya",
+                  "max": 40
+                }
+              }
+            }
+          }
+        },
+        "location": {
+          "label": "Lokasi",
+          "fields": {
+            "title": {
+              "type": "text",
+              "label": "Judul bagian",
+              "required": true,
+              "max": 60
+            },
+            "note": {
+              "type": "textarea",
+              "label": "Catatan perjalanan",
+              "max": 200
+            },
+            "maps_label": {
+              "type": "text",
+              "label": "Label tautan peta",
+              "max": 60
+            }
+          }
+        },
+        "reservation": {
+          "label": "Reservasi",
+          "fields": {
+            "title": {
+              "type": "text",
+              "label": "Judul bagian",
+              "required": true,
+              "max": 60
+            },
+            "note": {
+              "type": "textarea",
+              "label": "Catatan balasan",
+              "max": 160
+            },
+            "room_unknown_label": {
+              "type": "text",
+              "label": "Label pilihan kamar belum dipilih",
+              "max": 40
+            },
+            "submit_label": {
+              "type": "text",
+              "label": "Label tombol kirim",
+              "max": 40
+            }
+          }
+        },
+        "footer": {
+          "label": "Footer",
+          "fields": {
+            "copyright_note": {
+              "type": "text",
+              "label": "Catatan hak cipta",
+              "max": 160
+            },
+            "credits_html": {
+              "type": "richtext",
+              "label": "Kredit foto"
+            },
+            "reservation_label": {
+              "type": "text",
+              "label": "Label tautan reservasi di footer",
+              "max": 30
+            }
+          }
+        }
+      }
+    },
+    "privacy": {
+      "label": "Kebijakan privasi",
+      "file": "kebijakan-privasi.html",
+      "route": "kebijakan-privasi",
+      "sections": {
+        "seo": {
+          "label": "SEO",
+          "fields": {
+            "title": {
+              "type": "text",
+              "label": "Judul halaman",
+              "required": true,
+              "max": 70
+            },
+            "description": {
+              "type": "textarea",
+              "label": "Deskripsi",
+              "required": true,
+              "max": 170
+            }
+          }
+        },
+        "page": {
+          "label": "Isi halaman",
+          "fields": {
+            "title": {
+              "type": "text",
+              "label": "Judul",
+              "required": true,
+              "max": 80
+            },
+            "updated_label": {
+              "type": "text",
+              "label": "Keterangan tanggal berlaku",
+              "max": 60
+            },
+            "body_html": {
+              "type": "richtext",
+              "label": "Isi kebijakan",
+              "required": true
+            }
+          }
+        }
+      }
+    },
+    "terms": {
+      "label": "Syarat & ketentuan",
+      "file": "syarat-ketentuan.html",
+      "route": "syarat-ketentuan",
+      "sections": {
+        "seo": {
+          "label": "SEO",
+          "fields": {
+            "title": {
+              "type": "text",
+              "label": "Judul halaman",
+              "required": true,
+              "max": 70
+            },
+            "description": {
+              "type": "textarea",
+              "label": "Deskripsi",
+              "required": true,
+              "max": 170
+            }
+          }
+        },
+        "page": {
+          "label": "Isi halaman",
+          "fields": {
+            "title": {
+              "type": "text",
+              "label": "Judul",
+              "required": true,
+              "max": 80
+            },
+            "updated_label": {
+              "type": "text",
+              "label": "Keterangan tanggal berlaku",
+              "max": 60
+            },
+            "body_html": {
+              "type": "richtext",
+              "label": "Isi syarat",
+              "required": true
+            }
+          }
+        }
+      }
+    }
+  },
+  "jsonld": {
+    "@context": "https://schema.org",
+    "@type": "Hotel",
+    "name": "$site.name",
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "$site.address_street",
+      "addressLocality": "$site.address_locality",
+      "addressRegion": "$site.address_region",
+      "postalCode": "$site.address_postcode",
+      "addressCountry": "$site.address_country"
+    },
+    "geo": {
+      "@type": "GeoCoordinates",
+      "latitude": "$number:site.geo_lat",
+      "longitude": "$number:site.geo_lng"
+    },
+    "priceRange": "$site.price_range",
+    "checkinTime": "$site.checkin_time",
+    "checkoutTime": "$site.checkout_time",
+    "numberOfRooms": "$number:site.room_count"
+  }
+}

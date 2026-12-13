@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="id" data-cms-attr="lang=site.locale">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-cms-text="pages.home.seo.title">Sepoi — dua belas kamar di tepi teluk Amed</title>
+<meta name="description" content="Rumah pantai keluarga di Amed, Bali. Dua belas kamar lima belas meter dari laut. Mulai Rp 850.000 per malam." data-cms-attr="content=pages.home.seo.description">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="cms:site-name" content="Sepoi" data-cms-attr="content=site.name">
+<meta name="cms:whatsapp" content="6281200000000" data-cms-attr="content=site.whatsapp">
+<link rel="preload" href="assets/fonts/publicsans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" as="image" href="assets/img/hero.webp" fetchpriority="high" data-cms-href="pages.home.hero.image">
+<script>document.documentElement.classList.add("js");</script>
+<link rel="stylesheet" href="styles.css">
+<meta property="og:title" content="Sepoi — Amed, Bali" data-cms-attr="content=pages.home.seo.og_title">
+<meta property="og:description" content="Dua belas kamar di tepi teluk." data-cms-attr="content=pages.home.seo.og_description">
+<meta property="og:image" content="assets/img/hero.webp" data-cms-attr="content=pages.home.seo.og_image">
+<meta property="og:type" content="website">
+<script type="application/ld+json" data-cms-jsonld>
+{
+  "@context": "https://schema.org",
+  "@type": "Hotel",
+  "name": "Sepoi",
+  "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "Jalan Raya Amed, Banjar Bunutan",
+    "addressLocality": "Abang, Karangasem",
+    "addressRegion": "Bali",
+    "postalCode": "80852",
+    "addressCountry": "ID"
+  },
+  "geo": { "@type": "GeoCoordinates", "latitude": -8.3383, "longitude": 115.6575 },
+  "priceRange": "Rp 850.000 – Rp 1.950.000",
+  "checkinTime": "14:00",
+  "checkoutTime": "11:00",
+  "numberOfRooms": 12
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#isi">Langsung ke isi</a>
+
+<header class="site-head" id="atas" data-head>
+  <div class="wrap head-inner">
+    <a class="brand" href="#atas" aria-label="Kembali ke atas">
+      <span class="brand-name" data-cms-text="site.name">Sepoi</span>
+      <span class="brand-meta" data-cms-text="site.brand_meta">Amed, Bali</span>
+    </a>
+
+    <nav class="nav" aria-label="Navigasi utama">
+      <a href="#kamar" data-cms-text="pages.home.nav.rooms_label">Kamar</a>
+      <a href="#pengalaman" data-cms-text="pages.home.nav.experiences_label">Pengalaman</a>
+      <a href="#lokasi" data-cms-text="pages.home.nav.location_label">Lokasi</a>
+      <a class="btn btn-solid btn-small" href="#reservasi" data-cms-text="pages.home.nav.cta_label">Pesan kamar</a>
+    </nav>
+
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu" data-menu-btn>
+      <span class="menu-lines" aria-hidden="true"><i></i><i></i></span>
+      <span class="menu-label" data-cms-text="pages.home.nav.menu_label">Menu</span>
+    </button>
+  </div>
+</header>
+
+<div class="menu" id="menu" hidden data-menu>
+  <nav aria-label="Navigasi ponsel">
+    <a href="#kamar" data-cms-text="pages.home.nav.rooms_label">Kamar</a>
+    <a href="#pengalaman" data-cms-text="pages.home.nav.experiences_label">Pengalaman</a>
+    <a href="#lokasi" data-cms-text="pages.home.nav.location_label">Lokasi</a>
+    <a href="#reservasi" data-cms-text="pages.home.nav.cta_label">Pesan kamar</a>
+  </nav>
+  <div class="menu-foot">
+    <p><span data-cms-text="site.address_street">Jalan Raya Amed, Bunutan, Karangasem</span></p>
+    <p><a href="tel:+6281200000000" data-cms-href="site.phone" data-cms-href-prefix="tel:"><span data-cms-text="site.phone_display">+62 812 0000 0000</span></a> · <span data-cms-text="site.hours">08.00–21.00 WITA</span></p>
+  </div>
+</div>
+
+<main id="isi">
+
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <h1 id="hero-title" data-cms-text="pages.home.hero.title">Dua belas kamar di tepi teluk.</h1>
+        <p class="lede" data-cms-text="pages.home.hero.lede">Rumah pantai keluarga, lima belas meter dari air.</p>
+
+        <form class="booking" data-booking-form novalidate>
+          <div class="booking-fields">
+            <label class="field">
+              <span class="field-label">Tiba</span>
+              <input type="date" name="tiba" required data-date>
+            </label>
+            <label class="field">
+              <span class="field-label">Pulang</span>
+              <input type="date" name="pulang" required data-date>
+            </label>
+            <label class="field">
+              <span class="field-label">Tamu</span>
+              <select name="tamu" required>
+                <option value="1 dewasa">1 dewasa</option>
+                <option value="2 dewasa" selected>2 dewasa</option>
+                <option value="2 dewasa, 1 anak">2 dewasa, 1 anak</option>
+                <option value="3 dewasa">3 dewasa</option>
+                <option value="4 dewasa">4 dewasa</option>
+              </select>
+            </label>
+            <button class="btn btn-solid" type="submit">Cek kamar</button>
+          </div>
+          <p class="field-error" data-error hidden></p>
+          <p class="booking-note" data-cms-text="pages.home.hero.booking_note">Mulai Rp 850.000 per malam, termasuk sarapan.</p>
+        </form>
+
+        <div class="sent" data-sent hidden>
+          <p class="sent-title">Pesan sudah disiapkan.</p>
+          <p>WhatsApp terbuka di tab baru. Kalau tidak muncul, buka <a href="#" data-sent-link>tautan ini</a>.</p>
+          <pre class="sent-text" data-sent-text></pre>
+        </div>
+      </div>
+
+      <figure class="hero-figure">
+        <picture>
+          <source media="(max-width: 860px)" srcset="assets/img/hero-mobile.webp" data-cms-srcset="pages.home.hero.image_mobile">
+          <img src="assets/img/hero.webp" alt="Siluet Gunung Agung di seberang teluk Amed saat matahari terbenam, dengan jukung dan orang-orang di pantai berpasir hitam." width="1000" height="1250" fetchpriority="high" data-cms-src="pages.home.hero.image" data-cms-alt="pages.home.hero.image_alt">
+        </picture>
+      </figure>
+    </div>
+  </section>
+
+  <section class="rooms section" id="kamar" aria-labelledby="rooms-title">
+    <div class="wrap rooms-grid">
+      <div class="rooms-list-col">
+        <h2 id="rooms-title" data-cms-text="pages.home.rooms.title">Tiga kamar, semuanya dekat air.</h2>
+        <p class="section-note" data-cms-text="pages.home.rooms.note">Harga per malam untuk dua orang, termasuk sarapan dan pajak.</p>
+
+        <ul class="room-list" data-cms-list="pages.home.rooms.items">
+          <li class="room" data-cms-item>
+            <div>
+              <h3 data-cms-text="name">Kamar Taman</h3>
+              <p class="room-desc" data-cms-text="description">Kebun kelapa, teras kecil.</p>
+              <p class="room-meta" data-cms-text="meta">28 m² · 2 tamu</p>
+            </div>
+            <p class="room-rate"><span data-cms-text="price">Rp 850.000</span><small>per malam</small></p>
+            <a class="room-pick" href="#reservasi" data-room="Kamar Taman" data-cms-attr="data-room=name">Tanyakan<span class="sr-only" data-cms-text="name"> Kamar Taman</span></a>
+          </li>
+          <li class="room">
+            <div>
+              <h3>Kamar Laut</h3>
+              <p class="room-desc">Jendela lebar ke teluk.</p>
+              <p class="room-meta">34 m² · 2 tamu</p>
+            </div>
+            <p class="room-rate"><span>Rp 1.250.000</span><small>per malam</small></p>
+            <a class="room-pick" href="#reservasi" data-room="Kamar Laut">Tanyakan<span class="sr-only"> Kamar Laut</span></a>
+          </li>
+          <li class="room">
+            <div>
+              <h3>Paviliun Jukung</h3>
+              <p class="room-desc">Bangunan sendiri, mandi terbuka.</p>
+              <p class="room-meta">48 m² · 2–3 tamu</p>
+            </div>
+            <p class="room-rate"><span>Rp 1.950.000</span><small>per malam</small></p>
+            <a class="room-pick" href="#reservasi" data-room="Paviliun Jukung">Tanyakan<span class="sr-only"> Paviliun Jukung</span></a>
+          </li>
+        </ul>
+      </div>
+
+      <figure class="rooms-figure">
+        <img src="assets/img/paviliun.webp" alt="Paviliun beratap kanvas dengan teras kayu, dikelilingi rumput hias dan pohon kelapa." width="1200" height="900" loading="lazy" decoding="async" data-cms-src="pages.home.rooms.figure_image" data-cms-alt="pages.home.rooms.figure_alt">
+      </figure>
+    </div>
+  </section>
+
+  <section class="band" aria-label="Suasana pagi">
+    <img src="assets/img/pantai.webp" alt="Pantai berbatu hitam di Amed dengan perahu jukung dan awan gelap di atas perbukitan." width="1920" height="823" loading="lazy" decoding="async" data-cms-src="pages.home.band.image" data-cms-alt="pages.home.band.image_alt">
+    <p data-cms-text="pages.home.band.text">Pagi dimulai sebelum matahari.</p>
+  </section>
+
+  <section class="exp section" id="pengalaman" aria-labelledby="exp-title">
+    <div class="wrap exp-grid">
+      <figure class="exp-figure">
+        <img src="assets/img/desa.webp" alt="Seorang pria berdiri di jalan atas desa, memandang teluk Amed dan deretan perahu di pantai." width="900" height="1050" loading="lazy" decoding="async" data-cms-src="pages.home.experiences.image" data-cms-alt="pages.home.experiences.image_alt">
+      </figure>
+
+      <div class="exp-copy">
+        <h2 id="exp-title" data-cms-text="pages.home.experiences.title">Tiga hal yang biasa dilakukan.</h2>
+
+        <ul class="day" data-cms-list="pages.home.experiences.items">
+          <li data-cms-item>
+            <span class="day-time" data-cms-text="time">05.30</span>
+            <span class="day-title" data-cms-text="title">Jukung ke tengah teluk</span>
+            <span class="day-price" data-cms-text="price">Rp 150.000</span>
+          </li>
+          <li>
+            <span class="day-time">09.30</span>
+            <span class="day-title">Snorkel di terumbu depan</span>
+            <span class="day-price">Gratis</span>
+          </li>
+          <li>
+            <span class="day-time">14.00</span>
+            <span class="day-title">Menyelam di Tulamben</span>
+            <span class="day-price">Rp 250.000</span>
+          </li>
+        </ul>
+
+        <p class="section-note" data-cms-text="pages.home.experiences.note">Dipesan di resepsionis, sehari sebelumnya.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="loc section" id="lokasi" aria-labelledby="loc-title">
+    <div class="wrap loc-grid">
+      <div>
+        <h2 id="loc-title" data-cms-text="pages.home.location.title">Cara sampai.</h2>
+      </div>
+      <div class="loc-body">
+        <address>
+          <span data-cms-text="site.address_street">Jalan Raya Amed, Banjar Bunutan</span><br>
+          <span data-cms-text="site.address_locality">Abang, Karangasem</span>, <span data-cms-text="site.address_region">Bali</span>
+        </address>
+        <p data-cms-text="pages.home.location.note">Dua setengah jam dari Bandara Ngurah Rai. Antar-jemput Rp 650.000.</p>
+        <a class="link-arrow" href="https://www.google.com/maps/search/?api=1&amp;query=-8.3383,115.6575" target="_blank" rel="noopener noreferrer" data-cms-href="site.maps_url" data-cms-text="pages.home.location.maps_label">Buka rute di Google Maps ↗</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="reserve" id="reservasi" aria-labelledby="res-title">
+    <div class="wrap reserve-grid">
+      <div class="reserve-copy">
+        <h2 id="res-title" data-cms-text="pages.home.reservation.title">Pesan kamar.</h2>
+        <p data-cms-text="pages.home.reservation.note">Kami balas lewat WhatsApp, biasanya dalam dua jam.</p>
+        <p class="reserve-contact">
+          <a href="tel:+6281200000000" data-cms-href="site.phone" data-cms-href-prefix="tel:" data-cms-text="site.phone_display">+62 812 0000 0000</a><br>
+          <a href="mailto:reservasi@sepoi.example" data-cms-href="site.email" data-cms-href-prefix="mailto:" data-cms-text="site.email">reservasi@sepoi.example</a>
+        </p>
+      </div>
+
+      <form class="reserve-form" data-booking-form novalidate>
+        <div class="reserve-fields">
+          <label class="field field-line">
+            <span class="field-label">Tiba</span>
+            <input type="date" name="tiba" required data-date>
+          </label>
+          <label class="field field-line">
+            <span class="field-label">Pulang</span>
+            <input type="date" name="pulang" required data-date>
+          </label>
+          <label class="field field-line">
+            <span class="field-label">Tamu</span>
+            <select name="tamu" required>
+              <option value="1 dewasa">1 dewasa</option>
+              <option value="2 dewasa" selected>2 dewasa</option>
+              <option value="2 dewasa, 1 anak">2 dewasa, 1 anak</option>
+              <option value="3 dewasa">3 dewasa</option>
+              <option value="4 dewasa">4 dewasa</option>
+            </select>
+          </label>
+          <label class="field field-line">
+            <span class="field-label">Kamar</span>
+            <select name="kamar" required data-room-select data-cms-options="pages.home.rooms.items" data-cms-option-value="name" data-cms-option-label="name" data-cms-options-keep-first>
+              <option value="Belum tahu" data-cms-attr="value=pages.home.reservation.room_unknown_label" data-cms-text="pages.home.reservation.room_unknown_label">Belum tahu</option>
+              <option value="Kamar Taman">Kamar Taman</option>
+              <option value="Kamar Laut">Kamar Laut</option>
+              <option value="Paviliun Jukung">Paviliun Jukung</option>
+            </select>
+          </label>
+          <label class="field field-line field-wide">
+            <span class="field-label">Nama</span>
+            <input type="text" name="nama" autocomplete="name" placeholder="Nama Anda" required>
+          </label>
+        </div>
+
+        <p class="field-error" data-error hidden></p>
+
+        <div class="reserve-actions">
+          <button class="btn btn-solid btn-light" type="submit" data-cms-text="pages.home.reservation.submit_label">Kirim ke WhatsApp</button>
+          <p class="reserve-legal">Dengan mengirim, Anda setuju pada <a href="syarat-ketentuan.html">syarat</a> dan <a href="kebijakan-privasi.html">privasi</a>.</p>
+        </div>
+
+        <div class="sent sent-light" data-sent hidden>
+          <p class="sent-title">Pesan sudah disiapkan.</p>
+          <p>WhatsApp terbuka di tab baru. Kalau tidak muncul, buka <a href="#" data-sent-link>tautan ini</a>.</p>
+          <pre class="sent-text" data-sent-text></pre>
+        </div>
+      </form>
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div class="foot-brand">
+      <p class="brand-name" data-cms-text="site.name">Sepoi</p>
+      <p class="foot-line"><span data-cms-text="site.address_street">Jalan Raya Amed, Bunutan</span><br><span data-cms-text="site.address_locality">Abang, Karangasem</span>, <span data-cms-text="site.address_region">Bali</span></p>
+    </div>
+
+    <div class="foot-col">
+      <p><a href="tel:+6281200000000" data-cms-href="site.phone" data-cms-href-prefix="tel:" data-cms-text="site.phone_display">+62 812 0000 0000</a><br>
+      <a href="mailto:reservasi@sepoi.example" data-cms-href="site.email" data-cms-href-prefix="mailto:" data-cms-text="site.email">reservasi@sepoi.example</a></p>
+      <p class="foot-hours" data-cms-text="site.hours">08.00–21.00 WITA</p>
+    </div>
+
+    <div class="foot-col foot-links">
+      <p><a href="#kamar" data-cms-text="pages.home.nav.rooms_label">Kamar</a><br>
+      <a href="#pengalaman" data-cms-text="pages.home.nav.experiences_label">Pengalaman</a><br>
+      <a href="#lokasi" data-cms-text="pages.home.nav.location_label">Lokasi</a><br>
+      <a href="#reservasi" data-cms-text="pages.home.footer.reservation_label">Reservasi</a></p>
+    </div>
+
+    <div class="foot-col foot-links">
+      <p><a href="syarat-ketentuan.html" data-cms-page="terms">Syarat</a><br>
+      <a href="kebijakan-privasi.html" data-cms-page="privacy">Privasi</a></p>
+    </div>
+  </div>
+
+  <div class="wrap foot-base">
+    <p>© <span data-year>2026</span> <span data-cms-text="site.name">Sepoi</span> · <span data-cms-text="pages.home.footer.copyright_note">situs contoh, nama dan tarif adalah ilustrasi.</span></p>
+    <p class="credits" data-cms-html="pages.home.footer.credits_html">
+      Foto: <a href="https://commons.wikimedia.org/wiki/File:Amed_Beach_during_sunset.JPG" target="_blank" rel="noopener noreferrer">Whatsinaname</a> (domain publik),
+      <a href="https://commons.wikimedia.org/wiki/File:Bali-amed-village-fishing-beach-boats.jpg" target="_blank" rel="noopener noreferrer">Marklchaves</a>,
+      <a href="https://commons.wikimedia.org/wiki/File:Amed_beach.jpg" target="_blank" rel="noopener noreferrer">Ch cat</a>,
+      <a href="https://commons.wikimedia.org/wiki/File:Balinese_Local_in_Amed_Beach.jpg" target="_blank" rel="noopener noreferrer">Deerpeter</a>,
+      <a href="https://commons.wikimedia.org/wiki/File:Pavilion_2_at_the_Sanctuary_in_Ubud,_Bali.jpg" target="_blank" rel="noopener noreferrer">Escape Nomade</a>
+      · CC BY-SA 4.0 / Wikimedia Commons
+    </p>
+  </div>
+</footer>
+
+<script src="script.js" defer></script>
+</body>
+</html>
