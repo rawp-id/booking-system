@@ -25,9 +25,6 @@ class Api
                 $prefix . '/pages',
                 $prefix . '/pages/{id}',
                 $prefix . '/settings',
-                $prefix . '/posts?page=1&per_page=10&category=',
-                $prefix . '/posts/{slug}',
-                $prefix . '/categories',
             ],
         ];
     }
@@ -84,68 +81,5 @@ class Api
     public static function settings(): array
     {
         return ['data' => Cms::publicSettings()];
-    }
-
-    public static function posts(int $page = 1, int $perPage = 10, string $category = ''): array
-    {
-        $page = max(1, $page);
-        $perPage = max(1, min(50, $perPage));
-        $total = Cms::postsCount(true, $category !== '' ? $category : null);
-        $posts = Cms::posts(true, $category !== '' ? $category : null, $perPage, ($page - 1) * $perPage);
-
-        return [
-            'data' => array_map([self::class, 'postSummary'], $posts),
-            'meta' => [
-                'page' => $page,
-                'per_page' => $perPage,
-                'total' => $total,
-                'pages' => max(1, (int)ceil($total / $perPage)),
-                'category' => $category,
-            ],
-        ];
-    }
-
-    /** Semua postingan terbit, tanpa pagination (untuk snapshot statis). */
-    public static function allPosts(): array
-    {
-        return ['data' => array_map([self::class, 'postSummary'], Cms::posts(true))];
-    }
-
-    public static function post(string $slug): ?array
-    {
-        $post = Cms::postBySlug($slug);
-        if (!$post) {
-            return null;
-        }
-
-        return [
-            'data' => self::postSummary($post) + [
-                'meta_title' => $post['meta_title'],
-                'meta_description' => $post['meta_description'],
-                'og_image' => Cms::mediaUrl($post['og_image']),
-                'content_html' => Blocks::sanitizeHtml((string)$post['content']),
-            ],
-        ];
-    }
-
-    public static function categories(): array
-    {
-        return ['data' => Cms::postCategories()];
-    }
-
-    public static function postSummary(array $post): array
-    {
-        return [
-            'id' => (int)$post['id'],
-            'title' => $post['title'],
-            'slug' => $post['slug'],
-            'url' => Cms::postUrl($post),
-            'excerpt' => $post['excerpt'],
-            'cover' => Cms::mediaUrl($post['cover']),
-            'category' => $post['category'],
-            'tags' => $post['tags'],
-            'published_at' => $post['published_at'] !== '' ? $post['published_at'] : $post['created_at'],
-            'updated_at' => $post['updated_at'],
-        ];
     }
 }

@@ -207,56 +207,37 @@ require __DIR__ . '/_header.php';
     </div>
   </div>
 
-  <div class="two-col">
-    <div class="card">
-      <h3 style="margin:0 0 14px">Blog</h3>
-      <div class="field" style="margin-bottom:12px">
-        <label for="blogTitle">Judul halaman blog</label>
-        <input id="blogTitle" name="blog_title" value="<?= h($s['blog_title']) ?>">
-      </div>
-      <div class="field" style="margin-bottom:12px">
-        <label for="blogSubtitle">Deskripsi blog</label>
-        <textarea id="blogSubtitle" name="blog_subtitle" style="min-height:64px"><?= h($s['blog_subtitle']) ?></textarea>
-      </div>
-      <div class="field">
-        <label for="blogPerPage">Postingan per halaman</label>
-        <input id="blogPerPage" type="number" min="1" max="48" name="blog_per_page" value="<?= h($s['blog_per_page']) ?>">
-        <div class="help">Dipakai untuk daftar <code>/blog</code> dan pagination.</div>
-      </div>
+  <div class="card">
+    <h3 style="margin:0 0 14px">Template situs</h3>
+    <div class="field" style="margin-bottom:12px">
+      <label for="activeTemplate">Template aktif</label>
+      <select id="activeTemplate" name="active_template">
+        <?php foreach ($templates as $templateId => $template): ?>
+          <option value="<?= h($templateId) ?>" <?= $activeTemplate === $templateId ? 'selected' : '' ?>>
+            <?= h((string)($template['name'] ?? $templateId)) ?> · v<?= h((string)($template['version'] ?? '1.0.0')) ?>
+          </option>
+        <?php endforeach; ?>
+      </select>
+      <div class="help">Template disediakan developer. Anda hanya mengubah teks dan gambar lewat menu <strong>Konten situs</strong>; layout, CSS, dan kode tidak bisa diubah dari panel.</div>
     </div>
-
-    <div class="card">
-      <h3 style="margin:0 0 14px">Template situs</h3>
-      <div class="field" style="margin-bottom:12px">
-        <label for="activeTemplate">Template aktif</label>
-        <select id="activeTemplate" name="active_template">
-          <?php foreach ($templates as $templateId => $template): ?>
-            <option value="<?= h($templateId) ?>" <?= $activeTemplate === $templateId ? 'selected' : '' ?>>
-              <?= h((string)($template['name'] ?? $templateId)) ?> · v<?= h((string)($template['version'] ?? '1.0.0')) ?>
-            </option>
-          <?php endforeach; ?>
-        </select>
-        <div class="help">Template disediakan developer. Anda hanya mengubah teks dan gambar lewat menu <strong>Konten situs</strong>; layout, CSS, dan kode tidak bisa diubah dari panel.</div>
+    <div class="field" style="margin-bottom:12px">
+      <label>Halaman template</label>
+      <div class="actions-row" style="flex-wrap:wrap">
+        <?php foreach (Templates::pages($activeTemplate) as $page): ?>
+          <a class="btn small" href="content.php?page=<?= h($page['id']) ?>"><?= h($page['label']) ?></a>
+        <?php endforeach; ?>
       </div>
-      <div class="field" style="margin-bottom:12px">
-        <label>Halaman template</label>
-        <div class="actions-row" style="flex-wrap:wrap">
-          <?php foreach (Templates::pages($activeTemplate) as $page): ?>
-            <a class="btn small" href="content.php?page=<?= h($page['id']) ?>"><?= h($page['label']) ?></a>
-          <?php endforeach; ?>
-        </div>
-        <div class="help">Setiap halaman punya field sendiri yang dibuat otomatis dari manifest template.</div>
-      </div>
-      <div class="field" style="margin-bottom:12px">
-        <label for="staticBookingUrl">URL booking untuk situs statis</label>
-        <input id="staticBookingUrl" name="static_booking_url" value="<?= h($s['static_booking_url']) ?>" placeholder="https://app.contoh.com/booking">
-        <div class="help">Dipakai saat export statis. Booking tetap butuh server PHP; arahkan ke instance dinamis.</div>
-      </div>
-      <div class="field">
-        <label>Export statis</label>
-        <input value="php bin/export.php --out=dist" readonly onclick="this.select()">
-        <div class="help">Menghasilkan HTML, aset, dan JSON API di folder <code>dist/</code>.</div>
-      </div>
+      <div class="help">Setiap halaman punya field sendiri yang dibuat otomatis dari manifest template.</div>
+    </div>
+    <div class="field" style="margin-bottom:12px">
+      <label for="staticBookingUrl">URL booking untuk situs statis</label>
+      <input id="staticBookingUrl" name="static_booking_url" value="<?= h($s['static_booking_url']) ?>" placeholder="https://app.contoh.com/booking">
+      <div class="help">Dipakai saat export statis. Booking tetap butuh server PHP; arahkan ke instance dinamis.</div>
+    </div>
+    <div class="field">
+      <label>Export statis</label>
+      <input value="php bin/export.php --out=dist" readonly onclick="this.select()">
+      <div class="help">Menghasilkan HTML, aset, dan JSON API di folder <code>dist/</code>.</div>
     </div>
   </div>
 

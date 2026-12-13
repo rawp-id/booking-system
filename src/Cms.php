@@ -6,7 +6,6 @@ declare(strict_types=1);
 
 namespace App;
 
-use PDO;
 use RuntimeException;
 
 class Cms
@@ -18,7 +17,7 @@ class Cms
     private static ?string $publicBaseDetected = null;
 
     /** Versi skema CMS. Naikkan saat ada tabel/kolom/pengaturan baru. */
-    public const SCHEMA_VERSION = '4';
+    public const SCHEMA_VERSION = '5';
 
     /** Pengaturan default. Nilai ini dipakai jika baris di tabel settings belum ada. */
     public const DEFAULT_SETTINGS = [
@@ -49,9 +48,6 @@ class Cms
         'seo_default_description' => '',
         'og_image'              => '',
         'maps_embed'            => '',
-        'blog_title'            => 'Blog',
-        'blog_subtitle'         => 'Catatan, panduan, dan kabar terbaru.',
-        'blog_per_page'         => '9',
         'active_template'       => 'hotel',
         'static_booking_url'    => '',
     ];
@@ -64,15 +60,14 @@ class Cms
         'booking_cta_label', 'booking_url', 'booking_intro', 'meeting_mode', 'meeting_location', 'auto_meet',
         'footer_text',
         'seo_default_title', 'seo_default_description', 'og_image', 'maps_embed',
-        'blog_title', 'blog_subtitle', 'blog_per_page', 'active_template', 'static_booking_url',
+        'active_template', 'static_booking_url',
     ];
 
     /* ===================== instalasi & migrasi ===================== */
 
     /**
-     * Siapkan data CMS untuk tenant aktif. Migrasi multi-tenant ditangani
-     * oleh Saas::install(); di sini hanya melengkapi pengaturan dan seed
-     * halaman contoh agar setiap bisnis baru punya situs siap pakai.
+     * Siapkan pengaturan untuk tenant aktif. Migrasi multi-tenant ditangani
+     * oleh Saas::install(); di sini hanya melengkapi baris pengaturan default.
      */
     public static function install(): void
     {
@@ -87,11 +82,6 @@ class Cms
         }
 
         self::ensureSettings($businessId);
-
-        $hasPosts = Db::count('SELECT COUNT(*) FROM posts WHERE business_id = :bid', [':bid' => $businessId]) > 0;
-        if (!$hasPosts) {
-            self::seedPosts($businessId);
-        }
 
         self::$installedFor = $businessId;
     }
@@ -116,33 +106,6 @@ class Cms
         foreach ($defaults as $key => $value) {
             $stmt->execute([':bid' => $businessId, ':key' => $key, ':value' => (string)$value]);
         }
-    }
-
-    private static function seedPosts(int $businessId): void
-    {
-        Db::execute(
-            'INSERT INTO posts (business_id, title, slug, excerpt, content, cover, category, tags, status, published_at,
-                meta_title, meta_description) VALUES (:business_id, :title, :slug, :excerpt, :content, :cover, :category, :tags,
-                :status, :published_at, :meta_title, :meta_description)',
-            [
-                ':business_id' => $businessId,
-                ':title' => 'Cara menyiapkan jadwal yang tidak bentrok',
-                ':slug' => 'cara-menyiapkan-jadwal-yang-tidak-bentrok',
-                ':excerpt' => 'Tiga kebiasaan sederhana agar setiap sesi berjalan tepat waktu dan tidak saling menimpa.',
-                ':content' => '<p>Jadwal yang rapi bukan soal aplikasi yang rumit, tetapi soal kebiasaan kecil yang konsisten.</p>'
-                    . '<h2>1. Tentukan durasi sejak awal</h2><p>Setiap layanan sebaiknya punya durasi tetap. Dengan begitu, slot berikutnya bisa dihitung otomatis dan tidak ada sesi yang bertabrakan.</p>'
-                    . '<h2>2. Beri jeda antar sesi</h2><p>Jeda 10–15 menit memberi ruang untuk bersiap, mencatat, atau beristirahat sebelum sesi berikutnya.</p>'
-                    . '<h2>3. Sinkronkan dengan kalender</h2><p>Hubungkan jadwal ke Google Calendar agar bentrok terdeteksi sebelum pelanggan memesan.</p>'
-                    . '<blockquote>Jadwal yang jelas membuat pelanggan percaya dan tim bekerja lebih tenang.</blockquote>',
-                ':cover' => '',
-                ':category' => 'Panduan',
-                ':tags' => 'jadwal, tips',
-                ':status' => 'published',
-                ':published_at' => date('Y-m-d H:i:s'),
-                ':meta_title' => 'Cara menyiapkan jadwal yang tidak bentrok',
-                ':meta_description' => 'Tiga kebiasaan sederhana agar setiap sesi berjalan tepat waktu dan tidak saling menimpa.',
-            ]
-        );
     }
 
     /* ===================== pengaturan ===================== */
@@ -201,7 +164,7 @@ class Cms
         return $out;
     }
 
-    /** Item navigasi publik (halaman + blog bila ada postingan). */
+    /** Item navigasi publik dari halaman CMS lama. */
     public static function navItems(): array
     {
         $items = [];
@@ -210,13 +173,6 @@ class Cms
                 'title' => (string)$page['title'],
                 'slug' => (string)$page['slug'],
                 'url' => self::pageUrl($page),
-            ];
-        }
-        if (self::postsCount(true) > 0) {
-            $items[] = [
-                'title' => self::setting('blog_title', 'Blog'),
-                'slug' => 'blog',
-                'url' => self::blogUrl(),
             ];
         }
         return $items;
@@ -519,215 +475,6 @@ class Cms
         Db::affect('DELETE FROM media WHERE id = :id AND business_id = :bid', [':id' => $id, ':bid' => Tenant::id()]);
     }
 
-    /* ===================== blog ===================== */
-
-    public static function posts(bool $onlyPublished = true, ?string $category = null, ?int $limit = null, int $offset = 0): array
-    {
-        self::install();
-        $sql = 'SELECT * FROM posts WHERE business_id = :bid';
-        $params = [':bid' => Tenant::id()];
-        if ($onlyPublished) {
-            $sql .= " AND status = 'published'";
-        }
-        if ($category !== null && $category !== '') {
-            $sql .= ' AND category = :category';
-            $params[':category'] = $category;
-        }
-        $sql .= " ORDER BY COALESCE(NULLIF(published_at, ''), created_at) DESC, id DESC";
-        if ($limit !== null && $limit > 0) {
-            $sql .= ' LIMIT ' . (int)$limit . ' OFFSET ' . max(0, $offset);
-        }
-        $rows = Db::query($sql, $params);
-        foreach ($rows as &$row) {
-            $row['tags'] = self::splitTags((string)$row['tags']);
-        }
-        return $rows;
-    }
-
-    public static function postsCount(bool $onlyPublished = true, ?string $category = null): int
-    {
-        self::install();
-        $sql = 'SELECT COUNT(*) FROM posts WHERE business_id = :bid';
-        $params = [':bid' => Tenant::id()];
-        if ($onlyPublished) {
-            $sql .= " AND status = 'published'";
-        }
-        if ($category !== null && $category !== '') {
-            $sql .= ' AND category = :category';
-            $params[':category'] = $category;
-        }
-        return Db::count($sql, $params);
-    }
-
-    public static function post(int $id): ?array
-    {
-        self::install();
-        $row = Db::find('SELECT * FROM posts WHERE id = :id AND business_id = :bid', [':id' => $id, ':bid' => Tenant::id()]);
-        return $row ? self::hydratePost($row) : null;
-    }
-
-    public static function postBySlug(string $slug, bool $onlyPublished = true): ?array
-    {
-        self::install();
-        $sql = 'SELECT * FROM posts WHERE slug = :slug AND business_id = :bid';
-        if ($onlyPublished) {
-            $sql .= " AND status = 'published'";
-        }
-        $row = Db::find($sql, [':slug' => $slug, ':bid' => Tenant::id()]);
-        return $row ? self::hydratePost($row) : null;
-    }
-
-    public static function savePost(array $data, ?int $id = null): int
-    {
-        self::install();
-        $businessId = Tenant::id();
-        if ($businessId <= 0) {
-            throw new RuntimeException('Konteks bisnis tidak valid.');
-        }
-        $title = trim((string)($data['title'] ?? ''));
-        if ($title === '') {
-            throw new RuntimeException('Judul postingan wajib diisi.');
-        }
-        $slug = self::slugify((string)($data['slug'] ?? ''));
-        if ($slug === '') {
-            $slug = self::slugify($title);
-        }
-        $slug = self::uniquePostSlug($slug, $id);
-
-        $status = ($data['status'] ?? 'draft') === 'published' ? 'published' : 'draft';
-        $publishedAt = self::normalizeDateTime((string)($data['published_at'] ?? ''));
-        if ($status === 'published' && $publishedAt === '') {
-            $publishedAt = date('Y-m-d H:i:s');
-        }
-
-        $params = [
-            ':business_id' => $businessId,
-            ':title' => $title,
-            ':slug' => $slug,
-            ':excerpt' => trim((string)($data['excerpt'] ?? '')),
-            ':content' => (string)($data['content'] ?? ''),
-            ':cover' => trim((string)($data['cover'] ?? '')),
-            ':category' => trim((string)($data['category'] ?? '')),
-            ':tags' => implode(', ', self::splitTags((string)($data['tags'] ?? ''))),
-            ':status' => $status,
-            ':published_at' => $publishedAt,
-            ':meta_title' => trim((string)($data['meta_title'] ?? '')),
-            ':meta_description' => trim((string)($data['meta_description'] ?? '')),
-            ':og_image' => trim((string)($data['og_image'] ?? '')),
-        ];
-
-        if ($id !== null) {
-            $params[':id'] = $id;
-            $params[':updated_at'] = date('Y-m-d H:i:s');
-            Db::affect('UPDATE posts SET title = :title, slug = :slug, excerpt = :excerpt, content = :content,
-                cover = :cover, category = :category, tags = :tags, status = :status, published_at = :published_at,
-                meta_title = :meta_title, meta_description = :meta_description, og_image = :og_image,
-                updated_at = :updated_at WHERE id = :id AND business_id = :business_id', $params);
-            return $id;
-        }
-
-        return Db::execute('INSERT INTO posts (business_id, title, slug, excerpt, content, cover, category, tags, status,
-            published_at, meta_title, meta_description, og_image) VALUES (:business_id, :title, :slug, :excerpt, :content,
-            :cover, :category, :tags, :status, :published_at, :meta_title, :meta_description, :og_image)', $params);
-    }
-
-    public static function deletePost(int $id): void
-    {
-        self::install();
-        Db::affect('DELETE FROM posts WHERE id = :id AND business_id = :bid', [':id' => $id, ':bid' => Tenant::id()]);
-    }
-
-    public static function uniquePostSlug(string $slug, ?int $ignoreId = null): string
-    {
-        $base = $slug !== '' ? $slug : 'postingan';
-        $candidate = $base;
-        $i = 2;
-        while (true) {
-            $row = $ignoreId !== null
-                ? Db::find('SELECT id FROM posts WHERE slug = :slug AND business_id = :bid AND id != :id', [':slug' => $candidate, ':bid' => Tenant::id(), ':id' => $ignoreId])
-                : Db::find('SELECT id FROM posts WHERE slug = :slug AND business_id = :bid', [':slug' => $candidate, ':bid' => Tenant::id()]);
-            if (!$row) {
-                return $candidate;
-            }
-            $candidate = $base . '-' . $i++;
-        }
-    }
-
-    public static function postCategories(): array
-    {
-        self::install();
-        $rows = Db::query("SELECT DISTINCT category FROM posts WHERE business_id = :bid AND category != '' ORDER BY category ASC", [':bid' => Tenant::id()]);
-        return array_map(static fn(array $r): string => (string)$r['category'], $rows);
-    }
-
-    public static function postUrl(array $post): string
-    {
-        return Tenant::url('blog/' . ltrim((string)$post['slug'], '/'));
-    }
-
-    public static function blogUrl(): string
-    {
-        return Tenant::url('blog');
-    }
-
-    public static function blogPageUrl(int $page): string
-    {
-        return $page <= 1 ? Tenant::url('blog') : Tenant::url('blog/page/' . $page);
-    }
-
-    private static function hydratePost(array $row): array
-    {
-        $row['tags'] = self::splitTags((string)($row['tags'] ?? ''));
-        return $row;
-    }
-
-    /** Ubah "a, b, a" menjadi ["a", "b"]. */
-    public static function splitTags(string $tags): array
-    {
-        $parts = preg_split('/[,;]+/', $tags) ?: [];
-        $out = [];
-        foreach ($parts as $part) {
-            $part = trim($part);
-            if ($part !== '' && !in_array($part, $out, true)) {
-                $out[] = $part;
-            }
-        }
-        return $out;
-    }
-
-    private static function normalizeDateTime(string $value): string
-    {
-        $value = trim($value);
-        if ($value === '') {
-            return '';
-        }
-        $value = str_replace('T', ' ', $value);
-        if (preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/', $value)) {
-            $value .= ':00';
-        }
-        $ts = strtotime($value);
-        return $ts === false ? '' : date('Y-m-d H:i:s', $ts);
-    }
-
-    /** Format tanggal dengan nama bulan Indonesia. */
-    public static function formatDate(?string $value, string $format = 'j F Y'): string
-    {
-        $value = trim((string)$value);
-        if ($value === '') {
-            return '';
-        }
-        $ts = strtotime($value);
-        if ($ts === false) {
-            return '';
-        }
-        if ($format === 'j F Y') {
-            $months = [1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-                'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-            return date('j', $ts) . ' ' . $months[(int)date('n', $ts)] . ' ' . date('Y', $ts);
-        }
-        return date($format, $ts);
-    }
-
     /* ===================== helper URL & teks ===================== */
 
     /**
@@ -824,14 +571,5 @@ class Cms
             }
             $candidate = $base . '-' . $i++;
         }
-    }
-
-    public static function excerpt(string $text, int $limit = 160): string
-    {
-        $text = trim(preg_replace('/\s+/', ' ', strip_tags($text)) ?? '');
-        if (mb_strlen($text) <= $limit) {
-            return $text;
-        }
-        return rtrim(mb_substr($text, 0, $limit - 1)) . '…';
     }
 }

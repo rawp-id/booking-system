@@ -329,7 +329,7 @@ require __DIR__ . '/_header.php';
 
     <div class="card" style="margin-bottom:0;border-color:#f1b7b2">
       <h3 style="margin:0 0 8px;color:var(--danger-ink)">Hapus bisnis</h3>
-      <p class="muted" style="margin:0 0 12px">Menghapus bisnis akan menghapus seluruh layanan, booking, halaman, postingan, media, dan penggunanya. Tindakan ini tidak bisa dibatalkan.</p>
+      <p class="muted" style="margin:0 0 12px">Menghapus bisnis akan menghapus seluruh layanan, booking, konten situs, media, dan penggunanya. Tindakan ini tidak bisa dibatalkan.</p>
       <form method="post" onsubmit="return confirm('Hapus bisnis ini secara permanen?');">
         <?= masterCsrfInput() ?>
         <input type="hidden" name="action" value="delete">

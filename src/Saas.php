@@ -15,7 +15,7 @@ use RuntimeException;
 
 class Saas
 {
-    public const SCHEMA_VERSION = '11';
+    public const SCHEMA_VERSION = '12';
 
     public const PLANS = [
         'trial' => [
@@ -386,30 +386,6 @@ class Saas
             'id', 'filename', 'original_name', 'mime', 'size', 'alt', 'created_at',
         ]);
 
-        self::ensureTable($pdo, 'posts', $businessId, 'CREATE TABLE posts (
-            id               INTEGER PRIMARY KEY AUTOINCREMENT,
-            business_id      INTEGER NOT NULL,
-            title            TEXT NOT NULL,
-            slug             TEXT NOT NULL,
-            excerpt          TEXT NOT NULL DEFAULT \'\',
-            content          TEXT NOT NULL DEFAULT \'\',
-            cover            TEXT NOT NULL DEFAULT \'\',
-            category         TEXT NOT NULL DEFAULT \'\',
-            tags             TEXT NOT NULL DEFAULT \'\',
-            status           TEXT NOT NULL DEFAULT \'draft\',
-            published_at     TEXT NOT NULL DEFAULT \'\',
-            meta_title       TEXT NOT NULL DEFAULT \'\',
-            meta_description TEXT NOT NULL DEFAULT \'\',
-            og_image         TEXT NOT NULL DEFAULT \'\',
-            created_at       TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            updated_at       TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            UNIQUE (business_id, slug)
-        )', [
-            'id', 'title', 'slug', 'excerpt', 'content', 'cover', 'category', 'tags',
-            'status', 'published_at', 'meta_title', 'meta_description', 'og_image',
-            'created_at', 'updated_at',
-        ]);
-
         $pdo->exec('CREATE TABLE IF NOT EXISTS template_content (
             id          INTEGER PRIMARY KEY AUTOINCREMENT,
             business_id INTEGER NOT NULL,
@@ -421,7 +397,7 @@ class Saas
         )');
 
         // Backfill baris yang belum punya business_id (mis. tabel dibuat manual).
-        foreach (['services', 'bookings', 'pages', 'blocks', 'media', 'posts', 'booking_fields'] as $table) {
+        foreach (['services', 'bookings', 'pages', 'blocks', 'media', 'booking_fields'] as $table) {
             try {
                 $pdo->exec("UPDATE {$table} SET business_id = {$businessId} WHERE business_id IS NULL OR business_id = 0");
             } catch (\Throwable $e) {
@@ -442,7 +418,6 @@ class Saas
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_blocks_business_page ON blocks(business_id, page_id)');
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_media_business ON media(business_id)');
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_template_content_business ON template_content(business_id)');
-        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_posts_business_status ON posts(business_id, status, published_at)');
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_booking_fields_business ON booking_fields(business_id)');
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_booking_fields_service ON booking_fields(business_id, service_id)');
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_booking_services_book ON booking_services(business_id, service_id)');
@@ -453,6 +428,13 @@ class Saas
         // Page builder sudah diganti template; buang pengaturan tema lama.
         try {
             $pdo->exec("DELETE FROM settings WHERE key = 'active_theme'");
+        } catch (\Throwable $e) {
+        }
+
+        // Blog sudah dihapus dari aplikasi; buang tabel dan pengaturannya.
+        $pdo->exec('DROP TABLE IF EXISTS posts');
+        try {
+            $pdo->exec("DELETE FROM settings WHERE key IN ('blog_title', 'blog_subtitle', 'blog_per_page')");
         } catch (\Throwable $e) {
         }
 
@@ -511,7 +493,6 @@ class Saas
     {
         $pdo->exec('CREATE UNIQUE INDEX IF NOT EXISTS uniq_services_business_name ON services(business_id, name)');
         $pdo->exec('CREATE UNIQUE INDEX IF NOT EXISTS uniq_pages_business_slug ON pages(business_id, slug)');
-        $pdo->exec('CREATE UNIQUE INDEX IF NOT EXISTS uniq_posts_business_slug ON posts(business_id, slug)');
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_booking_fields_business ON booking_fields(business_id)');
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_booking_fields_service ON booking_fields(business_id, service_id)');
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_booking_services_book ON booking_services(business_id, service_id)');

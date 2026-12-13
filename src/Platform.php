@@ -136,7 +136,6 @@ class Platform
             'users'           => Db::count('SELECT COUNT(*) FROM users WHERE business_id = :id', [':id' => $id]),
             'services'        => Db::count('SELECT COUNT(*) FROM services WHERE business_id = :id', [':id' => $id]),
             'pages'           => Db::count('SELECT COUNT(*) FROM template_content WHERE business_id = :id', [':id' => $id]),
-            'posts'           => Db::count('SELECT COUNT(*) FROM posts WHERE business_id = :id', [':id' => $id]),
             'bookings'        => Db::count('SELECT COUNT(*) FROM bookings WHERE business_id = :id', [':id' => $id]),
             'bookings_month'  => Db::count('SELECT COUNT(*) FROM bookings WHERE business_id = :id AND created_at >= :start', [':id' => $id, ':start' => $monthStart]),
         ];
@@ -328,7 +327,7 @@ class Platform
         $pdo = Db::pdo();
         $pdo->beginTransaction();
         try {
-            foreach (['template_content', 'blocks', 'pages', 'posts', 'media', 'settings', 'bookings', 'services', 'users'] as $table) {
+            foreach (['template_content', 'blocks', 'pages', 'media', 'settings', 'bookings', 'services', 'users'] as $table) {
                 Db::affect("DELETE FROM {$table} WHERE business_id = :id", [':id' => $id]);
             }
             Db::affect('UPDATE activity_logs SET business_id = NULL WHERE business_id = :id', [':id' => $id]);

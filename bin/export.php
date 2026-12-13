@@ -9,7 +9,7 @@
  *   php bin/export.php --out=dist --business=nama-bisnis
  *   php bin/export.php --out=dist --booking-url=https://app.contoh.com/b/nama-bisnis/booking
  *
- * Hasil: HTML semua halaman template + blog, aset, dan snapshot JSON API.
+ * Hasil: HTML semua halaman template, aset, dan snapshot JSON API.
  * Booking tidak bisa statis; exporter membuat halaman pengalihan ke instance
  * dinamis (pakai --booking-url atau pengaturan "URL booking untuk situs statis").
  */
@@ -28,12 +28,10 @@ require_once $root . '/src/Db.php';
 require_once $root . '/src/Tenant.php';
 require_once $root . '/src/Saas.php';
 require_once $root . '/src/Cms.php';
-require_once $root . '/src/Blocks.php';
 require_once $root . '/src/Templates.php';
 require_once $root . '/src/TemplateContent.php';
 require_once $root . '/src/TemplateRenderer.php';
 require_once $root . '/src/Api.php';
-require_once $root . '/public/_view.php';
 
 use App\Api;
 use App\Cms;
@@ -105,7 +103,7 @@ Tenant::setBasePathOverride('');
 Cms::setPublicBase('');
 Cms::install();
 
-$counts = ['pages' => 0, 'posts' => 0, 'json' => 0, 'assets' => 0];
+$counts = ['pages' => 0, 'json' => 0, 'assets' => 0];
 
 /* ---------- Halaman template ---------- */
 $templateId = Templates::active();
@@ -130,29 +128,8 @@ if ($templateId !== '' && $templateManifest) {
     }
 }
 
-/* ---------- Blog ---------- */
-$perPage = max(1, (int)Cms::setting('blog_per_page', '9'));
-$totalPosts = Cms::postsCount(true);
-
-if ($totalPosts > 0) {
-    $totalPages = max(1, (int)ceil($totalPosts / $perPage));
-    for ($i = 1; $i <= $totalPages; $i++) {
-        $posts = Cms::posts(true, null, $perPage, ($i - 1) * $perPage);
-        $html = siteRenderBlogIndex($posts, ['page' => $i, 'pages' => $totalPages, 'total' => $totalPosts]);
-        $path = $i === 1 ? $out . '/blog/index.html' : $out . '/blog/page/' . $i . '/index.html';
-        exportWrite($path, $html);
-        $counts['pages']++;
-    }
-
-    foreach (Cms::posts(true) as $post) {
-        exportWrite($out . '/blog/' . $post['slug'] . '/index.html', siteRenderPost($post));
-        $counts['pages']++;
-        $counts['posts']++;
-    }
-}
-
 /* ---------- 404 ---------- */
-exportWrite($out . '/404.html', siteRenderPage(siteNotFoundPage('404'), [], true));
+exportWrite($out . '/404.html', exportNotFoundPage());
 
 /* ---------- Booking ---------- */
 $bookingUrl = trim($options['booking-url']);
@@ -168,9 +145,7 @@ exportWrite($out . '/booking/index.html', exportBookingPage($bookingUrl));
 exportJson($out . '/api/v1/site.json', Api::site());
 exportJson($out . '/api/v1/pages.json', Api::pages());
 exportJson($out . '/api/v1/settings.json', Api::settings());
-exportJson($out . '/api/v1/posts.json', Api::allPosts());
-exportJson($out . '/api/v1/categories.json', Api::categories());
-$counts['json'] += 5;
+$counts['json'] += 3;
 
 if ($templateId !== '') {
     foreach (Templates::pages($templateId, '') as $templatePage) {
@@ -179,13 +154,6 @@ if ($templateId !== '') {
             exportJson($out . '/api/v1/pages/' . $templatePage['id'] . '.json', $payload);
             $counts['json']++;
         }
-    }
-}
-foreach (Cms::posts(true) as $post) {
-    $payload = Api::post((string)$post['slug']);
-    if ($payload !== null) {
-        exportJson($out . '/api/v1/posts/' . $post['slug'] . '.json', $payload);
-        $counts['json']++;
     }
 }
 
@@ -211,7 +179,6 @@ exportWrite($out . '/.nojekyll', '');
 
 fwrite(STDOUT, "Export selesai: {$out}\n");
 fwrite(STDOUT, "  Halaman : {$counts['pages']}\n");
-fwrite(STDOUT, "  Postingan: {$counts['posts']}\n");
 fwrite(STDOUT, "  JSON API : {$counts['json']} file\n");
 fwrite(STDOUT, "  Aset     : {$counts['assets']} file\n");
 if ($bookingUrl === '') {
@@ -282,6 +249,21 @@ function exportRrmdir(string $dir): void
         }
     }
     @rmdir($dir);
+}
+
+function exportNotFoundPage(): string
+{
+    $siteName = htmlspecialchars(Cms::setting('site_name', 'Booking Appointment'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    return '<!doctype html><html lang="id"><head><meta charset="utf-8">'
+        . '<meta name="viewport" content="width=device-width,initial-scale=1">'
+        . '<title>Halaman tidak ditemukan — ' . $siteName . '</title>'
+        . '<link rel="stylesheet" href="/assets/site.css"></head><body>'
+        . '<main class="section"><div class="container container--narrow" style="text-align:center;padding:80px 0">'
+        . '<span class="eyebrow">404</span>'
+        . '<h1 class="section__title">Halaman tidak ditemukan</h1>'
+        . '<p class="section__subtitle">Alamat yang Anda buka tidak tersedia atau sudah dipindahkan.</p>'
+        . '<p><a class="button button--primary" href="/">Kembali ke beranda</a></p>'
+        . '</div></main></body></html>';
 }
 
 function exportBookingPage(string $bookingUrl): string

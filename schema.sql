@@ -176,7 +176,7 @@ CREATE INDEX IF NOT EXISTS idx_booking_fields_service ON booking_fields(business
 CREATE INDEX IF NOT EXISTS idx_booking_services_book ON booking_services(business_id, service_id);
 
 -- =====================================================================
--- CMS: pengaturan situs, halaman, blok konten, media, dan blog (per bisnis)
+-- CMS: pengaturan situs, halaman, blok konten, dan media (per bisnis)
 -- =====================================================================
 
 CREATE TABLE IF NOT EXISTS settings (
@@ -242,36 +242,13 @@ CREATE TABLE IF NOT EXISTS media (
     FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE
 );
 
-CREATE TABLE IF NOT EXISTS posts (
-    id               INTEGER PRIMARY KEY AUTOINCREMENT,
-    business_id      INTEGER NOT NULL,
-    title            TEXT NOT NULL,
-    slug             TEXT NOT NULL,
-    excerpt          TEXT NOT NULL DEFAULT '',
-    content          TEXT NOT NULL DEFAULT '',
-    cover            TEXT NOT NULL DEFAULT '',
-    category         TEXT NOT NULL DEFAULT '',
-    tags             TEXT NOT NULL DEFAULT '',
-    status           TEXT NOT NULL DEFAULT 'draft',
-    published_at     TEXT NOT NULL DEFAULT '',
-    meta_title       TEXT NOT NULL DEFAULT '',
-    meta_description TEXT NOT NULL DEFAULT '',
-    og_image         TEXT NOT NULL DEFAULT '',
-    created_at       TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at       TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE (business_id, slug),
-    FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE
-);
-
 CREATE INDEX IF NOT EXISTS idx_pages_business ON pages(business_id);
 CREATE INDEX IF NOT EXISTS idx_blocks_business_page ON blocks(business_id, page_id);
 CREATE INDEX IF NOT EXISTS idx_media_business ON media(business_id);
 CREATE INDEX IF NOT EXISTS idx_template_content_business ON template_content(business_id);
-CREATE INDEX IF NOT EXISTS idx_posts_business_status ON posts(business_id, status, published_at);
 
 CREATE UNIQUE INDEX IF NOT EXISTS uniq_services_business_name ON services(business_id, name);
 CREATE UNIQUE INDEX IF NOT EXISTS uniq_pages_business_slug ON pages(business_id, slug);
-CREATE UNIQUE INDEX IF NOT EXISTS uniq_posts_business_slug ON posts(business_id, slug);
 
-INSERT INTO app_meta (key, value) VALUES ('schema_version', '11')
+INSERT INTO app_meta (key, value) VALUES ('schema_version', '12')
     ON CONFLICT(key) DO UPDATE SET value = excluded.value;

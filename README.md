@@ -8,7 +8,7 @@ Aplikasi **booking SaaS multi-bisnis** dalam PHP murni (tanpa Composer/framework
 
 ### SaaS multi-bisnis
 - **Pendaftaran oleh admin**: bisnis baru dibuat dari panel master (`/master/business-new.php`) dan langsung mendapat sub-situs `/b/{slug}`, akun pemilik, layanan awal, dan konten template default. Pendaftaran mandiri tidak dibuka.
-- **Isolasi data per bisnis** pada layanan, booking, konten template, media, postingan, pengaturan, dan token Google Calendar.
+- **Isolasi data per bisnis** pada layanan, booking, konten template, media, pengaturan, dan token Google Calendar.
 - **Paket kuota** `trial`, `starter`, `pro`, `business` dengan batas booking bulanan dan jumlah pengguna. Tidak ada modul harga, invoice, atau pembayaran; paket diatur dari panel master dan hanya berfungsi sebagai kuota.
 - **Login pemilik** berbasis tabel `users` (email atau username). Satu email hanya boleh terdaftar sekali.
 - **Panel admin platform (master)** di `/master/`: dashboard lintas bisnis, booking global, laporan & ekspor CSV, log aktivitas, pengaturan platform (nama/tagline/email dukungan, masa trial), pengelolaan bisnis/pengguna/admin, serta impersonasi pemilik.
@@ -18,13 +18,12 @@ Aplikasi **booking SaaS multi-bisnis** dalam PHP murni (tanpa Composer/framework
 - **Konten per bisnis**: satu dokumen JSON per kombinasi bisnis + template, di-merge dengan nilai default sehingga field baru langsung terisi.
 - **Editor otomatis**: form admin dibuat dari manifest — teks, teks panjang, rich text, gambar, tautan, pilihan, angka, boolean, dan daftar item (repeater).
 - **Render server-side** dari penanda `data-cms-text`, `data-cms-html`, `data-cms-src`, `data-cms-list`, `data-cms-options`, `data-cms-page`, dan `data-cms-jsonld`.
-- **Blog tetap tersedia** dengan editor teks/HTML, gambar sampul, kategori, tag, status draf/terbit, dan SEO per postingan.
 - **Media library**: unggah gambar (JPG/PNG/WEBP/GIF, maks. 5 MB), teks alternatif, salin URL, dan hapus.
-- **Pengaturan situs**: identitas bisnis, kontak, sosial, CTA booking, blog, pemilihan template, dan SEO default.
+- **Pengaturan situs**: identitas bisnis, kontak, sosial, CTA booking, pemilihan template, dan SEO default.
 
 ### Untuk developer
-- **JSON API read-only** (`/b/{slug}/api/v1/...`) berisi dokumen konten template, daftar halaman, postingan, dan pengaturan.
-- **Export statis** (`bin/export.php`) ke folder `dist/`: HTML semua halaman template + blog, aset template, dan snapshot JSON API.
+- **JSON API read-only** (`/b/{slug}/api/v1/...`) berisi dokumen konten template, daftar halaman, dan pengaturan.
+- **Export statis** (`bin/export.php`) ke folder `dist/`: HTML semua halaman template, aset template, dan snapshot JSON API.
 - **Validator kontrak**: `php bin/template-check.php` memeriksa manifest, field, halaman, dan referensi `data-cms-*` sebelum template dipakai.
 
 ### Booking
@@ -66,21 +65,18 @@ Aplikasi **booking SaaS multi-bisnis** dalam PHP murni (tanpa Composer/framework
 │   ├── Booking.php       # logika bisnis booking & jadwal (per bisnis)
 │   ├── Mailer.php        # email konfirmasi booking opsional (mail)
 │   ├── Calendar.php      # klien Google Calendar OAuth (token per bisnis)
-│   ├── Cms.php           # pengaturan, blog, media, dan helper URL
+│   ├── Cms.php           # pengaturan, media, dan helper URL
 │   ├── Templates.php     # registry template, manifest, validasi field, aset
 │   ├── TemplateContent.php # muat/simpan konten JSON per bisnis + template
 │   ├── TemplateRenderer.php # render server-side markup data-cms-*
-│   ├── Blocks.php        # skema & sanitasi HTML (dipakai blog)
+│   ├── Blocks.php        # skema & sanitasi HTML (page builder lama)
 │   └── Api.php           # payload JSON publik (dipakai API & export statis)
 ├── public/
-│   ├── index.php         # front controller situs publik (CMS + blog + API)
+│   ├── index.php         # front controller situs publik (CMS + API)
 │   ├── landing.php       # landing page SaaS di root domain
 │   ├── signup.php        # halaman info: pendaftaran hanya lewat admin
 │   ├── login.php         # login pemilik dari domain utama
-│   ├── _view.php         # render blog (dipakai web & exporter)
 │   ├── api.php           # endpoint JSON API publik (/api/v1)
-│   ├── _header.php       # layout header halaman blog
-│   ├── _footer.php       # layout footer halaman blog
 │   ├── booking.php       # halaman booking pelanggan
 │   ├── assets/site.css   # style situs publik
 │   ├── uploads/          # media upload (diblokir dari eksekusi PHP)
@@ -100,8 +96,6 @@ Aplikasi **booking SaaS multi-bisnis** dalam PHP murni (tanpa Composer/framework
 │   ├── form-fields.php   # pertanyaan tambahan formulir booking
 │   ├── calendar.php      # koneksi Google Calendar
 │   ├── content.php       # editor konten template otomatis dari manifest
-│   ├── posts.php         # daftar postingan blog
-│   ├── post-edit.php     # editor postingan blog
 │   ├── media.php         # media library
 │   └── settings.php      # pengaturan situs & operasional bisnis
 ├── master/
@@ -223,8 +217,6 @@ Modul master:
 | `/logout` | Keluar dari sesi |
 | `/b/{slug}/` | Beranda template bisnis |
 | `/b/{slug}/{halaman}` | Halaman template (contoh `/b/studio/kebijakan-privasi`) |
-| `/b/{slug}/blog` | Daftar postingan blog bisnis |
-| `/b/{slug}/blog/{post}` | Detail postingan |
 | `/b/{slug}/api/v1/...` | JSON API read-only per bisnis |
 | `/b/{slug}/booking` | Halaman booking pelanggan bisnis |
 | `/b/{slug}/booking?embed=1&service_id={id}` | Mode iframe per tipe booking: tanpa chrome situs, hanya pilih layanan, tinggi otomatis |
@@ -233,7 +225,7 @@ Modul master:
 | `/master/` | Panel admin platform / master (perlu login) |
 | `/booking` | Kompatibilitas: diarahkan ke booking bisnis dari sesi/default |
 
-Slug bisnis diatur admin saat membuat bisnis dan dapat dilihat di halaman **Pengaturan**. Rute halaman berasal dari `template.json`; menambah atau mengubah halaman adalah pekerjaan developer template, bukan pengguna. Menu blog muncul otomatis setelah ada minimal satu postingan terbit.
+Slug bisnis diatur admin saat membuat bisnis dan dapat dilihat di halaman **Pengaturan**. Rute halaman berasal dari `template.json`; menambah atau mengubah halaman adalah pekerjaan developer template, bukan pengguna.
 
 ## Mengelola konten
 
@@ -251,17 +243,9 @@ Yang tidak bisa diubah dari panel: struktur HTML, class, CSS, JavaScript, manife
 - Nilai gambar disimpan sebagai path relatif template (mis. `assets/img/hero.webp`) atau path media (`uploads/...`). URL media bisa disalin dari Media Library.
 
 ### Pengaturan situs
-- **Admin → Pengaturan** untuk identitas, kontak, sosial, CTA booking, footer, blog, template aktif, dan SEO.
-- Pengaturan ini dipakai halaman booking dan blog. Konten halaman template diatur terpisah di **Konten situs**.
+- **Admin → Pengaturan** untuk identitas, kontak, sosial, CTA booking, footer, template aktif, dan SEO.
+- Pengaturan ini dipakai halaman booking. Konten halaman template diatur terpisah di **Konten situs**.
 - `booking_url` menentukan tujuan tombol booking. Gunakan `booking` untuk halaman bawaan.
-
-### Blog
-1. Buka **Admin → Blog → + Postingan baru**.
-2. Isi judul, slug (otomatis dari judul), ringkasan, gambar sampul, dan isi artikel dalam HTML.
-3. Atur status **Terbit/Draf**, tanggal terbit, kategori, tag, dan SEO.
-4. Postingan terbit otomatis muncul di `/b/{slug}/blog` dan navigasi blog.
-
-Isi artikel mendukung HTML (`<p>`, `<h2>`, `<ul>`, `<blockquote>`, `<img>`, dsb.). Tag `<script>` dan `<style>` dibersihkan otomatis.
 
 ### JSON API
 
@@ -274,11 +258,8 @@ API read-only per bisnis untuk template eksternal, aplikasi mobile, atau landing
 | `GET /b/{slug}/api/v1/pages` | Daftar halaman template beserta URL publik |
 | `GET /b/{slug}/api/v1/pages/{id}` | Konten satu halaman template |
 | `GET /b/{slug}/api/v1/settings` | Pengaturan situs publik |
-| `GET /b/{slug}/api/v1/posts?page=1&per_page=10&category=` | Daftar postingan (pagination) |
-| `GET /b/{slug}/api/v1/posts/{slug}` | Detail postingan + `content_html` |
-| `GET /b/{slug}/api/v1/categories` | Kategori postingan |
 
-Semua respons berformat JSON dan mengirim header `Access-Control-Allow-Origin: *`, sehingga bisa dipanggil dari domain lain. Setiap endpoint juga menerima akhiran `.json` (mis. `/b/{slug}/api/v1/posts.json`) agar kode yang sama bisa memakai snapshot hasil export statis.
+Semua respons berformat JSON dan mengirim header `Access-Control-Allow-Origin: *`, sehingga bisa dipanggil dari domain lain. Setiap endpoint juga menerima akhiran `.json` (mis. `/b/{slug}/api/v1/site.json`) agar kode yang sama bisa memakai snapshot hasil export statis.
 
 Contoh:
 ```js
@@ -303,8 +284,7 @@ Opsi:
 
 Yang dihasilkan:
 - `index.html` dan `/{rute}/index.html` untuk semua halaman template.
-- `blog/index.html`, `blog/page/{n}/index.html`, dan `blog/{slug}/index.html`.
-- `api/v1/site.json`, `pages.json`, `settings.json`, `posts.json`, `categories.json`, serta detail per halaman dan postingan.
+- `api/v1/site.json`, `pages.json`, `settings.json`, serta detail per halaman.
 - Aset template (`styles.css`, `script.js`, `assets/`), `uploads/`, `404.html`, dan `.nojekyll`.
 
 > Di situs statis, snapshot memakai akhiran `.json` (mis. `/b/{slug}/api/v1/site.json`). Endpoint dinamis menerima akhiran yang sama.

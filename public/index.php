@@ -7,8 +7,7 @@
  *   /signup                 info: pendaftaran hanya lewat admin
  *   /login                  login pemilik bisnis
  *   /b/{slug}               beranda situs bisnis
- *   /b/{slug}/{page}        halaman CMS bisnis
- *   /b/{slug}/blog...       blog bisnis
+ *   /b/{slug}/{page}        halaman template bisnis
  *   /b/{slug}/booking       halaman booking bisnis
  *   /b/{slug}/api...        JSON API bisnis
  */
@@ -25,7 +24,6 @@ require_once __DIR__ . '/../src/Blocks.php';
 require_once __DIR__ . '/../src/Templates.php';
 require_once __DIR__ . '/../src/TemplateContent.php';
 require_once __DIR__ . '/../src/TemplateRenderer.php';
-require_once __DIR__ . '/_view.php';
 
 use App\{Auth, Cms, Saas, Templates, TemplateContent, TemplateRenderer, Tenant};
 
@@ -184,29 +182,6 @@ if ($activeTemplate !== '' && $templatePageId !== null) {
         echo '<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Template bermasalah</title></head><body style="font-family:system-ui;padding:48px;text-align:center"><h1>Template belum bisa dirender</h1><p>' . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8') . '</p></body></html>';
         return;
     }
-}
-
-/* ---------- Blog ---------- */
-if ($route === 'blog' || preg_match('~^blog/page/(\d+)$~', $route, $__blogMatch)) {
-    $blogPage = isset($__blogMatch[1]) ? max(1, (int)$__blogMatch[1]) : 1;
-    $perPage = max(1, (int)Cms::setting('blog_per_page', '9'));
-    $total = Cms::postsCount(true);
-    $totalPages = max(1, (int)ceil($total / $perPage));
-    $blogPage = min($blogPage, $totalPages);
-    $posts = Cms::posts(true, null, $perPage, ($blogPage - 1) * $perPage);
-    echo siteRenderBlogIndex($posts, ['page' => $blogPage, 'pages' => $totalPages, 'total' => $total]);
-    return;
-}
-
-if (str_starts_with($route, 'blog/')) {
-    $post = Cms::postBySlug(substr($route, 5));
-    if (!$post) {
-        http_response_code(404);
-        echo siteRenderPage(siteNotFoundPage($route), [], true);
-        return;
-    }
-    echo siteRenderPost($post);
-    return;
 }
 
 /* ---------- Rute tidak dikenal ---------- */

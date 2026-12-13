@@ -305,7 +305,7 @@ Engine template sudah aktif:
 2. `src/TemplateContent.php` — load/save/validasi konten per bisnis, merge dengan default.
 3. `src/TemplateRenderer.php` — render `data-cms-*` di server (dipakai situs publik dan exporter).
 4. Tabel `template_content` dan pengaturan `active_template`.
-5. Endpoint `GET /b/{slug}/api/v1/site` (plus `/pages`, `/pages/{id}`, `/settings`, `/posts`).
+5. Endpoint `GET /b/{slug}/api/v1/site` (plus `/pages`, `/pages/{id}`, `/settings`).
 6. Editor **Admin → Konten situs** dibuat otomatis dari `template.json`.
 7. Page builder, `theme/`, dan pengaturan `active_theme` sudah dihapus.
 

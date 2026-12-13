@@ -22,7 +22,6 @@ require_once $root . '/src/Db.php';
 require_once $root . '/src/Tenant.php';
 require_once $root . '/src/Saas.php';
 require_once $root . '/src/Cms.php';
-require_once $root . '/src/Blocks.php';
 require_once $root . '/src/Templates.php';
 require_once $root . '/src/TemplateContent.php';
 require_once $root . '/src/TemplateRenderer.php';
@@ -99,7 +98,6 @@ try {
     $write('site.json', Api::site());
     $write('pages.json', Api::pages());
     $write('settings.json', Api::settings());
-    $write('posts.json', Api::allPosts());
 
     $templateId = Templates::active();
     if ($templateId !== '') {
@@ -108,13 +106,6 @@ try {
             if ($payload !== null) {
                 $write('pages/' . $page['id'] . '.json', $payload);
             }
-        }
-    }
-
-    foreach (Cms::posts(true) as $post) {
-        $payload = Api::post((string)$post['slug']);
-        if ($payload !== null) {
-            $write('posts/' . $post['slug'] . '.json', $payload);
         }
     }
 

@@ -163,7 +163,7 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--muted);font-s
       <div class="features">
         <div class="feature"><div class="ico">🗓️</div><h3>Halaman booking sendiri</h3><p>Setiap bisnis mendapat alamat unik, layanan, durasi, dan slot waktu real-time.</p></div>
         <div class="feature"><div class="ico">📅</div><h3>Google Calendar</h3><p>Hubungkan kalender bisnis. Slot bentrok terdeteksi otomatis dan undangan terkirim.</p></div>
-        <div class="feature"><div class="ico">🌐</div><h3>CMS &amp; blog</h3><p>Template siap pakai: ubah teks dan gambar dari dashboard, tanpa menyentuh kode.</p></div>
+        <div class="feature"><div class="ico">🌐</div><h3>CMS template</h3><p>Template siap pakai: ubah teks dan gambar dari dashboard, tanpa menyentuh kode.</p></div>
         <div class="feature"><div class="ico">👥</div><h3>Multi-bisnis</h3><p>Satu instalasi melayani banyak bisnis. Data, media, dan kalender terisolasi.</p></div>
         <div class="feature"><div class="ico">📈</div><h3>Laporan &amp; pemakaian</h3><p>Pantau booking dan aktivitas bisnis langsung dari dashboard.</p></div>
         <div class="feature"><div class="ico">🔒</div><h3>Akun terpisah</h3><p>Setiap pemilik hanya melihat dan mengubah data bisnisnya sendiri.</p></div>

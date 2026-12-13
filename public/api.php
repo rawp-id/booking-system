@@ -9,11 +9,8 @@
  *   GET /api/v1/pages            daftar halaman template + rute publik
  *   GET /api/v1/pages/{id}       konten satu halaman template
  *   GET /api/v1/settings         pengaturan situs publik
- *   GET /api/v1/posts            daftar postingan (?page=&per_page=&category=)
- *   GET /api/v1/posts/{slug}     detail postingan
- *   GET /api/v1/categories       kategori postingan
  *
- * Semua endpoint di atas juga menerima akhiran .json (mis. /api/posts.json)
+ * Semua endpoint di atas juga menerima akhiran .json (mis. /api/v1/site.json)
  * agar landing bisa memakai snapshot statis dan endpoint dinamis sekaligus.
  */
 declare(strict_types=1);
@@ -79,22 +76,6 @@ switch ($resource) {
             apiRespond($payload);
         }
         apiRespond(Api::pages());
-
-    case 'posts':
-        if ($param !== '') {
-            $payload = Api::post($param);
-            if ($payload === null) {
-                apiRespond(['error' => 'Postingan tidak ditemukan.'], 404);
-            }
-            apiRespond($payload);
-        }
-        $page = max(1, (int)($_GET['page'] ?? 1));
-        $perPage = max(1, min(50, (int)($_GET['per_page'] ?? 10)));
-        $category = trim((string)($_GET['category'] ?? ''));
-        apiRespond(Api::posts($page, $perPage, $category));
-
-    case 'categories':
-        apiRespond(Api::categories());
 
     default:
         apiRespond(['error' => 'Endpoint tidak ditemukan.'], 404);
