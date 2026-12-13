@@ -220,6 +220,16 @@ CREATE TABLE IF NOT EXISTS blocks (
     FOREIGN KEY (page_id) REFERENCES pages(id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS template_content (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    business_id INTEGER NOT NULL,
+    template_id TEXT NOT NULL,
+    content     TEXT NOT NULL DEFAULT '{}',
+    updated_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (business_id, template_id),
+    FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS media (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
     business_id   INTEGER NOT NULL,
@@ -256,11 +266,12 @@ CREATE TABLE IF NOT EXISTS posts (
 CREATE INDEX IF NOT EXISTS idx_pages_business ON pages(business_id);
 CREATE INDEX IF NOT EXISTS idx_blocks_business_page ON blocks(business_id, page_id);
 CREATE INDEX IF NOT EXISTS idx_media_business ON media(business_id);
+CREATE INDEX IF NOT EXISTS idx_template_content_business ON template_content(business_id);
 CREATE INDEX IF NOT EXISTS idx_posts_business_status ON posts(business_id, status, published_at);
 
 CREATE UNIQUE INDEX IF NOT EXISTS uniq_services_business_name ON services(business_id, name);
 CREATE UNIQUE INDEX IF NOT EXISTS uniq_pages_business_slug ON pages(business_id, slug);
 CREATE UNIQUE INDEX IF NOT EXISTS uniq_posts_business_slug ON posts(business_id, slug);
 
-INSERT INTO app_meta (key, value) VALUES ('schema_version', '10')
+INSERT INTO app_meta (key, value) VALUES ('schema_version', '11')
     ON CONFLICT(key) DO UPDATE SET value = excluded.value;

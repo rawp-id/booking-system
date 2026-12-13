@@ -2,10 +2,8 @@
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
-    RewriteRule ^(config|src|database|storage|bin|schema\.sql|vendor)($|/) - [F,L]
+    RewriteRule ^(config|src|database|storage|bin|templates|schema\.sql|vendor)($|/) - [F,L]
     RewriteRule ^(\.env|\.git|\.htaccess|composer\.(json|lock))($|/) - [F,L]
-    RewriteRule ^theme/[^/]+/(astro|node_modules)(/|$) - [F,L]
-    RewriteRule ^theme/.*\.php$ - [F,L]
 
     # File / folder yang benar-benar ada disajikan apa adanya
     RewriteCond %{REQUEST_FILENAME} -f [OR]
@@ -22,7 +20,7 @@
 <IfModule !mod_rewrite.c>
     # Fallback: coba blokir via RedirectMatch jika tersedia
     <IfModule mod_alias.c>
-        RedirectMatch 403 ^/(config|src|database|storage|schema.sql|vendor)($|/)
+        RedirectMatch 403 ^/(config|src|database|storage|templates|schema.sql|vendor)($|/)
     </IfModule>
 </IfModule>
 

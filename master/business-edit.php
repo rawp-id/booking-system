@@ -267,7 +267,7 @@ require __DIR__ . '/_header.php';
         <dt>Status</dt><dd><?= masterBadge((string)$business['status']) ?></dd>
         <dt>Pengguna</dt><dd><?= (int)$stats['users'] ?></dd>
         <dt>Layanan</dt><dd><?= (int)$stats['services'] ?></dd>
-        <dt>Halaman</dt><dd><?= (int)$stats['pages'] ?></dd>
+        <dt>Konten template</dt><dd><?= (int)$stats['pages'] ? 'Sudah dibuat' : 'Belum dibuat' ?></dd>
         <dt>Booking</dt><dd><?= (int)$stats['bookings'] ?> (<?= (int)$summary['bookings_month'] ?> bulan ini)</dd>
       </dl>
       <div class="actions-row" style="margin-top:14px">

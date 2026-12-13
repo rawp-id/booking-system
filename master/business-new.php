@@ -57,7 +57,7 @@ require __DIR__ . '/_header.php';
 <div class="page-title-row">
   <div>
     <h1>Tambah bisnis</h1>
-    <p class="sub">Buat tenant baru lengkap dengan akun pemilik, layanan awal, dan halaman contoh.</p>
+    <p class="sub">Buat tenant baru lengkap dengan akun pemilik, layanan awal, dan konten template default.</p>
   </div>
   <div class="actions-row">
     <a class="btn" href="businesses.php">← Kembali</a>

@@ -5,14 +5,13 @@
  *
  * Endpoint:
  *   GET /api                     daftar endpoint
- *   GET /api/settings            pengaturan situs publik
- *   GET /api/nav                 item navigasi
- *   GET /api/pages               daftar halaman terbit
- *   GET /api/pages/{slug}        detail halaman + blok + HTML
- *   GET /api/posts               daftar postingan (?page=&per_page=&category=)
- *   GET /api/posts/{slug}        detail postingan
- *   GET /api/categories          kategori postingan
- *   GET /api/blocks/types        skema tipe blok
+ *   GET /api/v1/site             dokumen konten template lengkap
+ *   GET /api/v1/pages            daftar halaman template + rute publik
+ *   GET /api/v1/pages/{id}       konten satu halaman template
+ *   GET /api/v1/settings         pengaturan situs publik
+ *   GET /api/v1/posts            daftar postingan (?page=&per_page=&category=)
+ *   GET /api/v1/posts/{slug}     detail postingan
+ *   GET /api/v1/categories       kategori postingan
  *
  * Semua endpoint di atas juga menerima akhiran .json (mis. /api/posts.json)
  * agar landing bisa memakai snapshot statis dan endpoint dinamis sekaligus.
@@ -49,6 +48,9 @@ $parts = $path === '' ? [] : explode('/', $path);
 if (($parts[0] ?? '') === 'api') {
     array_shift($parts);
 }
+if (($parts[0] ?? '') === 'v1') {
+    array_shift($parts);
+}
 // Izinkan /api/posts.json dan /api/pages/beranda.json.
 $lastIndex = count($parts) - 1;
 if ($lastIndex >= 0 && str_ends_with($parts[$lastIndex], '.json')) {
@@ -61,11 +63,12 @@ switch ($resource) {
     case '':
         apiRespond(Api::index());
 
+    case 'site':
+    case 'content':
+        apiRespond(Api::site());
+
     case 'settings':
         apiRespond(Api::settings());
-
-    case 'nav':
-        apiRespond(Api::nav());
 
     case 'pages':
         if ($param !== '') {
@@ -92,12 +95,6 @@ switch ($resource) {
 
     case 'categories':
         apiRespond(Api::categories());
-
-    case 'blocks':
-        if ($param === 'types') {
-            apiRespond(Api::blockTypes());
-        }
-        apiRespond(['error' => 'Endpoint tidak ditemukan.'], 404);
 
     default:
         apiRespond(['error' => 'Endpoint tidak ditemukan.'], 404);

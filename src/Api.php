@@ -1,7 +1,10 @@
 <?php
 /**
- * src/Api.php — payload JSON publik.
- * Dipakai endpoint /api dan exporter statis supaya bentuk datanya identik.
+ * src/Api.php — payload JSON publik untuk template headless.
+ *
+ * Endpoint utama menyajikan dokumen konten yang sama dengan yang dipakai
+ * renderer server-side, sehingga template eksternal dan situs bawaan selalu
+ * memakai data yang identik.
  */
 declare(strict_types=1);
 
@@ -12,65 +15,75 @@ class Api
     public static function index(): array
     {
         $base = Tenant::basePath();
-        $prefix = ($base === '' ? '' : $base) . '/api';
+        $prefix = ($base === '' ? '' : $base) . '/api/v1';
         return [
-            'name' => 'CMS + Booking API',
+            'name' => 'CMS Template API',
             'version' => Cms::SCHEMA_VERSION,
+            'template' => Templates::active(),
             'endpoints' => [
-                $prefix . '/settings',
-                $prefix . '/nav',
+                $prefix . '/site',
                 $prefix . '/pages',
-                $prefix . '/pages/{slug}',
+                $prefix . '/pages/{id}',
+                $prefix . '/settings',
                 $prefix . '/posts?page=1&per_page=10&category=',
                 $prefix . '/posts/{slug}',
                 $prefix . '/categories',
-                $prefix . '/blocks/types',
             ],
         ];
+    }
+
+    /** Dokumen konten situs lengkap untuk template aktif. */
+    public static function site(): array
+    {
+        $templateId = Templates::active();
+        $manifest = $templateId !== '' ? Templates::get($templateId) : null;
+        $content = $templateId !== '' ? TemplateContent::load(Tenant::id(), $templateId) : [];
+        return [
+            'data' => $content,
+            'meta' => [
+                'template' => $templateId,
+                'name' => (string)($manifest['name'] ?? ''),
+                'version' => (string)($manifest['version'] ?? ''),
+                'pages' => $templateId !== '' ? Templates::pages($templateId, Tenant::basePath()) : [],
+            ],
+        ];
+    }
+
+    /** Konten satu halaman template. */
+    public static function page(string $pageId): ?array
+    {
+        $templateId = Templates::active();
+        if ($templateId === '' || !Templates::exists($templateId) || Templates::page($templateId, $pageId) === null) {
+            return null;
+        }
+        $content = TemplateContent::load(Tenant::id(), $templateId);
+        $page = $content['pages'][$pageId] ?? null;
+        if (!is_array($page)) {
+            return null;
+        }
+        return [
+            'data' => $page,
+            'meta' => [
+                'template' => $templateId,
+                'page' => $pageId,
+                'url' => Templates::pageUrl($templateId, $pageId, Tenant::basePath()),
+            ],
+        ];
+    }
+
+    /** Daftar halaman template beserta rute publiknya. */
+    public static function pages(): array
+    {
+        $templateId = Templates::active();
+        if ($templateId === '') {
+            return ['data' => []];
+        }
+        return ['data' => Templates::pages($templateId, Tenant::basePath())];
     }
 
     public static function settings(): array
     {
         return ['data' => Cms::publicSettings()];
-    }
-
-    public static function nav(): array
-    {
-        return ['data' => Cms::navItems()];
-    }
-
-    public static function pages(): array
-    {
-        return ['data' => array_map([self::class, 'pageSummary'], Cms::pages(true))];
-    }
-
-    public static function page(string $slug): ?array
-    {
-        $page = Cms::pageBySlug($slug);
-        if (!$page) {
-            return null;
-        }
-        $blocks = Cms::blocks((int)$page['id']);
-        $html = '';
-        foreach ($blocks as $block) {
-            $html .= Blocks::render((string)$block['type'], is_array($block['data'] ?? null) ? $block['data'] : []);
-        }
-        if ($html === '') {
-            $html = Blocks::sanitizeHtml((string)$page['content']);
-        }
-
-        return [
-            'data' => self::pageSummary($page) + [
-                'template' => $page['template'],
-                'updated_at' => $page['updated_at'],
-                'blocks' => array_map(static fn(array $b): array => [
-                    'id' => (int)$b['id'],
-                    'type' => $b['type'],
-                    'data' => $b['data'],
-                ], $blocks),
-                'content_html' => $html,
-            ],
-        ];
     }
 
     public static function posts(int $page = 1, int $perPage = 10, string $category = ''): array
@@ -118,26 +131,6 @@ class Api
     public static function categories(): array
     {
         return ['data' => Cms::postCategories()];
-    }
-
-    public static function blockTypes(): array
-    {
-        return ['data' => Blocks::types()];
-    }
-
-    private static function pageSummary(array $page): array
-    {
-        return [
-            'id' => (int)$page['id'],
-            'title' => $page['title'],
-            'slug' => $page['slug'],
-            'url' => Cms::pageUrl($page),
-            'excerpt' => $page['excerpt'],
-            'is_home' => (int)$page['is_home'] === 1,
-            'meta_title' => $page['meta_title'],
-            'meta_description' => $page['meta_description'],
-            'og_image' => Cms::mediaUrl($page['og_image']),
-        ];
     }
 
     public static function postSummary(array $post): array

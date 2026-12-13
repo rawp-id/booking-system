@@ -2,8 +2,8 @@
 /**
  * bin/template-render.php — render satu halaman template dari content.default.json.
  *
- * Ini adalah implementasi referensi kontrak data-cms-* sebelum engine CMS
- * memakai renderer server-side yang sebenarnya.
+ * Ini adalah implementasi referensi independen untuk menguji kontrak
+ * data-cms-* tanpa database; engine produksi ada di src/TemplateRenderer.php.
  *
  * Pemakaian:
  *   php bin/template-render.php hotel home

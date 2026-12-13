@@ -1,6 +1,6 @@
 <?php
 /**
- * src/Blocks.php — skema & render blok untuk page builder CMS.
+ * src/Blocks.php — sanitasi HTML artikel blog.
  */
 declare(strict_types=1);
 

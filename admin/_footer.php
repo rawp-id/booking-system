@@ -68,6 +68,9 @@
     rep.querySelectorAll('.item-row').forEach(function (row, i) {
       var num = row.querySelector('.item-row__num');
       if (num) num.textContent = 'Item ' + (i + 1);
+      row.querySelectorAll('[name]').forEach(function (el) {
+        el.name = el.name.replace(/\[(?:__i__|\d+)\](\[[^\[\]]+\])$/, '[' + i + ']$1');
+      });
     });
   }
   document.addEventListener('click', function (e) {

@@ -52,7 +52,7 @@ class Cms
         'blog_title'            => 'Blog',
         'blog_subtitle'         => 'Catatan, panduan, dan kabar terbaru.',
         'blog_per_page'         => '9',
-        'active_theme'          => '',
+        'active_template'       => 'hotel',
         'static_booking_url'    => '',
     ];
 
@@ -64,7 +64,7 @@ class Cms
         'booking_cta_label', 'booking_url', 'booking_intro', 'meeting_mode', 'meeting_location', 'auto_meet',
         'footer_text',
         'seo_default_title', 'seo_default_description', 'og_image', 'maps_embed',
-        'blog_title', 'blog_subtitle', 'blog_per_page', 'active_theme', 'static_booking_url',
+        'blog_title', 'blog_subtitle', 'blog_per_page', 'active_template', 'static_booking_url',
     ];
 
     /* ===================== instalasi & migrasi ===================== */
@@ -88,10 +88,6 @@ class Cms
 
         self::ensureSettings($businessId);
 
-        $hasPages = Db::count('SELECT COUNT(*) FROM pages WHERE business_id = :bid', [':bid' => $businessId]) > 0;
-        if (!$hasPages) {
-            self::seedPages($businessId);
-        }
         $hasPosts = Db::count('SELECT COUNT(*) FROM posts WHERE business_id = :bid', [':bid' => $businessId]) > 0;
         if (!$hasPosts) {
             self::seedPosts($businessId);
@@ -122,139 +118,6 @@ class Cms
         }
     }
 
-    private static function seedPages(int $businessId): void
-    {
-        $homeId = self::insertSeedPage($businessId, [
-            'title' => 'Beranda', 'slug' => 'beranda', 'is_home' => 1, 'status' => 'published',
-            'sort_order' => 0, 'excerpt' => 'Jadwalkan konsultasi tanpa ribet.',
-            'meta_title' => 'Beranda', 'meta_description' => 'Pesan jadwal konsultasi dengan mudah.',
-        ]);
-        $aboutId = self::insertSeedPage($businessId, [
-            'title' => 'Tentang', 'slug' => 'tentang', 'status' => 'published', 'sort_order' => 1,
-            'excerpt' => 'Kenali kami lebih dekat.',
-            'meta_title' => 'Tentang Kami',
-        ]);
-        $servicesId = self::insertSeedPage($businessId, [
-            'title' => 'Layanan', 'slug' => 'layanan', 'status' => 'published', 'sort_order' => 2,
-            'excerpt' => 'Pilih layanan yang paling sesuai.',
-            'meta_title' => 'Layanan',
-        ]);
-        $contactId = self::insertSeedPage($businessId, [
-            'title' => 'Kontak', 'slug' => 'kontak', 'status' => 'published', 'sort_order' => 3,
-            'excerpt' => 'Hubungi kami.',
-            'meta_title' => 'Kontak',
-        ]);
-
-        $home = [
-            'hero' => [
-                'eyebrow' => 'Jadwal konsultasi tanpa ribet',
-                'title' => 'Waktu terbaik untuk mulai adalah sekarang',
-                'subtitle' => 'Pilih layanan, tentukan waktu, dan konfirmasi dalam hitungan menit. Undangan kalender dikirim otomatis setelah reservasi.',
-                'primary_label' => 'Booking Sekarang',
-                'primary_url' => 'booking',
-                'secondary_label' => 'Lihat Layanan',
-                'secondary_url' => 'layanan',
-                'align' => 'left',
-                'theme' => 'light',
-                'image' => '',
-            ],
-            'features' => [
-                'title' => 'Kenapa memesan lewat sini',
-                'subtitle' => 'Proses sederhana, jadwal jelas, tanpa saling menunggu.',
-                'items' => [
-                    ['icon' => '⏱', 'title' => 'Slot real-time', 'text' => 'Ketersediaan diperiksa langsung agar tidak ada jadwal yang bertabrakan.'],
-                    ['icon' => '📅', 'title' => 'Sinkron kalender', 'text' => 'Undangan otomatis masuk ke Google Calendar Anda dan tim.'],
-                    ['icon' => '🔔', 'title' => 'Konfirmasi cepat', 'text' => 'Detail jadwal dikirim ke email dan WhatsApp tanpa perlu menunggu balasan manual.'],
-                ],
-            ],
-            'image_text' => [
-                'eyebrow' => 'Pengalaman yang tenang',
-                'title' => 'Fokus pada percakapan, bukan pada administrasi',
-                'html' => '<p>Kami merapikan seluruh proses reservasi supaya Anda bisa datang tepat waktu dan langsung membahas hal yang penting. Setiap sesi punya durasi yang jelas, ruang yang nyaman, dan catatan yang tersimpan.</p><p>Tim kami akan menyiapkan bahan dan konteks sebelum sesi dimulai.</p>',
-                'image' => '',
-                'image_position' => 'right',
-                'button_label' => 'Mulai booking',
-                'button_url' => 'booking',
-            ],
-            'stats' => [
-                'items' => [
-                    ['value' => '4.9/5', 'label' => 'Rating pelanggan'],
-                    ['value' => '1.200+', 'label' => 'Sesi terlaksana'],
-                    ['value' => '< 2 menit', 'label' => 'Rata-rata waktu booking'],
-                ],
-            ],
-            'testimonials' => [
-                'title' => 'Kata mereka',
-                'subtitle' => 'Cerita singkat dari pelanggan yang sudah mencoba.',
-                'items' => [
-                    ['quote' => 'Prosesnya cepat dan jadwalnya jelas. Saya tidak perlu bolak-balik chat untuk memastikan waktu.', 'name' => 'Rina', 'role' => 'Pelanggan', 'avatar' => '', 'rating' => '5'],
-                    ['quote' => 'Undangan kalender langsung masuk, jadi tim saya juga tahu jadwalnya. Sangat membantu.', 'name' => 'Dimas', 'role' => 'Founder', 'avatar' => '', 'rating' => '5'],
-                    ['quote' => 'Pilih layanan, pilih jam, selesai. Sesederhana itu.', 'name' => 'Sari', 'role' => 'Konsultan', 'avatar' => '', 'rating' => '5'],
-                ],
-            ],
-            'faq' => [
-                'title' => 'Pertanyaan umum',
-                'subtitle' => 'Hal yang sering ditanyakan sebelum memesan.',
-                'items' => [
-                    ['q' => 'Bagaimana cara memesan jadwal?', 'a' => 'Pilih layanan, tentukan tanggal dan jam yang tersedia, lalu isi data diri. Konfirmasi akan dikirim ke email Anda.'],
-                    ['q' => 'Apakah bisa membatalkan atau mengubah jadwal?', 'a' => 'Bisa. Hubungi kami melalui WhatsApp atau email minimal 24 jam sebelum jadwal agar bisa diatur ulang.'],
-                    ['q' => 'Apakah saya menerima undangan kalender?', 'a' => 'Ya. Setelah booking berhasil, undangan Google Calendar dikirim ke email yang Anda daftarkan.'],
-                ],
-            ],
-            'booking' => [
-                'eyebrow' => 'Siap mulai?',
-                'title' => 'Pilih waktu yang paling nyaman untuk Anda',
-                'text' => 'Lihat slot yang tersedia dan amankan jadwal Anda sekarang.',
-                'button_label' => 'Buka halaman booking',
-            ],
-        ];
-        foreach ($home as $type => $content) {
-            self::insertSeedBlock($businessId, $homeId, $type, $content);
-        }
-
-        self::insertSeedBlock($businessId, $aboutId, 'rich_text', [
-            'title' => 'Tentang kami',
-            'html' => '<p>Kami adalah tim yang percaya bahwa waktu adalah bagian penting dari sebuah layanan. Karena itu kami membuat proses reservasi yang sederhana, jelas, dan bisa diandalkan.</p><p>Setiap sesi dirancang agar Anda mendapatkan perhatian penuh, tanpa distraksi administrasi.</p>',
-            'width' => 'narrow',
-        ]);
-        self::insertSeedBlock($businessId, $aboutId, 'stats', [
-            'items' => [
-                ['value' => '10+', 'label' => 'Tahun pengalaman'],
-                ['value' => '1.200+', 'label' => 'Sesi terlaksana'],
-                ['value' => '98%', 'label' => 'Pelanggan kembali'],
-            ],
-        ]);
-        self::insertSeedBlock($businessId, $aboutId, 'cta', [
-            'title' => 'Ingin mengenal kami lebih jauh?',
-            'text' => 'Mulai dari percakapan singkat, tanpa komitmen.',
-            'button_label' => 'Hubungi kami',
-            'button_url' => 'kontak',
-            'theme' => 'dark',
-        ]);
-
-        self::insertSeedBlock($businessId, $servicesId, 'rich_text', [
-            'title' => 'Layanan',
-            'html' => '<p>Pilih durasi yang sesuai dengan kebutuhan Anda. Semua layanan bisa dipesan langsung melalui halaman booking.</p>',
-            'width' => 'narrow',
-        ]);
-        self::insertSeedBlock($businessId, $servicesId, 'booking', [
-            'eyebrow' => 'Daftar layanan',
-            'title' => 'Temukan waktu yang cocok',
-            'text' => 'Slot tersedia diperbarui secara otomatis mengikuti jadwal tim kami.',
-            'button_label' => 'Lihat jadwal tersedia',
-        ]);
-
-        self::insertSeedBlock($businessId, $contactId, 'rich_text', [
-            'title' => 'Hubungi kami',
-            'html' => '<p>Ada pertanyaan sebelum memesan? Kirim pesan melalui email atau WhatsApp. Kami biasanya membalas pada jam operasional.</p>',
-            'width' => 'narrow',
-        ]);
-        self::insertSeedBlock($businessId, $contactId, 'contact', [
-            'title' => 'Kontak',
-            'text' => 'Kami siap membantu Anda memilih jadwal yang tepat.',
-        ]);
-    }
-
     private static function seedPosts(int $businessId): void
     {
         Db::execute(
@@ -278,37 +141,6 @@ class Cms
                 ':published_at' => date('Y-m-d H:i:s'),
                 ':meta_title' => 'Cara menyiapkan jadwal yang tidak bentrok',
                 ':meta_description' => 'Tiga kebiasaan sederhana agar setiap sesi berjalan tepat waktu dan tidak saling menimpa.',
-            ]
-        );
-    }
-
-    private static function insertSeedPage(int $businessId, array $data): int
-    {
-        return Db::execute(
-            'INSERT INTO pages (business_id, title, slug, excerpt, content, template, status, is_home, meta_title, meta_description, sort_order)
-             VALUES (:business_id, :title, :slug, :excerpt, :content, :template, :status, :is_home, :meta_title, :meta_description, :sort_order)',
-            [
-                ':business_id' => $businessId,
-                ':title' => $data['title'], ':slug' => $data['slug'],
-                ':excerpt' => $data['excerpt'] ?? '', ':content' => $data['content'] ?? '',
-                ':template' => $data['template'] ?? 'default', ':status' => $data['status'] ?? 'published',
-                ':is_home' => (int)($data['is_home'] ?? 0),
-                ':meta_title' => $data['meta_title'] ?? '', ':meta_description' => $data['meta_description'] ?? '',
-                ':sort_order' => (int)($data['sort_order'] ?? 0),
-            ]
-        );
-    }
-
-    private static function insertSeedBlock(int $businessId, int $pageId, string $type, array $content): void
-    {
-        Db::execute(
-            'INSERT INTO blocks (business_id, page_id, type, content, sort_order, is_active) VALUES (:business_id, :page_id, :type, :content, :sort_order, 1)',
-            [
-                ':business_id' => $businessId,
-                ':page_id' => $pageId,
-                ':type' => $type,
-                ':content' => json_encode($content, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-                ':sort_order' => Db::count('SELECT COALESCE(MAX(sort_order), 0) + 1 FROM blocks WHERE page_id = :p AND business_id = :bid', [':p' => $pageId, ':bid' => $businessId]),
             ]
         );
     }
@@ -894,47 +726,6 @@ class Cms
             return date('j', $ts) . ' ' . $months[(int)date('n', $ts)] . ' ' . date('Y', $ts);
         }
         return date($format, $ts);
-    }
-
-    /* ===================== tema ===================== */
-
-    /** Daftar tema kustom yang punya page.php. */
-    public static function themes(): array
-    {
-        $dir = APP_ROOT . '/theme';
-        if (!is_dir($dir)) {
-            return [];
-        }
-        $out = [];
-        foreach (scandir($dir) ?: [] as $entry) {
-            if ($entry === '.' || $entry === '..' || !is_dir($dir . '/' . $entry)) {
-                continue;
-            }
-            if (is_file($dir . '/' . $entry . '/page.php')) {
-                $out[$entry] = $entry;
-            }
-        }
-        ksort($out);
-        return $out;
-    }
-
-    public static function activeTheme(): string
-    {
-        $theme = (string)preg_replace('/[^A-Za-z0-9_-]/', '', trim(self::setting('active_theme')));
-        if ($theme === '' || !is_file(APP_ROOT . '/theme/' . $theme . '/page.php')) {
-            return '';
-        }
-        return $theme;
-    }
-
-    public static function themeFile(string $name): ?string
-    {
-        $theme = self::activeTheme();
-        if ($theme === '') {
-            return null;
-        }
-        $file = APP_ROOT . '/theme/' . $theme . '/' . $name;
-        return is_file($file) ? $file : null;
     }
 
     /* ===================== helper URL & teks ===================== */

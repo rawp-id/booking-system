@@ -7,7 +7,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/_init.php';
 requireAdmin();
 
-use App\{Cms, Saas, Tenant};
+use App\{Cms, Saas, Templates, Tenant};
 
 $notice = '';
 $error = '';
@@ -17,6 +17,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Sesi tidak valid. Muat ulang halaman lalu coba lagi.';
     } else {
         try {
+            $requestedTemplate = trim((string)($_POST['active_template'] ?? ''));
+            if ($requestedTemplate !== '' && !Templates::exists($requestedTemplate)) {
+                throw new RuntimeException('Template yang dipilih tidak ditemukan.');
+            }
             Cms::saveSettings($_POST);
             Saas::updateBusiness(Tenant::id(), [
                 'name' => (string)($_POST['site_name'] ?? ''),
@@ -47,7 +51,8 @@ if (isset($_GET['saved'])) {
 
 $s = Cms::settings();
 $color = preg_match('/^#[0-9a-f]{6}$/i', (string)$s['primary_color']) ? (string)$s['primary_color'] : '#0f766e';
-$themes = Cms::themes();
+$templates = Templates::all();
+$activeTemplate = Templates::active();
 
 require __DIR__ . '/_header.php';
 ?>
@@ -221,16 +226,26 @@ require __DIR__ . '/_header.php';
     </div>
 
     <div class="card">
-      <h3 style="margin:0 0 14px">Tema &amp; situs statis</h3>
+      <h3 style="margin:0 0 14px">Template situs</h3>
       <div class="field" style="margin-bottom:12px">
-        <label for="activeTheme">Tema landing</label>
-        <select id="activeTheme" name="active_theme">
-          <option value="" <?= $s['active_theme'] === '' ? 'selected' : '' ?>>Bawaan CMS</option>
-          <?php foreach ($themes as $themeName): ?>
-            <option value="<?= h($themeName) ?>" <?= $s['active_theme'] === $themeName ? 'selected' : '' ?>><?= h($themeName) ?></option>
+        <label for="activeTemplate">Template aktif</label>
+        <select id="activeTemplate" name="active_template">
+          <?php foreach ($templates as $templateId => $template): ?>
+            <option value="<?= h($templateId) ?>" <?= $activeTemplate === $templateId ? 'selected' : '' ?>>
+              <?= h((string)($template['name'] ?? $templateId)) ?> · v<?= h((string)($template['version'] ?? '1.0.0')) ?>
+            </option>
           <?php endforeach; ?>
         </select>
-        <div class="help">Taruh tema kustom di <code>theme/&lt;nama&gt;/page.php</code>. Untuk landing mandiri, simpan CSS/JS di <code>index.html</code> dan sajikan lewat <code>page.php</code> saat <code>$isHome</code>. Contoh: <code>theme/landing/</code> atau build Astro di <code>theme/landing-astro/</code>.</div>
+        <div class="help">Template disediakan developer. Anda hanya mengubah teks dan gambar lewat menu <strong>Konten situs</strong>; layout, CSS, dan kode tidak bisa diubah dari panel.</div>
+      </div>
+      <div class="field" style="margin-bottom:12px">
+        <label>Halaman template</label>
+        <div class="actions-row" style="flex-wrap:wrap">
+          <?php foreach (Templates::pages($activeTemplate) as $page): ?>
+            <a class="btn small" href="content.php?page=<?= h($page['id']) ?>"><?= h($page['label']) ?></a>
+          <?php endforeach; ?>
+        </div>
+        <div class="help">Setiap halaman punya field sendiri yang dibuat otomatis dari manifest template.</div>
       </div>
       <div class="field" style="margin-bottom:12px">
         <label for="staticBookingUrl">URL booking untuk situs statis</label>

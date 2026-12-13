@@ -357,9 +357,9 @@ textarea.code{font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;min-he
       </a>
 
       <div class="sidebar__label">Konten</div>
-      <a class="sidebar__link <?= $__is(['pages.php', 'page-edit.php']) ?>" href="pages.php">
+      <a class="sidebar__link <?= $__is(['content.php']) ?>" href="content.php">
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="13" y2="17"></line></svg>
-        Halaman
+        Konten situs
       </a>
       <a class="sidebar__link <?= $__is(['posts.php', 'post-edit.php']) ?>" href="posts.php">
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0V9"></path><path d="M18 14h-8"></path><path d="M15 18h-5"></path><path d="M10 6h8v4h-8V6z"></path></svg>
@@ -412,7 +412,7 @@ textarea.code{font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;min-he
       <?php else: ?>
         <div class="pick-grid">
           <?php foreach ($__media as $__m): ?>
-            <button type="button" class="pick-item" data-media-pick="<?= h(App\Cms::mediaUrl('uploads/' . $__m['filename'])) ?>" title="<?= h($__m['original_name']) ?>">
+            <button type="button" class="pick-item" data-media-pick="uploads/<?= h($__m['filename']) ?>" title="<?= h($__m['original_name']) ?>">
               <img src="<?= h(App\Cms::mediaUrl('uploads/' . $__m['filename'])) ?>" alt="<?= h($__m['alt'] ?: $__m['original_name']) ?>" loading="lazy">
             </button>
           <?php endforeach; ?>

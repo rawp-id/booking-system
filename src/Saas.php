@@ -15,7 +15,7 @@ use RuntimeException;
 
 class Saas
 {
-    public const SCHEMA_VERSION = '10';
+    public const SCHEMA_VERSION = '11';
 
     public const PLANS = [
         'trial' => [
@@ -88,6 +88,7 @@ class Saas
         self::ensurePlatformAdmins();
         self::ensurePlatformTables();
         self::migrateLegacyCalendarToken();
+
         self::$installed = true;
     }
 
@@ -409,6 +410,16 @@ class Saas
             'created_at', 'updated_at',
         ]);
 
+        $pdo->exec('CREATE TABLE IF NOT EXISTS template_content (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            business_id INTEGER NOT NULL,
+            template_id TEXT NOT NULL,
+            content     TEXT NOT NULL DEFAULT \'{}\',
+            updated_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE (business_id, template_id),
+            FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE
+        )');
+
         // Backfill baris yang belum punya business_id (mis. tabel dibuat manual).
         foreach (['services', 'bookings', 'pages', 'blocks', 'media', 'posts', 'booking_fields'] as $table) {
             try {
@@ -430,6 +441,7 @@ class Saas
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_pages_business ON pages(business_id)');
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_blocks_business_page ON blocks(business_id, page_id)');
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_media_business ON media(business_id)');
+        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_template_content_business ON template_content(business_id)');
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_posts_business_status ON posts(business_id, status, published_at)');
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_booking_fields_business ON booking_fields(business_id)');
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_booking_fields_service ON booking_fields(business_id, service_id)');
@@ -437,6 +449,12 @@ class Saas
 
         $pdo->exec("INSERT INTO app_meta (key, value) VALUES ('schema_version', '" . self::SCHEMA_VERSION . "')
             ON CONFLICT(key) DO UPDATE SET value = excluded.value");
+
+        // Page builder sudah diganti template; buang pengaturan tema lama.
+        try {
+            $pdo->exec("DELETE FROM settings WHERE key = 'active_theme'");
+        } catch (\Throwable $e) {
+        }
 
         $pdo->exec('PRAGMA foreign_keys = ON');
     }
@@ -824,7 +842,7 @@ class Saas
         return [
             'bookings' => Db::count('SELECT COUNT(*) FROM bookings WHERE business_id = :id', [':id' => $businessId]),
             'services' => Db::count('SELECT COUNT(*) FROM services WHERE business_id = :id', [':id' => $businessId]),
-            'pages' => Db::count('SELECT COUNT(*) FROM pages WHERE business_id = :id', [':id' => $businessId]),
+            'pages' => Db::count('SELECT COUNT(*) FROM template_content WHERE business_id = :id', [':id' => $businessId]),
             'users' => Db::count('SELECT COUNT(*) FROM users WHERE business_id = :id', [':id' => $businessId]),
         ];
     }

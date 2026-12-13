@@ -3,8 +3,8 @@
 /**
  * bin/api-snapshot.php — tulis snapshot JSON API ke folder lokal.
  *
- * Dipakai build Astro agar tidak membutuhkan server HTTP yang hidup:
- *   php bin/api-snapshot.php --out=theme/landing-astro/astro/.cms-cache
+ * Dipakai build eksternal (Astro/Next/Vite) agar tidak membutuhkan server HTTP:
+ *   php bin/api-snapshot.php --out=.cms-cache
  *   php bin/api-snapshot.php --business=nama-bisnis --out=.cms-cache
  */
 declare(strict_types=1);
@@ -23,11 +23,15 @@ require_once $root . '/src/Tenant.php';
 require_once $root . '/src/Saas.php';
 require_once $root . '/src/Cms.php';
 require_once $root . '/src/Blocks.php';
+require_once $root . '/src/Templates.php';
+require_once $root . '/src/TemplateContent.php';
+require_once $root . '/src/TemplateRenderer.php';
 require_once $root . '/src/Api.php';
 
 use App\Api;
 use App\Cms;
 use App\Saas;
+use App\Templates;
 use App\Tenant;
 
 $out = $root . '/storage/api-snapshot';
@@ -92,15 +96,18 @@ try {
         $count++;
     };
 
-    $write('settings.json', Api::settings());
-    $write('nav.json', Api::nav());
+    $write('site.json', Api::site());
     $write('pages.json', Api::pages());
+    $write('settings.json', Api::settings());
     $write('posts.json', Api::allPosts());
 
-    foreach (Cms::pages(true) as $page) {
-        $payload = Api::page((string)$page['slug']);
-        if ($payload !== null) {
-            $write('pages/' . $page['slug'] . '.json', $payload);
+    $templateId = Templates::active();
+    if ($templateId !== '') {
+        foreach (Templates::pages($templateId, '') as $page) {
+            $payload = Api::page($page['id']);
+            if ($payload !== null) {
+                $write('pages/' . $page['id'] . '.json', $payload);
+            }
         }
     }
 

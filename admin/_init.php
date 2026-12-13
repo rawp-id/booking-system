@@ -14,6 +14,9 @@ require_once __DIR__ . '/../src/Booking.php';
 require_once __DIR__ . '/../src/Calendar.php';
 require_once __DIR__ . '/../src/Cms.php';
 require_once __DIR__ . '/../src/Blocks.php';
+require_once __DIR__ . '/../src/Templates.php';
+require_once __DIR__ . '/../src/TemplateContent.php';
+require_once __DIR__ . '/../src/TemplateRenderer.php';
 require_once __DIR__ . '/../src/Activity.php';
 
 use App\{Activity, Auth, Db, Booking, Cms, Saas, Tenant};

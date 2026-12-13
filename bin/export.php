@@ -9,7 +9,7 @@
  *   php bin/export.php --out=dist --business=nama-bisnis
  *   php bin/export.php --out=dist --booking-url=https://app.contoh.com/b/nama-bisnis/booking
  *
- * Hasil: HTML semua halaman + blog, aset, tema aktif, dan snapshot JSON API.
+ * Hasil: HTML semua halaman template + blog, aset, dan snapshot JSON API.
  * Booking tidak bisa statis; exporter membuat halaman pengalihan ke instance
  * dinamis (pakai --booking-url atau pengaturan "URL booking untuk situs statis").
  */
@@ -29,12 +29,18 @@ require_once $root . '/src/Tenant.php';
 require_once $root . '/src/Saas.php';
 require_once $root . '/src/Cms.php';
 require_once $root . '/src/Blocks.php';
+require_once $root . '/src/Templates.php';
+require_once $root . '/src/TemplateContent.php';
+require_once $root . '/src/TemplateRenderer.php';
 require_once $root . '/src/Api.php';
 require_once $root . '/public/_view.php';
 
 use App\Api;
 use App\Cms;
 use App\Saas;
+use App\Templates;
+use App\TemplateContent;
+use App\TemplateRenderer;
 use App\Tenant;
 
 $options = [
@@ -101,24 +107,27 @@ Cms::install();
 
 $counts = ['pages' => 0, 'posts' => 0, 'json' => 0, 'assets' => 0];
 
-/* ---------- Halaman ---------- */
-$home = Cms::homePage();
-$homeId = $home ? (int)$home['id'] : 0;
-
-if ($home) {
-    exportWrite($out . '/index.html', siteRenderPage($home, Cms::blocks((int)$home['id'])));
-    $counts['pages']++;
-}
-
-foreach (Cms::pages(true) as $page) {
-    if ((int)$page['id'] === $homeId || (int)$page['is_home'] === 1) {
-        continue;
+/* ---------- Halaman template ---------- */
+$templateId = Templates::active();
+$templateManifest = $templateId !== '' ? Templates::get($templateId) : null;
+if ($templateId !== '' && $templateManifest) {
+    $content = TemplateContent::load(Tenant::id(), $templateId);
+    $renderer = new TemplateRenderer();
+    foreach (Templates::pages($templateId, '') as $templatePage) {
+        $html = $renderer->render($templateId, $templatePage['id'], $content, '');
+        // Media lama mungkin tersimpan sebagai /public/uploads/...; di situs
+        // statis folder uploads berada di root dist/.
+        $html = str_replace('/public/uploads/', '/uploads/', $html);
+        // Aset template memakai URL relatif; <base> menjaga halaman di
+        // sub-folder tetap menemukan styles.css/assets.
+        if (stripos($html, '<base ') === false) {
+            $html = preg_replace('~<head([^>]*)>~i', '<head$1><base href="/">', $html, 1) ?? $html;
+        }
+        $route = (string)$templatePage['route'];
+        $path = $route === '' ? $out . '/index.html' : $out . '/' . $route . '/index.html';
+        exportWrite($path, $html);
+        $counts['pages']++;
     }
-    exportWrite(
-        $out . '/' . $page['slug'] . '/index.html',
-        siteRenderPage($page, Cms::blocks((int)$page['id']))
-    );
-    $counts['pages']++;
 }
 
 /* ---------- Blog ---------- */
@@ -156,25 +165,26 @@ if ($bookingUrl !== '' && !preg_match('~^https?://~i', $bookingUrl)) {
 exportWrite($out . '/booking/index.html', exportBookingPage($bookingUrl));
 
 /* ---------- JSON API ---------- */
-exportJson($out . '/api/settings.json', Api::settings());
-exportJson($out . '/api/nav.json', Api::nav());
-exportJson($out . '/api/pages.json', Api::pages());
-exportJson($out . '/api/posts.json', Api::allPosts());
-exportJson($out . '/api/categories.json', Api::categories());
-exportJson($out . '/api/blocks-types.json', Api::blockTypes());
-$counts['json'] += 6;
+exportJson($out . '/api/v1/site.json', Api::site());
+exportJson($out . '/api/v1/pages.json', Api::pages());
+exportJson($out . '/api/v1/settings.json', Api::settings());
+exportJson($out . '/api/v1/posts.json', Api::allPosts());
+exportJson($out . '/api/v1/categories.json', Api::categories());
+$counts['json'] += 5;
 
-foreach (Cms::pages(true) as $page) {
-    $payload = Api::page((string)$page['slug']);
-    if ($payload !== null) {
-        exportJson($out . '/api/pages/' . $page['slug'] . '.json', $payload);
-        $counts['json']++;
+if ($templateId !== '') {
+    foreach (Templates::pages($templateId, '') as $templatePage) {
+        $payload = Api::page($templatePage['id']);
+        if ($payload !== null) {
+            exportJson($out . '/api/v1/pages/' . $templatePage['id'] . '.json', $payload);
+            $counts['json']++;
+        }
     }
 }
 foreach (Cms::posts(true) as $post) {
     $payload = Api::post((string)$post['slug']);
     if ($payload !== null) {
-        exportJson($out . '/api/posts/' . $post['slug'] . '.json', $payload);
+        exportJson($out . '/api/v1/posts/' . $post['slug'] . '.json', $payload);
         $counts['json']++;
     }
 }
@@ -184,9 +194,17 @@ $counts['assets'] += exportCopyDir($root . '/public/assets', $out . '/assets');
 if (is_dir($root . '/public/uploads')) {
     $counts['assets'] += exportCopyDir($root . '/public/uploads', $out . '/uploads');
 }
-$theme = Cms::activeTheme();
-if ($theme !== '') {
-    $counts['assets'] += exportCopyDir($root . '/theme/' . $theme . '/assets', $out . '/theme/' . $theme . '/assets');
+if ($templateId !== '' && $templateManifest) {
+    $templateDir = (string)$templateManifest['_dir'];
+    if (is_dir($templateDir . '/assets')) {
+        $counts['assets'] += exportCopyDir($templateDir . '/assets', $out . '/assets');
+    }
+    foreach (['styles.css', 'script.js'] as $asset) {
+        if (is_file($templateDir . '/' . $asset)) {
+            exportWrite($out . '/' . $asset, (string)file_get_contents($templateDir . '/' . $asset));
+            $counts['assets']++;
+        }
+    }
 }
 
 exportWrite($out . '/.nojekyll', '');

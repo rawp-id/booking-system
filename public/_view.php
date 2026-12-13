@@ -135,15 +135,10 @@ function siteRenderPage(array $page, array $blocks = [], bool $is404 = false): s
         'X'         => Cms::setting('social_x'),
     ];
 
-    $theme = Cms::themeFile('page.php');
-
     ob_start();
-    if ($theme !== null) {
-        require $theme;
-    } else {
-        require __DIR__ . '/_header.php';
+    require __DIR__ . '/_header.php';
 
-        if ($is404): ?>
+    if ($is404): ?>
           <section class="section" style="padding-top:80px">
             <div class="container container--narrow" style="text-align:center">
               <span class="eyebrow">404</span>
@@ -173,10 +168,9 @@ function siteRenderPage(array $page, array $blocks = [], bool $is404 = false): s
               </div>
             </div>
           </section>
-        <?php endif;
+    <?php endif;
 
-        require __DIR__ . '/_footer.php';
-    }
+    require __DIR__ . '/_footer.php';
     return (string)ob_get_clean();
 }
 
@@ -217,14 +211,9 @@ function siteRenderBlogIndex(array $posts, array $pagination = []): string
     $currentPage = max(1, (int)($pagination['page'] ?? 1));
     $totalPages = max(1, (int)($pagination['pages'] ?? 1));
 
-    $theme = Cms::themeFile('blog-index.php');
-
     ob_start();
-    if ($theme !== null) {
-        require $theme;
-    } else {
-        require __DIR__ . '/_header.php';
-        ?>
+    require __DIR__ . '/_header.php';
+    ?>
         <section class="section">
           <div class="container">
             <div class="section__head">
@@ -260,9 +249,8 @@ function siteRenderBlogIndex(array $posts, array $pagination = []): string
             <?php endif; ?>
           </div>
         </section>
-        <?php
-        require __DIR__ . '/_footer.php';
-    }
+    <?php
+    require __DIR__ . '/_footer.php';
     return (string)ob_get_clean();
 }
 
@@ -323,14 +311,9 @@ function siteRenderPost(array $post): string
     $category = trim((string)($post['category'] ?? ''));
     $tags = is_array($post['tags'] ?? null) ? $post['tags'] : Cms::splitTags((string)($post['tags'] ?? ''));
 
-    $theme = Cms::themeFile('blog-post.php');
-
     ob_start();
-    if ($theme !== null) {
-        require $theme;
-    } else {
-        require __DIR__ . '/_header.php';
-        ?>
+    require __DIR__ . '/_header.php';
+    ?>
         <article class="section post">
           <div class="container container--narrow">
             <div class="post__head">
@@ -362,8 +345,7 @@ function siteRenderPost(array $post): string
             </div>
           </div>
         </article>
-        <?php
-        require __DIR__ . '/_footer.php';
-    }
+    <?php
+    require __DIR__ . '/_footer.php';
     return (string)ob_get_clean();
 }
