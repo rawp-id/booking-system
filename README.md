@@ -17,12 +17,13 @@ Aplikasi **booking SaaS multi-bisnis** dalam PHP murni (tanpa Composer/framework
 - **Template dari developer**: folder di `templates/<id>/` berisi `template.json`, `content.default.json`, HTML halaman, CSS/JS, dan aset. Pengguna tidak bisa mengubah layout atau kode dari panel.
 - **Konten per bisnis**: satu dokumen JSON per kombinasi bisnis + template, di-merge dengan nilai default sehingga field baru langsung terisi.
 - **Editor otomatis**: form admin dibuat dari manifest — teks, teks panjang, rich text, gambar, tautan, pilihan, angka, boolean, dan daftar item (repeater).
-- **Render server-side** dari penanda `data-cms-text`, `data-cms-html`, `data-cms-src`, `data-cms-list`, `data-cms-options`, `data-cms-page`, dan `data-cms-jsonld`.
+- **Render server-side** dari penanda `data-cms-text`, `data-cms-html`, `data-cms-src`, `data-cms-list`, `data-cms-options`, `data-cms-page`, `data-cms-form`, dan `data-cms-jsonld`.
+- **Form builder umum**: susun formulir kontak, pendaftaran, atau survei lewat **Admin → Formulir** (drag & drop, preview, validasi server-side), tempel `<div data-cms-form="kunci"></div>` di template, lalu kelola jawaban di inbox submission atau export CSV. Formulir ini terpisah dari pertanyaan tambahan booking.
 - **Media library**: unggah gambar (JPG/PNG/WEBP/GIF, maks. 5 MB), teks alternatif, salin URL, dan hapus.
 - **Pengaturan situs**: identitas bisnis, kontak, sosial, CTA booking, pemilihan template, dan SEO default.
 
 ### Untuk developer
-- **JSON API read-only** (`/b/{slug}/api/v1/...`) berisi dokumen konten template, daftar halaman, dan pengaturan.
+- **JSON API read-only** (`/b/{slug}/api/v1/...`) berisi dokumen konten template, daftar halaman, pengaturan, dan skema formulir umum.
 - **Export statis** (`bin/export.php`) ke folder `dist/`: HTML semua halaman template, aset template, dan snapshot JSON API.
 - **Validator kontrak**: `php bin/template-check.php` memeriksa manifest, field, halaman, dan referensi `data-cms-*` sebelum template dipakai.
 
@@ -63,7 +64,8 @@ Aplikasi **booking SaaS multi-bisnis** dalam PHP murni (tanpa Composer/framework
 │   ├── Platform.php      # operasi lintas bisnis: bisnis, pengguna, booking, log, pengaturan
 │   ├── Activity.php      # pencatatan log aktivitas platform & bisnis
 │   ├── Booking.php       # logika bisnis booking & jadwal (per bisnis)
-│   ├── Mailer.php        # email konfirmasi booking opsional (mail)
+│   ├── Forms.php         # form builder umum: field, render, submit, submission
+│   ├── Mailer.php        # email konfirmasi booking & notifikasi form (mail)
 │   ├── Calendar.php      # klien Google Calendar OAuth (token per bisnis)
 │   ├── Cms.php           # pengaturan, media, dan helper URL
 │   ├── Templates.php     # registry template, manifest, validasi field, aset
@@ -77,6 +79,7 @@ Aplikasi **booking SaaS multi-bisnis** dalam PHP murni (tanpa Composer/framework
 │   ├── signup.php        # halaman info: pendaftaran hanya lewat admin
 │   ├── login.php         # login pemilik dari domain utama
 │   ├── api.php           # endpoint JSON API publik (/api/v1)
+│   ├── form.php          # pemroses POST formulir umum (PRG)
 │   ├── booking.php       # halaman booking pelanggan
 │   ├── assets/site.css   # style situs publik
 │   ├── uploads/          # media upload (diblokir dari eksekusi PHP)
@@ -94,6 +97,9 @@ Aplikasi **booking SaaS multi-bisnis** dalam PHP murni (tanpa Composer/framework
 │   ├── services.php      # kelola tipe booking (deskripsi, mode pertemuan, form)
 │   ├── booking-services.php # layanan di dalam tipe booking (satu/banyak)
 │   ├── form-fields.php   # pertanyaan tambahan formulir booking
+│   ├── forms.php         # daftar & pembuatan formulir umum
+│   ├── form-builder.php  # builder field + preview formulir umum
+│   ├── form-submissions.php # inbox submission + detail + export CSV
 │   ├── calendar.php      # koneksi Google Calendar
 │   ├── content.php       # editor konten template otomatis dari manifest
 │   ├── media.php         # media library
@@ -218,6 +224,7 @@ Modul master:
 | `/b/{slug}/` | Beranda template bisnis |
 | `/b/{slug}/{halaman}` | Halaman template (contoh `/b/studio/kebijakan-privasi`) |
 | `/b/{slug}/api/v1/...` | JSON API read-only per bisnis |
+| `/b/{slug}/form/{kunci}` | Endpoint POST formulir umum (dipakai otomatis oleh `<div data-cms-form>`) |
 | `/b/{slug}/booking` | Halaman booking pelanggan bisnis |
 | `/b/{slug}/booking?embed=1&service_id={id}` | Mode iframe per tipe booking: tanpa chrome situs, hanya pilih layanan, tinggi otomatis |
 | `/b/{slug}/booking?form=1` | Mode form only: tanpa kalender, permintaan booking berstatus Menunggu |
@@ -247,6 +254,24 @@ Yang tidak bisa diubah dari panel: struktur HTML, class, CSS, JavaScript, manife
 - Pengaturan ini dipakai halaman booking. Konten halaman template diatur terpisah di **Konten situs**.
 - `booking_url` menentukan tujuan tombol booking. Gunakan `booking` untuk halaman bawaan.
 
+### Formulir umum
+
+Formulir umum adalah form yang disusun admin untuk halaman template — terpisah dari pertanyaan tambahan pada form booking.
+
+1. Buka **Admin → Formulir → + Formulir baru**, isi nama, kunci, judul, deskripsi, label tombol, dan email notifikasi opsional.
+2. Di builder, tambahkan field (teks, email, telepon, angka, tautan, tanggal, waktu, dropdown, pilihan ganda, centang, persetujuan, judul bagian, teks penjelasan). Atur label, placeholder, teks bantuan, opsi, lebar, dan wajib/tidaknya. Urutan bisa diubah dengan drag & drop atau tombol ↑/↓.
+3. Salin penanda dari panel **Sematkan di template**, lalu tempel di HTML template pada posisi formulir ingin tampil:
+   ```html
+   <div data-cms-form="kontak"></div>
+   ```
+   Tanpa nilai atribut, formulir aktif pertama yang dipakai.
+4. Aktifkan formulir. Formulir nonaktif, tanpa field, atau hanya berisi judul/teks penjelasan tidak dirender.
+5. Jawaban masuk ke **Admin → Formulir → Submission** (`/admin/form-submissions.php`), lengkap dengan status baru/dibaca/spam, detail jawaban, hapus, dan export CSV per formulir.
+
+Validasi dilakukan server-side: field wajib, format email/URL/angka/tanggal/waktu, opsi pilihan, batas panjang, CSRF, honeypot, dan jeda kirim. Setelah submit, pengunjung dikembalikan ke halaman asal dengan POST/Redirect/GET agar refresh tidak mengirim ulang, disertai pesan sukses atau error dan nilai lama. Jika `MAIL_ENABLED=1` dan email notifikasi diisi, ringkasan submission dikirim ke email tersebut.
+
+> Formulir butuh server PHP. Pada export statis, wadah form diganti catatan nonaktif agar tidak ada tombol menuju 404. Untuk memakai form live dari situs statis, jalankan export dengan `--form-base=https://app.contoh.com/b/nama-bisnis`.
+
 ### JSON API
 
 API read-only per bisnis untuk template eksternal, aplikasi mobile, atau landing yang dibangun dengan framework apa pun. Semua endpoint berada di bawah `/b/{slug}/api/v1`:
@@ -258,6 +283,8 @@ API read-only per bisnis untuk template eksternal, aplikasi mobile, atau landing
 | `GET /b/{slug}/api/v1/pages` | Daftar halaman template beserta URL publik |
 | `GET /b/{slug}/api/v1/pages/{id}` | Konten satu halaman template |
 | `GET /b/{slug}/api/v1/settings` | Pengaturan situs publik |
+| `GET /b/{slug}/api/v1/forms` | Daftar formulir umum aktif beserta skema field |
+| `GET /b/{slug}/api/v1/forms/{key}` | Skema satu formulir umum |
 
 Semua respons berformat JSON dan mengirim header `Access-Control-Allow-Origin: *`, sehingga bisa dipanggil dari domain lain. Setiap endpoint juga menerima akhiran `.json` (mis. `/b/{slug}/api/v1/site.json`) agar kode yang sama bisa memakai snapshot hasil export statis.
 
@@ -281,15 +308,18 @@ Opsi:
 - `--clean` — hapus isi folder output lebih dulu.
 - `--business=slug` — pilih bisnis yang diekspor (default: bisnis pertama).
 - `--booking-url=URL` — tujuan halaman booking di situs statis.
+- `--form-base=URL` — basis URL instance CMS live untuk submit formulir umum (mis. `https://app.contoh.com/b/nama-bisnis`). Tanpa opsi ini, form di HTML statis ditampilkan nonaktif.
 
 Yang dihasilkan:
 - `index.html` dan `/{rute}/index.html` untuk semua halaman template.
-- `api/v1/site.json`, `pages.json`, `settings.json`, serta detail per halaman.
+- `api/v1/site.json`, `pages.json`, `settings.json`, `forms.json`, detail formulir, serta detail per halaman.
 - Aset template (`styles.css`, `script.js`, `assets/`), `uploads/`, `404.html`, dan `.nojekyll`.
 
 > Di situs statis, snapshot memakai akhiran `.json` (mis. `/b/{slug}/api/v1/site.json`). Endpoint dinamis menerima akhiran yang sama.
 
 Booking tidak bisa berjalan statis. Exporter membuat `booking/index.html` yang mengalihkan ke URL booking live. Atur lewat **Pengaturan → URL booking untuk situs statis** atau opsi `--booking-url`.
+
+Formulir umum juga butuh server dinamis. Tanpa `--form-base`, template statis menampilkan catatan bahwa formulir tidak dikirim dari situs statis. Jika `--booking-url` (atau pengaturan URL booking statis) berisi `https://app.contoh.com/b/nama-bisnis/booking`, exporter memakai `https://app.contoh.com/b/nama-bisnis` sebagai basis form secara otomatis.
 
 Contoh deploy:
 ```bash
@@ -342,6 +372,7 @@ Fitur yang terhubung:
 ## Catatan keamanan
 
 - Jangan commit `.env` (berisi secret) ke repositori publik.
+- Isi `APP_KEY` dengan string acak panjang. Kunci ini dipakai untuk token CSRF formulir/booking; tanpa itu aplikasi memakai fallback yang diturunkan dari path instalasi.
 - Token Google disimpan sebagai file; pastikan folder `storage/` tidak dapat diakses dari browser.
 - Folder `public/uploads/` memblokir eksekusi PHP, tetapi tetap gunakan HTTPS di production.
 - Untuk production, letakkan `config/`, `src/`, `database/`, dan `storage/` di luar document root atau pastikan `.htaccess` aktif.

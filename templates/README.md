@@ -207,6 +207,21 @@ Isi script diganti dari `jsonld` di manifest. Nilai string yang diawali `$` adal
 - `"$bool:site.is_open"` → boolean.
 - `"$raw:site.name"` → nilai apa adanya (tanpa konversi).
 
+### Formulir umum
+
+Formulir dibuat admin lewat **Admin → Formulir**, bukan lewat manifest. Template hanya menyediakan wadah kosong:
+
+```html
+<div data-cms-form="kontak"></div>
+```
+
+- Nilai atribut adalah **kunci formulir** yang tampil di builder (mis. `kontak`, `pendaftaran`).
+- Tanpa nilai (`<div data-cms-form></div>`) renderer memakai formulir aktif pertama.
+- Formulir hanya dirender jika statusnya **aktif** dan punya minimal satu field yang bisa diisi (bukan hanya judul/teks penjelasan).
+- Markup, CSS dasar, token CSRF, dan pesan validasi disuntikkan server-side; jangan menulis `<form>` sendiri di dalam wadah.
+- CSS dasar memakai class `cms-form*`. Template boleh menimpanya dari `styles.css` tanpa mengubah markup.
+- Formulir butuh server dinamis (PHP). Pada export statis, wadah diganti catatan nonaktif kecuali exporter diberi `--form-base` ke instance CMS live.
+
 ---
 
 ## 4. Aturan path

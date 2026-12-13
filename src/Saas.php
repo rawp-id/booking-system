@@ -15,7 +15,7 @@ use RuntimeException;
 
 class Saas
 {
-    public const SCHEMA_VERSION = '12';
+    public const SCHEMA_VERSION = '13';
 
     public const PLANS = [
         'trial' => [
@@ -396,6 +396,56 @@ class Saas
             FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE
         )');
 
+        $pdo->exec('CREATE TABLE IF NOT EXISTS forms (
+            id              INTEGER PRIMARY KEY AUTOINCREMENT,
+            business_id     INTEGER NOT NULL,
+            form_key        TEXT NOT NULL,
+            name            TEXT NOT NULL,
+            headline        TEXT NOT NULL DEFAULT \'\',
+            description     TEXT NOT NULL DEFAULT \'\',
+            submit_label    TEXT NOT NULL DEFAULT \'Kirim\',
+            success_message TEXT NOT NULL DEFAULT \'Terima kasih, pesan Anda sudah kami terima.\',
+            notify_email    TEXT NOT NULL DEFAULT \'\',
+            is_active       INTEGER NOT NULL DEFAULT 1,
+            created_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE (business_id, form_key),
+            FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE
+        )');
+        $pdo->exec('CREATE TABLE IF NOT EXISTS form_fields (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            business_id INTEGER NOT NULL,
+            form_id     INTEGER NOT NULL,
+            field_key   TEXT NOT NULL,
+            type        TEXT NOT NULL DEFAULT \'text\',
+            label       TEXT NOT NULL,
+            placeholder TEXT NOT NULL DEFAULT \'\',
+            help_text   TEXT NOT NULL DEFAULT \'\',
+            options     TEXT NOT NULL DEFAULT \'\',
+            required    INTEGER NOT NULL DEFAULT 0,
+            width       TEXT NOT NULL DEFAULT \'full\',
+            sort_order  INTEGER NOT NULL DEFAULT 0,
+            is_active   INTEGER NOT NULL DEFAULT 1,
+            created_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE (form_id, field_key),
+            FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE,
+            FOREIGN KEY (form_id) REFERENCES forms(id) ON DELETE CASCADE
+        )');
+        $pdo->exec('CREATE TABLE IF NOT EXISTS form_submissions (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            business_id INTEGER NOT NULL,
+            form_id     INTEGER NOT NULL,
+            data        TEXT NOT NULL DEFAULT \'{}\',
+            page_url    TEXT NOT NULL DEFAULT \'\',
+            ip          TEXT NOT NULL DEFAULT \'\',
+            user_agent  TEXT NOT NULL DEFAULT \'\',
+            status      TEXT NOT NULL DEFAULT \'new\',
+            created_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE,
+            FOREIGN KEY (form_id) REFERENCES forms(id) ON DELETE CASCADE
+        )');
+
         // Backfill baris yang belum punya business_id (mis. tabel dibuat manual).
         foreach (['services', 'bookings', 'pages', 'blocks', 'media', 'booking_fields'] as $table) {
             try {
@@ -418,6 +468,10 @@ class Saas
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_blocks_business_page ON blocks(business_id, page_id)');
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_media_business ON media(business_id)');
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_template_content_business ON template_content(business_id)');
+        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_forms_business ON forms(business_id)');
+        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_form_fields_form ON form_fields(form_id, sort_order)');
+        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_form_submissions_form ON form_submissions(form_id, status, created_at)');
+        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_form_submissions_business ON form_submissions(business_id)');
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_booking_fields_business ON booking_fields(business_id)');
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_booking_fields_service ON booking_fields(business_id, service_id)');
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_booking_services_book ON booking_services(business_id, service_id)');
@@ -493,6 +547,12 @@ class Saas
     {
         $pdo->exec('CREATE UNIQUE INDEX IF NOT EXISTS uniq_services_business_name ON services(business_id, name)');
         $pdo->exec('CREATE UNIQUE INDEX IF NOT EXISTS uniq_pages_business_slug ON pages(business_id, slug)');
+        $pdo->exec('CREATE UNIQUE INDEX IF NOT EXISTS uniq_forms_business_key ON forms(business_id, form_key)');
+        $pdo->exec('CREATE UNIQUE INDEX IF NOT EXISTS uniq_form_fields_key ON form_fields(form_id, field_key)');
+        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_forms_business ON forms(business_id)');
+        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_form_fields_form ON form_fields(form_id, sort_order)');
+        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_form_submissions_form ON form_submissions(form_id, status, created_at)');
+        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_form_submissions_business ON form_submissions(business_id)');
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_booking_fields_business ON booking_fields(business_id)');
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_booking_fields_service ON booking_fields(business_id, service_id)');
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_booking_services_book ON booking_services(business_id, service_id)');

@@ -31,11 +31,13 @@ require_once $root . '/src/Cms.php';
 require_once $root . '/src/Templates.php';
 require_once $root . '/src/TemplateContent.php';
 require_once $root . '/src/TemplateRenderer.php';
+require_once $root . '/src/Forms.php';
 require_once $root . '/src/Api.php';
 
 use App\Api;
 use App\Cms;
 use App\Saas;
+use App\Forms;
 use App\Templates;
 use App\TemplateContent;
 use App\TemplateRenderer;
@@ -44,6 +46,7 @@ use App\Tenant;
 $options = [
     'out' => $root . '/dist',
     'booking-url' => '',
+    'form-base' => '',
     'business' => '',
     'clean' => false,
 ];
@@ -57,8 +60,10 @@ foreach (array_slice($argv, 1) as $arg) {
         $options['business'] = substr($arg, 11);
     } elseif (str_starts_with($arg, '--booking-url=')) {
         $options['booking-url'] = substr($arg, 14);
+    } elseif (str_starts_with($arg, '--form-base=')) {
+        $options['form-base'] = substr($arg, 12);
     } elseif ($arg === '--help' || $arg === '-h') {
-        fwrite(STDOUT, "Pemakaian: php bin/export.php --out=dist [--clean] [--business=slug] [--booking-url=URL]\n");
+        fwrite(STDOUT, "Pemakaian: php bin/export.php --out=dist [--clean] [--business=slug] [--booking-url=URL] [--form-base=URL]\n");
         exit(0);
     } else {
         fwrite(STDERR, "Opsi tidak dikenal: {$arg}\n");
@@ -103,6 +108,21 @@ Tenant::setBasePathOverride('');
 Cms::setPublicBase('');
 Cms::install();
 
+// Formulir butuh server dinamis. Tanpa basis URL, form dirender sebagai
+// catatan nonaktif di HTML statis agar tidak ada tombol yang menuju 404.
+$formBase = trim($options['form-base']);
+if ($formBase === '') {
+    $formBase = trim((string)Cms::setting('static_booking_url'));
+    if ($formBase === '') {
+        $formBase = trim($options['booking-url']);
+    }
+    $formBase = preg_replace('~/booking/?$~i', '', $formBase) ?? $formBase;
+}
+if ($formBase !== '' && !preg_match('~^https?://~i', $formBase)) {
+    $formBase = '';
+}
+Forms::setActionBase($formBase !== '' ? $formBase : '');
+
 $counts = ['pages' => 0, 'json' => 0, 'assets' => 0];
 
 /* ---------- Halaman template ---------- */
@@ -145,7 +165,19 @@ exportWrite($out . '/booking/index.html', exportBookingPage($bookingUrl));
 exportJson($out . '/api/v1/site.json', Api::site());
 exportJson($out . '/api/v1/pages.json', Api::pages());
 exportJson($out . '/api/v1/settings.json', Api::settings());
-$counts['json'] += 3;
+exportJson($out . '/api/v1/forms.json', Api::forms());
+$counts['json'] += 4;
+
+foreach (Forms::all() as $form) {
+    if (empty($form['is_active'])) {
+        continue;
+    }
+    $payload = Api::form((string)$form['form_key']);
+    if ($payload !== null) {
+        exportJson($out . '/api/v1/forms/' . $form['form_key'] . '.json', $payload);
+        $counts['json']++;
+    }
+}
 
 if ($templateId !== '') {
     foreach (Templates::pages($templateId, '') as $templatePage) {

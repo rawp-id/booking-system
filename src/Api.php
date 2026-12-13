@@ -25,6 +25,8 @@ class Api
                 $prefix . '/pages',
                 $prefix . '/pages/{id}',
                 $prefix . '/settings',
+                $prefix . '/forms',
+                $prefix . '/forms/{key}',
             ],
         ];
     }
@@ -81,5 +83,26 @@ class Api
     public static function settings(): array
     {
         return ['data' => Cms::publicSettings()];
+    }
+
+    /** Daftar formulir umum yang aktif beserta skema field-nya. */
+    public static function forms(): array
+    {
+        $out = [];
+        foreach (Forms::all() as $form) {
+            if (!empty($form['is_active'])) {
+                $out[] = Forms::publicSchema($form);
+            }
+        }
+        return ['data' => $out];
+    }
+
+    public static function form(string $key): ?array
+    {
+        $form = Forms::byKey($key);
+        if (!$form) {
+            return null;
+        }
+        return ['data' => Forms::publicSchema($form)];
     }
 }

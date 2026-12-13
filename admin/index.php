@@ -19,6 +19,7 @@ $template = $templateId !== '' ? Templates::get($templateId) : null;
 $templateFields = $templateId !== '' ? Templates::fieldMap($templateId) : [];
 $templatePages = $templateId !== '' ? Templates::pages($templateId, App\Tenant::basePath()) : [];
 $mediaCount = Db::count('SELECT COUNT(*) FROM media WHERE business_id = :bid', [':bid' => $bid]);
+$newSubmissions = Db::count('SELECT COUNT(*) FROM form_submissions WHERE business_id = :bid AND status = "new"', [':bid' => $bid]);
 $calendar = new App\Calendar();
 $googleConnected = $calendar->isConnected();
 ?>
@@ -30,6 +31,7 @@ $googleConnected = $calendar->isConnected();
   <div class="stat"><div class="v"><?= (int)$totalToday ?></div><div class="l">Booking hari ini</div></div>
   <div class="stat"><div class="v"><?= count($templateFields) ?></div><div class="l">Field konten · <?= h((string)($template['name'] ?? 'tanpa template')) ?></div></div>
   <div class="stat"><div class="v"><?= (int)$mediaCount ?></div><div class="l">Media tersimpan</div></div>
+  <div class="stat"><div class="v"><?= (int)$newSubmissions ?></div><div class="l">Submission form baru</div></div>
 </div>
 
 <div class="two-col">
@@ -86,6 +88,7 @@ $googleConnected = $calendar->isConnected();
       <h3 style="margin:0 0 10px">Aksi cepat</h3>
       <div class="actions-row">
         <a class="btn small primary" href="content.php">+ Edit konten</a>
+        <a class="btn small" href="forms.php">Formulir</a>
         <a class="btn small" href="media.php">Media</a>
         <a class="btn small" href="settings.php">Pengaturan</a>
         <a class="btn small" href="<?= h(Cms::bookingUrl()) ?>" target="_blank" rel="noopener">Halaman booking</a>

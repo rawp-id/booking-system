@@ -242,13 +242,71 @@ CREATE TABLE IF NOT EXISTS media (
     FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS forms (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    business_id     INTEGER NOT NULL,
+    form_key        TEXT NOT NULL,
+    name            TEXT NOT NULL,
+    headline        TEXT NOT NULL DEFAULT '',
+    description     TEXT NOT NULL DEFAULT '',
+    submit_label    TEXT NOT NULL DEFAULT 'Kirim',
+    success_message TEXT NOT NULL DEFAULT 'Terima kasih, pesan Anda sudah kami terima.',
+    notify_email    TEXT NOT NULL DEFAULT '',
+    is_active       INTEGER NOT NULL DEFAULT 1,
+    created_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (business_id, form_key),
+    FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS form_fields (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    business_id INTEGER NOT NULL,
+    form_id     INTEGER NOT NULL,
+    field_key   TEXT NOT NULL,
+    type        TEXT NOT NULL DEFAULT 'text',
+    label       TEXT NOT NULL,
+    placeholder TEXT NOT NULL DEFAULT '',
+    help_text   TEXT NOT NULL DEFAULT '',
+    options     TEXT NOT NULL DEFAULT '',
+    required    INTEGER NOT NULL DEFAULT 0,
+    width       TEXT NOT NULL DEFAULT 'full',
+    sort_order  INTEGER NOT NULL DEFAULT 0,
+    is_active   INTEGER NOT NULL DEFAULT 1,
+    created_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (form_id, field_key),
+    FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE,
+    FOREIGN KEY (form_id) REFERENCES forms(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS form_submissions (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    business_id INTEGER NOT NULL,
+    form_id     INTEGER NOT NULL,
+    data        TEXT NOT NULL DEFAULT '{}',
+    page_url    TEXT NOT NULL DEFAULT '',
+    ip          TEXT NOT NULL DEFAULT '',
+    user_agent  TEXT NOT NULL DEFAULT '',
+    status      TEXT NOT NULL DEFAULT 'new',
+    created_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE,
+    FOREIGN KEY (form_id) REFERENCES forms(id) ON DELETE CASCADE
+);
+
 CREATE INDEX IF NOT EXISTS idx_pages_business ON pages(business_id);
 CREATE INDEX IF NOT EXISTS idx_blocks_business_page ON blocks(business_id, page_id);
 CREATE INDEX IF NOT EXISTS idx_media_business ON media(business_id);
 CREATE INDEX IF NOT EXISTS idx_template_content_business ON template_content(business_id);
+CREATE INDEX IF NOT EXISTS idx_forms_business ON forms(business_id);
+CREATE INDEX IF NOT EXISTS idx_form_fields_form ON form_fields(form_id, sort_order);
+CREATE INDEX IF NOT EXISTS idx_form_submissions_form ON form_submissions(form_id, status, created_at);
+CREATE INDEX IF NOT EXISTS idx_form_submissions_business ON form_submissions(business_id);
 
 CREATE UNIQUE INDEX IF NOT EXISTS uniq_services_business_name ON services(business_id, name);
 CREATE UNIQUE INDEX IF NOT EXISTS uniq_pages_business_slug ON pages(business_id, slug);
+CREATE UNIQUE INDEX IF NOT EXISTS uniq_forms_business_key ON forms(business_id, form_key);
+CREATE UNIQUE INDEX IF NOT EXISTS uniq_form_fields_key ON form_fields(form_id, field_key);
 
-INSERT INTO app_meta (key, value) VALUES ('schema_version', '12')
+INSERT INTO app_meta (key, value) VALUES ('schema_version', '13')
     ON CONFLICT(key) DO UPDATE SET value = excluded.value;

@@ -102,6 +102,71 @@ class Mailer
         }
     }
 
+    /**
+     * Kirim ringkasan submission form builder ke email notifikasi form.
+     */
+    public static function sendFormNotification(array $form, array $data, string $pageUrl = ''): bool
+    {
+        if (!self::enabled()) {
+            return false;
+        }
+        $to = trim((string)($form['notify_email'] ?? ''));
+        if ($to === '' || !filter_var($to, FILTER_VALIDATE_EMAIL)) {
+            return false;
+        }
+
+        $business = trim((string)Tenant::name());
+        $fromEmail = trim((string)env('MAIL_FROM', 'no-reply@example.com'));
+        $fromName = trim((string)env('MAIL_FROM_NAME', $business));
+        $formName = trim((string)($form['name'] ?? 'Formulir'));
+
+        $replyTo = '';
+        foreach ($data as $item) {
+            if (($item['type'] ?? '') === 'email') {
+                $candidate = trim((string)($item['value'] ?? ''));
+                if (filter_var($candidate, FILTER_VALIDATE_EMAIL)) {
+                    $replyTo = $candidate;
+                    break;
+                }
+            }
+        }
+
+        $lines = [
+            'Submission baru dari ' . $business . '.',
+            '',
+            'Formulir : ' . $formName,
+        ];
+        if ($pageUrl !== '') {
+            $lines[] = 'Halaman  : ' . $pageUrl;
+        }
+        $lines[] = 'Waktu    : ' . date('d M Y H:i');
+        $lines[] = '';
+        foreach ($data as $item) {
+            $label = trim((string)($item['label'] ?? ''));
+            $value = trim((string)($item['value'] ?? ''));
+            if ($label !== '' && $value !== '') {
+                $lines[] = $label . ':' . "\r\n" . $value . "\r\n";
+            }
+        }
+        $lines[] = 'Lihat semua submission di panel admin.';
+
+        $subject = 'Formulir baru — ' . $formName . ' — ' . $business;
+        $body = implode("\r\n", $lines);
+        $headers = [
+            'From: ' . self::encodeName($fromName) . ' <' . $fromEmail . '>',
+            'Reply-To: ' . ($replyTo !== '' ? $replyTo : $fromEmail),
+            'MIME-Version: 1.0',
+            'Content-Type: text/plain; charset=UTF-8',
+            'Content-Transfer-Encoding: 8bit',
+        ];
+
+        try {
+            return @mail($to, self::encodeSubject($subject), $body, implode("\r\n", $headers));
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
     private static function encodeSubject(string $subject): string
     {
         return '=?UTF-8?B?' . base64_encode($subject) . '?=';

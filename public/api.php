@@ -9,6 +9,8 @@
  *   GET /api/v1/pages            daftar halaman template + rute publik
  *   GET /api/v1/pages/{id}       konten satu halaman template
  *   GET /api/v1/settings         pengaturan situs publik
+ *   GET /api/v1/forms            daftar formulir umum yang aktif
+ *   GET /api/v1/forms/{key}      skema satu formulir
  *
  * Semua endpoint di atas juga menerima akhiran .json (mis. /api/v1/site.json)
  * agar landing bisa memakai snapshot statis dan endpoint dinamis sekaligus.
@@ -17,6 +19,7 @@ declare(strict_types=1);
 
 use App\Api;
 
+require_once __DIR__ . '/../src/Forms.php';
 require_once __DIR__ . '/../src/Api.php';
 
 header('Content-Type: application/json; charset=utf-8');
@@ -76,6 +79,16 @@ switch ($resource) {
             apiRespond($payload);
         }
         apiRespond(Api::pages());
+
+    case 'forms':
+        if ($param !== '') {
+            $payload = Api::form($param);
+            if ($payload === null) {
+                apiRespond(['error' => 'Formulir tidak ditemukan.'], 404);
+            }
+            apiRespond($payload);
+        }
+        apiRespond(Api::forms());
 
     default:
         apiRespond(['error' => 'Endpoint tidak ditemukan.'], 404);

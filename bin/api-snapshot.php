@@ -25,10 +25,12 @@ require_once $root . '/src/Cms.php';
 require_once $root . '/src/Templates.php';
 require_once $root . '/src/TemplateContent.php';
 require_once $root . '/src/TemplateRenderer.php';
+require_once $root . '/src/Forms.php';
 require_once $root . '/src/Api.php';
 
 use App\Api;
 use App\Cms;
+use App\Forms;
 use App\Saas;
 use App\Templates;
 use App\Tenant;
@@ -98,6 +100,17 @@ try {
     $write('site.json', Api::site());
     $write('pages.json', Api::pages());
     $write('settings.json', Api::settings());
+    $write('forms.json', Api::forms());
+
+    foreach (Forms::all() as $form) {
+        if (empty($form['is_active'])) {
+            continue;
+        }
+        $payload = Api::form((string)$form['form_key']);
+        if ($payload !== null) {
+            $write('forms/' . $form['form_key'] . '.json', $payload);
+        }
+    }
 
     $templateId = Templates::active();
     if ($templateId !== '') {

@@ -20,6 +20,7 @@ class TemplateRenderer
 {
     public function render(string $templateId, string $pageId, array $content, string $base = ''): string
     {
+        Forms::beginDocument();
         $manifest = Templates::get($templateId);
         if (!$manifest) {
             throw new RuntimeException('Template tidak ditemukan.');
@@ -67,7 +68,35 @@ class TemplateRenderer
             }
         }
 
-        // Pass 3: JSON-LD dari manifest.
+        // Pass 3: form builder. Penanda <div data-cms-form="kunci"></div>
+        // diisi markup formulir yang disusun admin.
+        foreach ($xp->query('//*[@data-cms-form]') as $node) {
+            if (!$node instanceof DOMElement) {
+                continue;
+            }
+            $html = Forms::render(trim($node->getAttribute('data-cms-form')));
+            if ($html === '') {
+                $node->parentNode?->removeChild($node);
+                continue;
+            }
+            $node->removeAttribute('data-cms-form');
+            while ($node->firstChild) {
+                $node->removeChild($node->firstChild);
+            }
+            $this->appendHtml($node, $html);
+        }
+        // Gaya formulir ikut disuntikkan di dalam fragmen; pindahkan ke <head>
+        // agar HTML tetap valid dan tidak menimpa gaya template.
+        $head = $xp->query('//head')->item(0);
+        if ($head instanceof DOMElement) {
+            foreach ($xp->query('//style[@data-cms-form-style]') as $styleNode) {
+                if ($styleNode instanceof DOMElement && $styleNode->parentNode !== $head) {
+                    $head->appendChild($styleNode);
+                }
+            }
+        }
+
+        // Pass 4: JSON-LD dari manifest.
         if (isset($manifest['jsonld'])) {
             $jsonld = $this->resolveJsonLd($manifest['jsonld'], $content);
             $json = json_encode($jsonld, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
@@ -161,6 +190,24 @@ class TemplateRenderer
             $pageId = $el->getAttribute('data-cms-page');
             if (isset($manifest['pages'][$pageId])) {
                 $el->setAttribute('href', Templates::pageUrl((string)$manifest['id'], $pageId, $base));
+            }
+        }
+    }
+
+    private function appendHtml(DOMElement $el, string $html): void
+    {
+        if ($html === '') {
+            return;
+        }
+        $tmp = new DOMDocument();
+        libxml_use_internal_errors(true);
+        $tmp->loadHTML('<?xml encoding="utf-8" ?><div id="cms-fragment">' . $html . '</div>', LIBXML_NOWARNING | LIBXML_NOERROR);
+        libxml_clear_errors();
+        $tmpXp = new DOMXPath($tmp);
+        $wrap = $tmpXp->query('//*[@id="cms-fragment"]')->item(0);
+        if ($wrap) {
+            foreach (iterator_to_array($wrap->childNodes) as $child) {
+                $el->appendChild($el->ownerDocument->importNode($child, true));
             }
         }
     }
