@@ -64,7 +64,7 @@ require __DIR__ . '/_header.php';
 <div class="page-title-row">
   <div>
     <h1>Admin platform</h1>
-    <p class="sub">Akun yang dapat mengelola seluruh bisnis, pengguna, dan langganan.</p>
+    <p class="sub">Akun yang dapat mengelola seluruh bisnis dan pengguna.</p>
   </div>
 </div>
 

@@ -7,9 +7,9 @@ Aplikasi **booking SaaS multi-bisnis** dalam PHP murni (tanpa Composer/framework
 ### SaaS multi-bisnis
 - **Pendaftaran oleh admin**: bisnis baru dibuat dari panel master (`/master/business-new.php`) dan langsung mendapat sub-situs `/b/{slug}`, akun pemilik, layanan awal, dan halaman contoh. Pendaftaran mandiri tidak dibuka.
 - **Isolasi data per bisnis** pada layanan, booking, halaman, blok, media, postingan, pengaturan, dan token Google Calendar.
-- **Paket langganan** `trial`, `starter`, `pro`, `business` dengan kuota booking dan jumlah pengguna; halaman `/admin/billing.php` untuk melihat pemakaian dan mengganti paket.
+- **Paket kuota** `trial`, `starter`, `pro`, `business` dengan batas booking bulanan dan jumlah pengguna. Tidak ada modul harga, invoice, atau pembayaran; paket diatur dari panel master dan hanya berfungsi sebagai kuota.
 - **Login pemilik** berbasis tabel `users` (email atau username). Satu email hanya boleh terdaftar sekali.
-- **Panel admin platform (master)** di `/master/`: dashboard lintas bisnis, booking global, pembayaran langganan manual, laporan & ekspor CSV, log aktivitas, pengaturan platform (nama/tagline/email dukungan, masa trial), pengelolaan bisnis/pengguna/admin, serta impersonasi pemilik.
+- **Panel admin platform (master)** di `/master/`: dashboard lintas bisnis, booking global, laporan & ekspor CSV, log aktivitas, pengaturan platform (nama/tagline/email dukungan, masa trial), pengelolaan bisnis/pengguna/admin, serta impersonasi pemilik.
 
 ### CMS
 - **Halaman dinamis** dengan slug, status draf/terbit, template, dan satu halaman beranda.
@@ -58,7 +58,7 @@ Aplikasi **booking SaaS multi-bisnis** dalam PHP murni (tanpa Composer/framework
 │   ├── Saas.php          # migrasi multi-tenant, pendaftaran, paket
 │   ├── Auth.php          # login pengguna bisnis (sesi)
 │   ├── PlatformAuth.php  # login admin platform (master)
-│   ├── Platform.php      # operasi lintas bisnis: bisnis, pengguna, booking, pembayaran, log, pengaturan
+│   ├── Platform.php      # operasi lintas bisnis: bisnis, pengguna, booking, log, pengaturan
 │   ├── Activity.php      # pencatatan log aktivitas platform & bisnis
 │   ├── Booking.php       # logika bisnis booking & jadwal (per bisnis)
 │   ├── Mailer.php        # email konfirmasi booking opsional (mail)
@@ -98,7 +98,6 @@ Aplikasi **booking SaaS multi-bisnis** dalam PHP murni (tanpa Composer/framework
 │   ├── posts.php         # daftar postingan blog
 │   ├── post-edit.php     # editor postingan blog
 │   ├── media.php         # media library
-│   ├── billing.php       # paket langganan & pemakaian kuota
 │   └── settings.php      # pengaturan situs & operasional bisnis
 ├── master/
 │   ├── _init.php         # bootstrap panel master + require login
@@ -106,13 +105,11 @@ Aplikasi **booking SaaS multi-bisnis** dalam PHP murni (tanpa Composer/framework
 │   ├── _footer.php
 │   ├── login.php         # login admin platform
 │   ├── logout.php
-│   ├── index.php         # dashboard platform (bisnis, pengguna, MRR)
+│   ├── index.php         # dashboard platform (bisnis, pengguna, booking)
 │   ├── businesses.php    # daftar seluruh bisnis
 │   ├── business-new.php  # tambah bisnis + akun pemilik
 │   ├── business-edit.php # kelola bisnis, status, paket, impersonasi, reset password
 │   ├── bookings.php      # booking lintas bisnis + filter + ekspor CSV
-│   ├── payments.php      # daftar pembayaran langganan
-│   ├── payment-edit.php  # catat/ubah/hapus pembayaran manual
 │   ├── reports.php       # laporan tren + ekspor data
 │   ├── activity.php      # log aktivitas master/bisnis/sistem
 │   ├── settings.php      # pengaturan platform SaaS
@@ -197,11 +194,10 @@ Admin platform dapat menambah bisnis baru beserta akun pemiliknya, mengganti pak
 
 Modul master:
 
-- **Dashboard** — ringkasan bisnis, pengguna, booking, pendapatan, MRR, trial yang segera berakhir, dan invoice tertunda.
+- **Dashboard** — ringkasan bisnis, pengguna, booking, dan trial yang segera berakhir.
 - **Booking** — semua booking lintas bisnis, filter bisnis/status/tanggal, pembatalan, dan ekspor CSV.
-- **Pembayaran** — pencatatan pembayaran langganan manual (tanpa payment gateway), nomor invoice otomatis, status lunas/tertunda/void, dan ekspor CSV.
-- **Laporan** — tren booking & pendaftaran 14 hari, pendapatan 6 bulan, distribusi paket, bisnis paling aktif, dan ekspor data.
-- **Log aktivitas** — jejak aksi master, pemilik bisnis, dan sistem (login, perubahan data, pembatalan booking, pembayaran).
+- **Laporan** — tren booking & pendaftaran 14 hari, distribusi paket, status bisnis, bisnis paling aktif, dan ekspor data.
+- **Log aktivitas** — jejak aksi master, pemilik bisnis, dan sistem (login, perubahan data, pembatalan booking).
 - **Pengaturan** — nama/tagline SaaS, email dukungan, dan masa trial. Nilai ini langsung dipakai landing page dan `/login`; nilai `.env` hanya default awal. Pendaftaran mandiri dinonaktifkan, bisnis baru dibuat dari menu **Bisnis**.
 
 ## Rute publik

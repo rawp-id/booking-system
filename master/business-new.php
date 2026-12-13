@@ -107,13 +107,13 @@ require __DIR__ . '/_header.php';
   </div>
 
   <div class="card">
-    <h3 style="margin:0 0 14px">Langganan</h3>
+    <h3 style="margin:0 0 14px">Paket &amp; status</h3>
     <div class="form-grid">
       <div class="field">
         <label for="plan">Paket</label>
         <select id="plan" name="plan">
           <?php foreach (Saas::PLANS as $key => $item): ?>
-            <option value="<?= h($key) ?>" <?= $old['plan'] === $key ? 'selected' : '' ?>><?= h($item['label']) ?> — <?= h(masterPlanPrice((int)$item['price'])) ?></option>
+            <option value="<?= h($key) ?>" <?= $old['plan'] === $key ? 'selected' : '' ?>><?= h($item['label']) ?></option>
           <?php endforeach; ?>
         </select>
       </div>

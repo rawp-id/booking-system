@@ -1,6 +1,6 @@
 <?php
 /**
- * src/Saas.php — instalasi multi-tenant, pendaftaran bisnis, paket langganan.
+ * src/Saas.php — instalasi multi-tenant, pendaftaran bisnis, paket kuota.
  *
  * Semua tabel operasional memiliki kolom business_id. Saat pertama kali
  * dijalankan pada database lama (single-tenant), data yang sudah ada
@@ -20,7 +20,6 @@ class Saas
     public const PLANS = [
         'trial' => [
             'label' => 'Trial',
-            'price' => 0,
             'tagline' => 'Coba semua fitur booking selama 14 hari.',
             'booking_limit' => 100,
             'staff_limit' => 1,
@@ -28,7 +27,6 @@ class Saas
         ],
         'starter' => [
             'label' => 'Starter',
-            'price' => 99000,
             'tagline' => 'Untuk bisnis kecil yang mulai menerima booking online.',
             'booking_limit' => 500,
             'staff_limit' => 2,
@@ -36,7 +34,6 @@ class Saas
         ],
         'pro' => [
             'label' => 'Pro',
-            'price' => 249000,
             'tagline' => 'Untuk tim yang butuh jadwal, konten, dan laporan.',
             'booking_limit' => 5000,
             'staff_limit' => 10,
@@ -44,7 +41,6 @@ class Saas
         ],
         'business' => [
             'label' => 'Business',
-            'price' => 749000,
             'tagline' => 'Untuk multi-cabang dan operasional skala besar.',
             'booking_limit' => -1,
             'staff_limit' => -1,
@@ -95,29 +91,10 @@ class Saas
         self::$installed = true;
     }
 
-    /** Tabel pembayaran langganan dan log aktivitas platform. */
+    /** Tabel log aktivitas platform. */
     private static function ensurePlatformTables(): void
     {
         $pdo = Db::pdo();
-        $pdo->exec('CREATE TABLE IF NOT EXISTS payments (
-            id           INTEGER PRIMARY KEY AUTOINCREMENT,
-            business_id  INTEGER NOT NULL,
-            invoice_no   TEXT NOT NULL,
-            plan         TEXT NOT NULL DEFAULT \'\',
-            amount       INTEGER NOT NULL DEFAULT 0,
-            currency     TEXT NOT NULL DEFAULT \'IDR\',
-            period_start TEXT NOT NULL DEFAULT \'\',
-            period_end   TEXT NOT NULL DEFAULT \'\',
-            status       TEXT NOT NULL DEFAULT \'paid\',
-            method       TEXT NOT NULL DEFAULT \'\',
-            notes        TEXT NOT NULL DEFAULT \'\',
-            paid_at      TEXT NOT NULL DEFAULT \'\',
-            created_at   TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-        )');
-        $pdo->exec('CREATE UNIQUE INDEX IF NOT EXISTS uniq_payments_invoice ON payments(invoice_no)');
-        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_payments_business ON payments(business_id)');
-        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_payments_status ON payments(status)');
-        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_payments_paid_at ON payments(paid_at)');
 
         $pdo->exec('CREATE TABLE IF NOT EXISTS activity_logs (
             id          INTEGER PRIMARY KEY AUTOINCREMENT,

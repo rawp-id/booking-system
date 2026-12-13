@@ -42,19 +42,6 @@ if (isset($_GET['export'])) {
             }
             $offset += 100;
         } while (count($rows) === 100);
-    } elseif ($type === 'payments') {
-        fputcsv($out, ['Invoice', 'Bisnis', 'Paket', 'Nominal', 'Mata uang', 'Periode mulai', 'Periode akhir', 'Status', 'Metode', 'Dibayar', 'Catatan']);
-        $offset = 0;
-        do {
-            $rows = Platform::payments(['limit' => 100, 'offset' => $offset]);
-            foreach ($rows as $row) {
-                fputcsv($out, [
-                    $row['invoice_no'], $row['business_name'], $row['plan'], $row['amount'], $row['currency'],
-                    $row['period_start'], $row['period_end'], $row['status'], $row['method'], $row['paid_at'], $row['notes'],
-                ]);
-            }
-            $offset += 100;
-        } while (count($rows) === 100);
     } else {
         fputcsv($out, ['Tipe ekspor tidak dikenal']);
     }
@@ -65,13 +52,11 @@ if (isset($_GET['export'])) {
 $stats = Platform::stats();
 $bookingsDaily = Platform::bookingsPerDay(14);
 $signupsDaily = Platform::signupsPerDay(14);
-$revenueMonthly = Platform::revenueByMonth(6);
 $top = Platform::topBusinesses(6);
 $plans = Saas::PLANS;
 
 $maxBookings = max(1, ...array_map(static fn(array $d): int => (int)$d['total'], $bookingsDaily));
 $maxSignups = max(1, ...array_map(static fn(array $d): int => (int)$d['total'], $signupsDaily));
-$maxRevenue = max(1, ...array_map(static fn(array $m): int => (int)$m['total'], $revenueMonthly));
 $activeTotal = max(1, (int)$stats['active_businesses']);
 
 require __DIR__ . '/_header.php';
@@ -79,20 +64,19 @@ require __DIR__ . '/_header.php';
 <div class="page-title-row">
   <div>
     <h1>Laporan</h1>
-    <p class="sub">Tren booking, pertumbuhan bisnis, pendapatan, dan ekspor data.</p>
+    <p class="sub">Tren booking, pertumbuhan bisnis, dan ekspor data.</p>
   </div>
   <div class="actions-row">
     <a class="btn" href="reports.php?export=businesses">Ekspor bisnis</a>
     <a class="btn" href="reports.php?export=bookings">Ekspor booking</a>
-    <a class="btn" href="reports.php?export=payments">Ekspor pembayaran</a>
   </div>
 </div>
 
 <div class="grid" style="margin-bottom:18px">
   <div class="stat"><div class="v"><?= (int)$stats['bookings_month'] ?></div><div class="l">Booking bulan ini</div></div>
   <div class="stat"><div class="v"><?= (int)$stats['new_businesses_month'] ?></div><div class="l">Bisnis baru bulan ini</div></div>
-  <div class="stat"><div class="v"><?= h(masterMoney((int)$stats['revenue_month'])) ?></div><div class="l">Pendapatan bulan ini</div></div>
-  <div class="stat"><div class="v"><?= h(masterMoney((int)$stats['mrr'])) ?></div><div class="l">Estimasi MRR</div></div>
+  <div class="stat"><div class="v"><?= (int)$stats['users'] ?></div><div class="l">Total pengguna</div></div>
+  <div class="stat"><div class="v"><?= (int)$stats['active_businesses'] ?></div><div class="l">Bisnis aktif</div></div>
 </div>
 
 <div class="two-col">
@@ -125,16 +109,14 @@ require __DIR__ . '/_header.php';
 
 <div class="two-col">
   <div class="card">
-    <h3 style="margin:0 0 14px">Pendapatan 6 bulan terakhir</h3>
-    <div style="display:flex;align-items:flex-end;gap:14px;height:150px;padding-top:10px">
-      <?php foreach ($revenueMonthly as $month): ?>
-        <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end" title="<?= h($month['month']) ?>">
-          <span class="muted" style="font-size:10px;text-align:center"><?= $month['total'] > 0 ? h(masterMoney((int)$month['total'])) : '' ?></span>
-          <div style="width:100%;max-width:52px;background:#4338ca;border-radius:5px 5px 0 0;height:<?= max(3, (int)round((int)$month['total'] / $maxRevenue * 100)) ?>%"></div>
-          <span class="muted" style="font-size:10.5px"><?= h(date('M y', strtotime($month['month'] . '-01'))) ?></span>
-        </div>
-      <?php endforeach; ?>
-    </div>
+    <h3 style="margin:0 0 14px">Status bisnis</h3>
+    <dl class="kv" style="margin:0">
+      <dt>Bisnis aktif</dt><dd><?= (int)$stats['active_businesses'] ?></dd>
+      <dt>Bisnis suspended</dt><dd><?= (int)$stats['suspended_businesses'] ?></dd>
+      <dt>Paket trial</dt><dd><?= (int)$stats['trial_businesses'] ?></dd>
+      <dt>Trial berakhir ≤3 hari</dt><dd><?= (int)$stats['trials_ending'] ?></dd>
+      <dt>Pengguna nonaktif</dt><dd><?= (int)$stats['users'] - (int)$stats['users_active'] ?></dd>
+    </dl>
   </div>
 
   <div class="card">

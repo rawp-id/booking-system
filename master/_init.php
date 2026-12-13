@@ -66,9 +66,6 @@ if (!function_exists('masterBadge')) {
             'business' => ['Business', 'ok'],
             'owner' => ['Owner', 'info'],
             'staff' => ['Staff', 'muted'],
-            'paid' => ['Lunas', 'ok'],
-            'pending' => ['Tertunda', 'warn'],
-            'void' => ['Void', 'muted'],
             'confirmed' => ['Terkonfirmasi', 'ok'],
             'cancelled' => ['Dibatalkan', 'danger'],
             'master' => ['Master', 'info'],
@@ -77,21 +74,6 @@ if (!function_exists('masterBadge')) {
         ];
         [$label, $tone] = $map[$value] ?? [$value, 'muted'];
         return '<span class="badge badge--' . h($tone) . '">' . h($label) . '</span>';
-    }
-}
-
-if (!function_exists('masterPlanPrice')) {
-    function masterPlanPrice(int $price): string
-    {
-        return $price > 0 ? 'Rp ' . number_format($price, 0, ',', '.') : 'Gratis';
-    }
-}
-
-if (!function_exists('masterMoney')) {
-    function masterMoney(int $amount, string $currency = 'IDR'): string
-    {
-        $prefix = strtoupper($currency) === 'IDR' ? 'Rp ' : strtoupper($currency) . ' ';
-        return $prefix . number_format($amount, 0, ',', '.');
     }
 }
 

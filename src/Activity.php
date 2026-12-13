@@ -34,9 +34,6 @@ class Activity
         'booking.status'      => 'Status booking diubah',
         'booking.schedule'    => 'Jadwal booking diatur',
         'booking.meet'        => 'Link Google Meet dibuat',
-        'payment.create'      => 'Pembayaran dicatat',
-        'payment.update'      => 'Pembayaran diperbarui',
-        'payment.delete'      => 'Pembayaran dihapus',
         'settings.update'     => 'Pengaturan platform diperbarui',
     ];
 

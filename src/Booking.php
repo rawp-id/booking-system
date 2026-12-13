@@ -486,7 +486,7 @@ class Booking
             throw new RuntimeException('Bisnis ini sedang tidak menerima booking.');
         }
         if (Saas::isTrialExpired($business)) {
-            throw new RuntimeException('Masa trial bisnis sudah berakhir. Hubungi pemilik untuk memperpanjang langganan.');
+            throw new RuntimeException('Masa trial bisnis sudah berakhir. Hubungi admin untuk memperpanjang masa aktif.');
         }
 
         $plan = Saas::plan((string)($business['plan'] ?? 'trial'));
@@ -494,7 +494,7 @@ class Booking
             $monthStart = date('Y-m-01 00:00:00');
             $used = Db::count('SELECT COUNT(*) FROM bookings WHERE business_id = :bid AND created_at >= :start', [':bid' => $businessId, ':start' => $monthStart]);
             if ($used >= (int)$plan['booking_limit']) {
-                throw new RuntimeException('Kuota booking bulan ini sudah habis. Silakan tingkatkan paket langganan.');
+                throw new RuntimeException('Kuota booking bulan ini sudah habis. Silakan tingkatkan paket.');
             }
         }
 
@@ -671,7 +671,7 @@ class Booking
             throw new RuntimeException('Bisnis ini sedang tidak menerima booking.');
         }
         if (Saas::isTrialExpired($business)) {
-            throw new RuntimeException('Masa trial bisnis sudah berakhir. Hubungi pemilik untuk memperpanjang langganan.');
+            throw new RuntimeException('Masa trial bisnis sudah berakhir. Hubungi admin untuk memperpanjang masa aktif.');
         }
 
         $book = self::serviceByName((string)($input['service'] ?? '')) ?? self::service((int)($input['service_id'] ?? 0));

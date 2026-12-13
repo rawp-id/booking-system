@@ -21,14 +21,10 @@ class Platform
         $monthStart = date('Y-m-01 00:00:00');
         $today = date('Y-m-d');
         $trialSoon = date('Y-m-d H:i:s', strtotime('+3 days'));
-        $mrr = 0;
         $planCounts = [];
         foreach (Db::query("SELECT plan, COUNT(*) AS total FROM businesses WHERE status = 'active' GROUP BY plan") as $row) {
             $plan = (string)$row['plan'];
-            $count = (int)$row['total'];
-            $planCounts[$plan] = $count;
-            $price = (int)(Saas::plan($plan)['price'] ?? 0);
-            $mrr += $price * $count;
+            $planCounts[$plan] = (int)$row['total'];
         }
         $planTotals = [];
         foreach (Db::query('SELECT plan, COUNT(*) AS total FROM businesses GROUP BY plan') as $row) {
@@ -47,11 +43,6 @@ class Platform
             'bookings'            => Db::count('SELECT COUNT(*) FROM bookings'),
             'bookings_month'      => Db::count('SELECT COUNT(*) FROM bookings WHERE created_at >= :start', [':start' => $monthStart]),
             'bookings_today'      => Db::count('SELECT COUNT(*) FROM bookings WHERE date = :today AND status != \'cancelled\'', [':today' => $today]),
-            'revenue_month'       => (int)(Db::find("SELECT COALESCE(SUM(amount), 0) AS total FROM payments WHERE status = 'paid' AND COALESCE(NULLIF(paid_at, ''), created_at) >= :start", [':start' => $monthStart])['total'] ?? 0),
-            'revenue_total'       => (int)(Db::find("SELECT COALESCE(SUM(amount), 0) AS total FROM payments WHERE status = 'paid'")['total'] ?? 0),
-            'payments_pending'    => Db::count("SELECT COUNT(*) FROM payments WHERE status = 'pending'"),
-            'payments_pending_amount' => (int)(Db::find("SELECT COALESCE(SUM(amount), 0) AS total FROM payments WHERE status = 'pending'")['total'] ?? 0),
-            'mrr'                 => $mrr,
             'plan_counts'         => $planCounts,
             'plan_totals'         => $planTotals,
         ];
@@ -112,29 +103,6 @@ class Platform
         return $out;
     }
 
-    /** Pendapatan (pembayaran lunas) per bulan, urut lama -> baru. */
-    public static function revenueByMonth(int $months = 6): array
-    {
-        $months = max(1, min(24, $months));
-        $start = date('Y-m-01', strtotime('-' . ($months - 1) . ' months'));
-        $rows = Db::query(
-            "SELECT substr(COALESCE(NULLIF(paid_at, ''), created_at), 1, 7) AS month, COALESCE(SUM(amount), 0) AS total
-             FROM payments WHERE status = 'paid' AND COALESCE(NULLIF(paid_at, ''), created_at) >= :start
-             GROUP BY month",
-            [':start' => $start]
-        );
-        $map = [];
-        foreach ($rows as $row) {
-            $map[(string)$row['month']] = (int)$row['total'];
-        }
-        $out = [];
-        for ($i = 0; $i < $months; $i++) {
-            $month = date('Y-m', strtotime($start . ' +' . $i . ' months'));
-            $out[] = ['month' => $month, 'total' => $map[$month] ?? 0];
-        }
-        return $out;
-    }
-
     public static function topBusinesses(int $limit = 5): array
     {
         $limit = max(1, min(20, $limit));
@@ -171,8 +139,6 @@ class Platform
             'posts'           => Db::count('SELECT COUNT(*) FROM posts WHERE business_id = :id', [':id' => $id]),
             'bookings'        => Db::count('SELECT COUNT(*) FROM bookings WHERE business_id = :id', [':id' => $id]),
             'bookings_month'  => Db::count('SELECT COUNT(*) FROM bookings WHERE business_id = :id AND created_at >= :start', [':id' => $id, ':start' => $monthStart]),
-            'revenue_total'   => (int)(Db::find("SELECT COALESCE(SUM(amount), 0) AS total FROM payments WHERE business_id = :id AND status = 'paid'", [':id' => $id])['total'] ?? 0),
-            'revenue_month'   => (int)(Db::find("SELECT COALESCE(SUM(amount), 0) AS total FROM payments WHERE business_id = :id AND status = 'paid' AND COALESCE(NULLIF(paid_at, ''), created_at) >= :start", [':id' => $id, ':start' => $monthStart])['total'] ?? 0),
         ];
     }
 
@@ -362,7 +328,7 @@ class Platform
         $pdo = Db::pdo();
         $pdo->beginTransaction();
         try {
-            foreach (['blocks', 'pages', 'posts', 'media', 'settings', 'bookings', 'services', 'users', 'payments'] as $table) {
+            foreach (['blocks', 'pages', 'posts', 'media', 'settings', 'bookings', 'services', 'users'] as $table) {
                 Db::affect("DELETE FROM {$table} WHERE business_id = :id", [':id' => $id]);
             }
             Db::affect('UPDATE activity_logs SET business_id = NULL WHERE business_id = :id', [':id' => $id]);
@@ -471,155 +437,6 @@ class Platform
         } finally {
             Tenant::set($previous);
         }
-    }
-
-    /* ===================== pembayaran langganan ===================== */
-
-    public static function payments(array $filters = []): array
-    {
-        [$where, $params] = self::paymentFilter($filters);
-        $limit = max(1, min(100, (int)($filters['limit'] ?? 20)));
-        $offset = max(0, (int)($filters['offset'] ?? 0));
-        return Db::query(
-            "SELECT p.*, b.name AS business_name, b.slug AS business_slug
-             FROM payments p LEFT JOIN businesses b ON b.id = p.business_id
-             {$where}
-             ORDER BY COALESCE(NULLIF(p.paid_at, ''), p.created_at) DESC, p.id DESC
-             LIMIT {$limit} OFFSET {$offset}",
-            $params
-        );
-    }
-
-    public static function countPayments(array $filters = []): int
-    {
-        [$where, $params] = self::paymentFilter($filters);
-        return Db::count("SELECT COUNT(*) FROM payments p LEFT JOIN businesses b ON b.id = p.business_id {$where}", $params);
-    }
-
-    private static function paymentFilter(array $filters): array
-    {
-        $where = [];
-        $params = [];
-        $q = trim((string)($filters['q'] ?? ''));
-        if ($q !== '') {
-            $where[] = '(p.invoice_no LIKE :q OR p.notes LIKE :q OR b.name LIKE :q OR b.slug LIKE :q)';
-            $params[':q'] = '%' . $q . '%';
-        }
-        $businessId = (int)($filters['business_id'] ?? 0);
-        if ($businessId > 0) {
-            $where[] = 'p.business_id = :bid';
-            $params[':bid'] = $businessId;
-        }
-        $status = trim((string)($filters['status'] ?? ''));
-        if (in_array($status, ['paid', 'pending', 'void'], true)) {
-            $where[] = 'p.status = :status';
-            $params[':status'] = $status;
-        }
-        $from = trim((string)($filters['from'] ?? ''));
-        if ($from !== '') {
-            $where[] = "substr(COALESCE(NULLIF(p.paid_at, ''), p.created_at), 1, 10) >= :from";
-            $params[':from'] = $from;
-        }
-        $to = trim((string)($filters['to'] ?? ''));
-        if ($to !== '') {
-            $where[] = "substr(COALESCE(NULLIF(p.paid_at, ''), p.created_at), 1, 10) <= :to";
-            $params[':to'] = $to;
-        }
-        return [$where ? 'WHERE ' . implode(' AND ', $where) : '', $params];
-    }
-
-    public static function payment(int $id): ?array
-    {
-        return Db::find(
-            'SELECT p.*, b.name AS business_name, b.slug AS business_slug
-             FROM payments p LEFT JOIN businesses b ON b.id = p.business_id
-             WHERE p.id = :id',
-            [':id' => $id]
-        );
-    }
-
-    public static function nextInvoiceNo(): string
-    {
-        $prefix = 'INV-' . date('Ym') . '-';
-        $row = Db::find(
-            'SELECT invoice_no FROM payments WHERE invoice_no LIKE :prefix ORDER BY invoice_no DESC LIMIT 1',
-            [':prefix' => $prefix . '%']
-        );
-        $next = $row ? ((int)substr((string)$row['invoice_no'], strlen($prefix)) + 1) : 1;
-        return $prefix . str_pad((string)$next, 4, '0', STR_PAD_LEFT);
-    }
-
-    public static function savePayment(array $input, ?int $id = null): int
-    {
-        $businessId = (int)($input['business_id'] ?? 0);
-        $business = self::business($businessId);
-        if (!$business) {
-            throw new RuntimeException('Bisnis pembayaran tidak valid.');
-        }
-        $plan = trim((string)($input['plan'] ?? ''));
-        if ($plan !== '' && !isset(Saas::PLANS[$plan])) {
-            throw new RuntimeException('Paket pembayaran tidak dikenal.');
-        }
-        $amount = (int)($input['amount'] ?? 0);
-        if ($amount < 0) {
-            throw new RuntimeException('Nominal tidak boleh negatif.');
-        }
-        $status = (string)($input['status'] ?? 'paid');
-        if (!in_array($status, ['paid', 'pending', 'void'], true)) {
-            throw new RuntimeException('Status pembayaran tidak valid.');
-        }
-        $invoice = trim((string)($input['invoice_no'] ?? ''));
-        if ($invoice === '') {
-            $invoice = self::nextInvoiceNo();
-        }
-        $dupe = Db::find(
-            'SELECT id FROM payments WHERE invoice_no = :invoice AND id != :id',
-            [':invoice' => $invoice, ':id' => $id ?? 0]
-        );
-        if ($dupe) {
-            throw new RuntimeException('Nomor invoice sudah dipakai.');
-        }
-        $currency = trim((string)($input['currency'] ?? '')) ?: (string)$business['currency'];
-        $periodStart = self::normalizeDate((string)($input['period_start'] ?? ''));
-        $periodEnd = self::normalizeDate((string)($input['period_end'] ?? ''), true);
-        $paidAt = self::normalizeDate((string)($input['paid_at'] ?? ''));
-        if ($status === 'paid' && $paidAt === '') {
-            $paidAt = date('Y-m-d H:i:s');
-        }
-        $params = [
-            ':business_id' => $businessId,
-            ':invoice_no' => $invoice,
-            ':plan' => $plan,
-            ':amount' => $amount,
-            ':currency' => $currency,
-            ':period_start' => $periodStart,
-            ':period_end' => $periodEnd,
-            ':status' => $status,
-            ':method' => trim((string)($input['method'] ?? '')),
-            ':notes' => trim((string)($input['notes'] ?? '')),
-            ':paid_at' => $paidAt,
-        ];
-        if ($id !== null && $id > 0) {
-            $params[':id'] = $id;
-            Db::affect(
-                'UPDATE payments SET business_id = :business_id, invoice_no = :invoice_no, plan = :plan,
-                    amount = :amount, currency = :currency, period_start = :period_start, period_end = :period_end,
-                    status = :status, method = :method, notes = :notes, paid_at = :paid_at
-                 WHERE id = :id',
-                $params
-            );
-            return $id;
-        }
-        return Db::execute(
-            'INSERT INTO payments (business_id, invoice_no, plan, amount, currency, period_start, period_end, status, method, notes, paid_at)
-             VALUES (:business_id, :invoice_no, :plan, :amount, :currency, :period_start, :period_end, :status, :method, :notes, :paid_at)',
-            $params
-        );
-    }
-
-    public static function deletePayment(int $id): void
-    {
-        Db::affect('DELETE FROM payments WHERE id = :id', [':id' => $id]);
     }
 
     /* ===================== log aktivitas ===================== */

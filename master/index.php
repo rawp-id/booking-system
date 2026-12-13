@@ -121,13 +121,11 @@ require __DIR__ . '/_header.php';
       <h3 style="margin:0 0 12px">Perlu perhatian</h3>
       <dl class="kv" style="margin:0">
         <dt>Trial berakhir ≤3 hari</dt><dd><?= (int)$stats['trials_ending'] ?> bisnis</dd>
-        <dt>Invoice tertunda</dt><dd><?= (int)$stats['payments_pending'] ?> invoice</dd>
         <dt>Bisnis suspended</dt><dd><?= (int)$stats['suspended_businesses'] ?> bisnis</dd>
         <dt>Pengguna nonaktif</dt><dd><?= (int)$stats['users'] - (int)$stats['users_active'] ?> akun</dd>
         <dt>Booking hari ini</dt><dd><?= (int)$stats['bookings_today'] ?> booking</dd>
       </dl>
       <div class="actions-row" style="margin-top:14px">
-        <a class="btn small" href="payments.php?status=pending">Tinjau invoice</a>
         <a class="btn small" href="businesses.php?status=suspended">Tinjau suspended</a>
       </div>
     </div>
@@ -160,7 +158,6 @@ require __DIR__ . '/_header.php';
     <div class="card" style="margin-bottom:0">
       <h3 style="margin:0 0 10px">Akses cepat</h3>
       <div class="actions-row">
-        <a class="btn small" href="payments.php">Pembayaran</a>
         <a class="btn small" href="activity.php">Log aktivitas</a>
         <a class="btn small" href="settings.php">Pengaturan</a>
         <a class="btn small" href="users.php">Pengguna</a>

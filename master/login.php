@@ -59,7 +59,7 @@ input:focus{outline:2px solid #c7c9ff;border-color:var(--accent)}
 <div class="card">
   <a class="brand" href="../"><span class="dot">M</span><span><?= htmlspecialchars($appName) ?></span></a>
   <h2>Master panel</h2>
-  <p class="sub">Kelola seluruh bisnis, pengguna, dan langganan platform.</p>
+  <p class="sub">Kelola seluruh bisnis dan pengguna platform.</p>
   <?php if ($error): ?><div class="alert"><?= htmlspecialchars($error) ?></div><?php endif; ?>
   <form method="post">
     <?= masterCsrfInput() ?>
