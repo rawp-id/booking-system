@@ -91,7 +91,7 @@ require __DIR__ . '/_header.php';
         <label for="logo">Logo</label>
         <div class="media-field">
           <input id="logo" name="logo" value="<?= h($s['logo']) ?>" placeholder="uploads/logo.png">
-          <button type="button" class="btn small" data-media-open="logo">Pilih</button>
+          <button type="button" class="btn small icon" data-media-open="logo" title="Pilih logo" aria-label="Pilih logo"><?= adminActionIcon('image') ?></button>
         </div>
         <div class="help">Kosongkan untuk memakai nama situs sebagai logo teks.</div>
       </div>
@@ -99,7 +99,7 @@ require __DIR__ . '/_header.php';
         <label for="favicon">Favicon</label>
         <div class="media-field">
           <input id="favicon" name="favicon" value="<?= h($s['favicon']) ?>" placeholder="uploads/favicon.png">
-          <button type="button" class="btn small" data-media-open="favicon">Pilih</button>
+          <button type="button" class="btn small icon" data-media-open="favicon" title="Pilih favicon" aria-label="Pilih favicon"><?= adminActionIcon('image') ?></button>
         </div>
       </div>
       <div class="field">
@@ -311,7 +311,7 @@ require __DIR__ . '/_header.php';
         <label for="ogImage">Gambar OG default</label>
         <div class="media-field">
           <input id="ogImage" name="og_image" value="<?= h($s['og_image']) ?>" placeholder="uploads/og.jpg">
-          <button type="button" class="btn small" data-media-open="ogImage">Pilih</button>
+          <button type="button" class="btn small icon" data-media-open="ogImage" title="Pilih gambar OG" aria-label="Pilih gambar OG"><?= adminActionIcon('image') ?></button>
         </div>
       </div>
     </div>

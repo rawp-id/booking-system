@@ -106,20 +106,20 @@ require __DIR__ . '/_header.php';
           <div class="media-card__meta"><?= h(formatBytes((int)$m['size'])) ?> · <?= h($m['created_at']) ?></div>
           <div class="actions-row" style="margin-bottom:8px">
             <input class="copy-input" readonly value="<?= h($url) ?>" onclick="this.select()">
-            <button type="button" class="btn small" data-copy>Salin</button>
+            <button type="button" class="btn small icon" data-copy title="Salin URL media" aria-label="Salin URL media"><?= adminActionIcon('copy') ?></button>
           </div>
           <form method="post" class="actions-row" style="margin-bottom:8px">
             <?= adminCsrfInput() ?>
             <input type="hidden" name="action" value="alt">
             <input type="hidden" name="id" value="<?= (int)$m['id'] ?>">
             <input name="alt" value="<?= h($m['alt']) ?>" placeholder="Teks alternatif" style="flex:1;min-width:0">
-            <button class="btn small" type="submit">Simpan</button>
+            <button class="btn small icon" type="submit" title="Simpan teks alternatif" aria-label="Simpan teks alternatif"><?= adminActionIcon('check') ?></button>
           </form>
           <form method="post" data-confirm="Hapus media ini?">
             <?= adminCsrfInput() ?>
             <input type="hidden" name="action" value="delete">
             <input type="hidden" name="id" value="<?= (int)$m['id'] ?>">
-            <button class="btn small danger" type="submit">Hapus</button>
+            <button class="btn small danger icon" type="submit" title="Hapus media" aria-label="Hapus media"><?= adminActionIcon('trash') ?></button>
           </form>
         </div>
       </div>

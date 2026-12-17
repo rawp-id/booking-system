@@ -305,15 +305,15 @@ require __DIR__ . '/_header.php';
             <td data-label="Status"><span class="badge <?= $s['is_active'] ? 'confirmed' : 'cancelled' ?>"><?= $s['is_active'] ? 'Aktif' : 'Nonaktif' ?></span></td>
             <td data-label="Aksi">
               <div class="row-actions">
-                <a class="btn small" href="services.php?edit=<?= $sid ?>#form-tipe">Edit</a>
-                <a class="btn small" href="form-fields.php?service_id=<?= $sid ?>">Form</a>
-                <a class="btn small" href="bookings.php?links=1">Link</a>
-                <a class="btn small" href="embed.php#embed-<?= $sid ?>">Embed</a>
-                <a class="btn small" href="<?= h(Tenant::url('booking')) ?>?service_id=<?= $sid ?>" target="_blank" rel="noopener">Pratinjau</a>
+                <a class="btn small icon" href="services.php?edit=<?= $sid ?>#form-tipe" title="Edit tipe booking" aria-label="Edit tipe booking"><?= adminActionIcon('edit') ?></a>
+                <a class="btn small icon" href="form-fields.php?service_id=<?= $sid ?>" title="Kelola pertanyaan form" aria-label="Kelola pertanyaan form"><?= adminActionIcon('list') ?></a>
+                <a class="btn small icon" href="bookings.php?links=1" title="Link booking" aria-label="Link booking"><?= adminActionIcon('link') ?></a>
+                <a class="btn small icon" href="embed.php#embed-<?= $sid ?>" title="Kode embed" aria-label="Kode embed"><?= adminActionIcon('code') ?></a>
+                <a class="btn small icon" href="<?= h(Tenant::url('booking')) ?>?service_id=<?= $sid ?>" target="_blank" rel="noopener" title="Pratinjau halaman booking" aria-label="Pratinjau halaman booking"><?= adminActionIcon('external') ?></a>
                 <form method="post" data-confirm="Hapus tipe booking &quot;<?= h($s['name']) ?>&quot;? Layanan dan pertanyaan form di dalamnya juga akan dihapus." data-confirm-label="Ya, hapus">
                   <?= adminCsrfInput() ?>
                   <input type="hidden" name="delete_id" value="<?= $sid ?>">
-                  <button class="btn danger small" type="submit">Hapus</button>
+                  <button class="btn danger small icon" type="submit" title="Hapus tipe booking" aria-label="Hapus tipe booking"><?= adminActionIcon('trash') ?></button>
                 </form>
               </div>
             </td>

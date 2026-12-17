@@ -293,12 +293,12 @@ require __DIR__ . '/_header.php';
             <td data-label="Status"><span class="badge <?= !empty($f['is_active']) ? 'confirmed' : 'cancelled' ?>"><?= !empty($f['is_active']) ? 'Aktif' : 'Nonaktif' ?></span></td>
             <td data-label="Aksi">
               <div class="row-actions">
-                <a class="btn small" href="form-fields.php?<?= h($qPrefix) ?>edit=<?= (int)$f['id'] ?>#form-pertanyaan">Edit</a>
+                <a class="btn small icon" href="form-fields.php?<?= h($qPrefix) ?>edit=<?= (int)$f['id'] ?>#form-pertanyaan" title="Edit pertanyaan" aria-label="Edit pertanyaan"><?= adminActionIcon('edit') ?></a>
                 <form method="post" data-confirm="Hapus pertanyaan &quot;<?= h($f['label']) ?>&quot;?" data-confirm-label="Ya, hapus">
                   <?= adminCsrfInput() ?>
                   <input type="hidden" name="delete_id" value="<?= (int)$f['id'] ?>">
                   <input type="hidden" name="return_service_id" value="<?= $filterServiceId ?>">
-                  <button class="btn danger small" type="submit">Hapus</button>
+                  <button class="btn danger small icon" type="submit" title="Hapus pertanyaan" aria-label="Hapus pertanyaan"><?= adminActionIcon('trash') ?></button>
                 </form>
               </div>
             </td>

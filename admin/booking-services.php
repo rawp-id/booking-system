@@ -250,12 +250,12 @@ require __DIR__ . '/_header.php';
               <td data-label="Status"><span class="badge <?= $s['is_active'] ? 'confirmed' : 'cancelled' ?>"><?= $s['is_active'] ? 'Aktif' : 'Nonaktif' ?></span></td>
               <td data-label="Aksi">
                 <div class="row-actions">
-                  <a class="btn small" href="<?= h($bookUrl) ?>&amp;edit=<?= (int)$s['id'] ?>#form-layanan">Edit</a>
+                  <a class="btn small icon" href="<?= h($bookUrl) ?>&amp;edit=<?= (int)$s['id'] ?>#form-layanan" title="Edit layanan" aria-label="Edit layanan"><?= adminActionIcon('edit') ?></a>
                   <form method="post" data-confirm="Hapus layanan &quot;<?= h($s['name']) ?>&quot;?" data-confirm-label="Ya, hapus">
                     <?= adminCsrfInput() ?>
                     <input type="hidden" name="service_id" value="<?= (int)$book['id'] ?>">
                     <input type="hidden" name="delete_id" value="<?= (int)$s['id'] ?>">
-                    <button class="btn danger small" type="submit">Hapus</button>
+                    <button class="btn danger small icon" type="submit" title="Hapus layanan" aria-label="Hapus layanan"><?= adminActionIcon('trash') ?></button>
                   </form>
                 </div>
               </td>

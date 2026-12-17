@@ -346,7 +346,7 @@ require __DIR__ . '/_header.php';
             <td data-label="Dibuat" class="muted" style="font-size:12px;white-space:nowrap"><?= h(adminDateTime((string)$b['created_at'])) ?></td>
             <td data-label="Aksi">
               <div class="row-actions">
-                <button type="button" class="btn small primary" data-manage-open
+                <button type="button" class="btn small primary icon" data-manage-open title="Kelola booking" aria-label="Kelola booking"
                   data-id="<?= (int)$b['id'] ?>"
                   data-name="<?= h((string)$b['customer_name']) ?>"
                   data-status="<?= h($__status) ?>"
@@ -354,19 +354,19 @@ require __DIR__ . '/_header.php';
                   data-time="<?= h(substr((string)$b['time'], 0, 5)) ?>"
                   data-duration="<?= $__duration > 0 ? $__duration : '' ?>"
                   data-online="<?= $__isOnline ? '1' : '0' ?>"
-                  data-meet="<?= !empty($b['meet_link']) ? '1' : '0' ?>">Kelola</button>
-                <a class="btn small" href="booking-view.php?id=<?= (int)$b['id'] ?>">Lihat</a>
+                  data-meet="<?= !empty($b['meet_link']) ? '1' : '0' ?>"><?= adminActionIcon('sliders') ?></button>
+                <a class="btn small icon" href="booking-view.php?id=<?= (int)$b['id'] ?>" title="Lihat detail booking" aria-label="Lihat detail booking"><?= adminActionIcon('view') ?></a>
                 <?php if (!empty($b['meet_link'])): ?>
-                  <a class="btn small" href="<?= h($b['meet_link']) ?>" target="_blank" rel="noopener">Meet</a>
+                  <a class="btn small icon" href="<?= h($b['meet_link']) ?>" target="_blank" rel="noopener" title="Buka Google Meet" aria-label="Buka Google Meet"><?= adminActionIcon('video') ?></a>
                 <?php elseif ($__status !== 'cancelled' && trim((string)$b['date']) !== ''): ?>
                   <form method="post">
                     <?= adminCsrfInput() ?>
                     <input type="hidden" name="meet_id" value="<?= (int)$b['id'] ?>">
-                    <button class="btn small" type="submit">Buat Meet</button>
+                    <button class="btn small icon" type="submit" title="Buat Google Meet" aria-label="Buat Google Meet"><?= adminActionIcon('video-plus') ?></button>
                   </form>
                 <?php endif; ?>
                 <?php if (!empty($b['google_admin_link'])): ?>
-                  <a class="btn small" href="<?= h($b['google_admin_link']) ?>" target="_blank" rel="noopener">Google</a>
+                  <a class="btn small icon" href="<?= h($b['google_admin_link']) ?>" target="_blank" rel="noopener" title="Buka Google Calendar" aria-label="Buka Google Calendar"><?= adminActionIcon('calendar') ?></a>
                 <?php endif; ?>
                 <?php if ($__status === 'confirmed' || $__status === 'pending'): ?>
                   <?php
@@ -377,7 +377,7 @@ require __DIR__ . '/_header.php';
                   <form method="post" data-confirm="<?= h($__cancelMsg) ?>" data-confirm-label="Ya, batalkan">
                     <?= adminCsrfInput() ?>
                     <input type="hidden" name="cancel_id" value="<?= (int)$b['id'] ?>">
-                    <button class="btn danger small" type="submit">Batalkan</button>
+                    <button class="btn danger small icon" type="submit" title="Batalkan booking" aria-label="Batalkan booking"><?= adminActionIcon('close') ?></button>
                   </form>
                 <?php endif; ?>
               </div>

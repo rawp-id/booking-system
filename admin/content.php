@@ -146,7 +146,7 @@ function contentRenderField(array $field, string $name, mixed $value, string $vi
             $preview = contentAssetUrl($valueString);
             $html .= '<div class="media-field">';
             $html .= '<input id="' . h($fid) . '" name="' . h($inputName) . '" value="' . h($valueString) . '" placeholder="assets/img/foto.webp">';
-            $html .= '<button type="button" class="btn small" data-media-open="' . h($fid) . '">Pilih</button>';
+            $html .= '<button type="button" class="btn small icon" data-media-open="' . h($fid) . '" title="Pilih gambar" aria-label="Pilih gambar">' . adminActionIcon('image') . '</button>';
             $html .= '</div>';
             if ($preview !== '') {
                 $html .= '<div style="margin-top:8px"><img src="' . h($preview) . '" alt="" style="max-width:220px;max-height:130px;border-radius:8px;border:1px solid var(--line)"></div>';
@@ -187,7 +187,7 @@ function contentRenderRepeater(array $field, string $name, mixed $items, string 
     if ($min > 0 || $max > 0) {
         $html .= ' · ' . ($min > 0 ? 'minimal ' . $min : '') . ($min > 0 && $max > 0 ? ' · ' : '') . ($max > 0 ? 'maksimal ' . $max : '');
     }
-    $html .= '</div></div><button type="button" class="btn small" data-add-item>+ Tambah item</button></div>';
+    $html .= '</div></div><button type="button" class="btn small icon" data-add-item title="Tambah item" aria-label="Tambah item">' . adminActionIcon('plus') . '</button></div>';
     $html .= '<div class="repeater__list">';
     foreach ($items as $i => $item) {
         $html .= contentRenderRepeaterRow($field, $name, is_array($item) ? $item : [], $view, $section, (string)$i, $i + 1, $itemLabel);
@@ -205,7 +205,7 @@ function contentRenderRepeaterRow(array $field, string $name, array $item, strin
     if ($itemLabel !== '' && trim((string)($item[$itemLabel] ?? '')) !== '') {
         $html .= '<span class="muted" style="font-size:12px">' . h((string)$item[$itemLabel]) . '</span>';
     }
-    $html .= '<div class="spacer"></div><button type="button" class="item-row__remove" data-remove-item>Hapus</button></div>';
+    $html .= '<div class="spacer"></div><button type="button" class="item-row__remove" data-remove-item title="Hapus item" aria-label="Hapus item">' . adminActionIcon('trash') . '</button></div>';
     $html .= '<div class="field-grid">';
     foreach ((array)($field['fields'] ?? []) as $childName => $child) {
         if (!is_array($child)) {

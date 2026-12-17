@@ -15,6 +15,35 @@ $__publicUrl = App\Tenant::url('');
 $__user = currentUser();
 $__ownerName = trim((string)($__user['name'] ?? '')) ?: 'Admin';
 $__inMore = in_array($__nav, ['embed.php', 'services.php', 'booking-services.php', 'form-fields.php', 'calendar.php', 'settings.php'], true);
+if (!function_exists('adminActionIcon')) {
+    function adminActionIcon(string $name): string
+    {
+        $paths = [
+            'edit' => '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+            'view' => '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+            'video' => '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4V8Z"/>',
+            'video-plus' => '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4V8Z"/><path d="M9 10v4M7 12h4"/>',
+            'calendar' => '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+            'trash' => '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/>',
+            'copy' => '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
+            'external' => '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+            'link' => '<path d="M10 13a5 5 0 0 0 7.1 0l2-2A5 5 0 0 0 12 4l-1.1 1.1"/><path d="M14 11a5 5 0 0 0-7.1 0l-2 2A5 5 0 0 0 12 20l1.1-1.1"/>',
+            'sliders' => '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
+            'inbox' => '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11Z"/>',
+            'flag' => '<path d="M4 22V4"/><path d="M4 4h13l-2 4 2 4H4"/>',
+            'code' => '<path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/>',
+            'list' => '<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/>',
+            'plus' => '<path d="M12 5v14M5 12h14"/>',
+            'check' => '<path d="m5 13 4 4L19 7"/>',
+            'up' => '<path d="m6 15 6-6 6 6"/>',
+            'down' => '<path d="m6 9 6 6 6-6"/>',
+            'close' => '<path d="M18 6 6 18M6 6l12 12"/>',
+            'image' => '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
+        ];
+        $inner = $paths[$name] ?? $paths['check'];
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $inner . '</svg>';
+    }
+}
 ?>
 <!doctype html>
 <html lang="id">
@@ -143,6 +172,9 @@ h3{margin:0 0 12px;font-size:14px;font-weight:500;letter-spacing:-.01em;color:#f
 .actions-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .row-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 .row-actions form{display:inline;margin:0}
+.btn.small.icon{width:30px;min-height:30px;padding:0;flex:0 0 auto}
+.btn.icon{width:32px;min-height:32px;padding:0;flex:0 0 auto}
+.btn.icon svg{width:14px;height:14px}
 
 /* Forms */
 .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
@@ -280,7 +312,9 @@ tr:hover td{background:rgba(255,255,255,.05)}
 .item-row .field-grid{gap:9px}
 .item-row .field label{font-size:11.5px}
 .item-row textarea{min-height:64px}
-.item-row__remove{border:0;background:transparent;color:#ff9e9e;cursor:pointer;font-size:12px;font-weight:600;padding:2px 4px}
+.item-row__remove{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border:1px solid rgba(255,255,255,.10);border-radius:8px;background:rgba(232,59,129,.10);color:#ff9e9e;cursor:pointer;padding:0}
+.item-row__remove:hover{background:rgba(232,59,129,.22);color:#fff}
+.item-row__remove svg{width:14px;height:14px}
 .add-block select{flex:1}
 .side-card{background:linear-gradient(160deg,rgba(255,255,255,.075),rgba(255,255,255,.025));border:1px solid rgba(255,255,255,.10);border-radius:var(--radius);padding:16px;backdrop-filter:blur(24px) saturate(155%);-webkit-backdrop-filter:blur(24px) saturate(155%);box-shadow:inset 0 1px 0 rgba(255,255,255,.10)}
 .side-card h3{margin:0 0 12px;font-size:14px}

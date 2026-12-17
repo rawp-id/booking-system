@@ -81,8 +81,8 @@ require __DIR__ . '/_header.php';
         <h3><?= h($embed['book']['name']) ?></h3>
         <span class="badge home"><?= count($embed['services']) ?> layanan</span>
         <span class="spacer"></span>
-        <a class="btn small" href="<?= h($embed['form_url']) ?>" target="_blank" rel="noopener">Pratinjau form</a>
-        <a class="btn small" href="<?= h($embed['url']) ?>" target="_blank" rel="noopener">Pratinjau embed</a>
+        <a class="btn small icon" href="<?= h($embed['form_url']) ?>" target="_blank" rel="noopener" title="Pratinjau form" aria-label="Pratinjau form"><?= adminActionIcon('external') ?></a>
+        <a class="btn small icon" href="<?= h($embed['url']) ?>" target="_blank" rel="noopener" title="Pratinjau embed" aria-label="Pratinjau embed"><?= adminActionIcon('external') ?></a>
       </div>
       <div class="panel__body">
         <div class="field">
@@ -97,7 +97,7 @@ require __DIR__ . '/_header.php';
         </div>
 
         <div class="form-actions" style="margin-top:12px">
-          <button type="button" class="btn primary" data-copy-target="code-<?= h($embed['uid']) ?>">Salin kode kalender</button>
+          <button type="button" class="btn primary icon" data-copy-target="code-<?= h($embed['uid']) ?>" title="Salin kode kalender" aria-label="Salin kode kalender"><?= adminActionIcon('copy') ?></button>
           <span class="muted" data-copy-status="code-<?= h($embed['uid']) ?>" style="font-size:13px" role="status"></span>
         </div>
 
@@ -115,7 +115,7 @@ require __DIR__ . '/_header.php';
         </div>
 
         <div class="form-actions" style="margin-top:12px">
-          <button type="button" class="btn primary" data-copy-target="code-<?= h($embed['uid']) ?>-form">Salin kode form</button>
+          <button type="button" class="btn primary icon" data-copy-target="code-<?= h($embed['uid']) ?>-form" title="Salin kode form" aria-label="Salin kode form"><?= adminActionIcon('copy') ?></button>
           <span class="muted" data-copy-status="code-<?= h($embed['uid']) ?>-form" style="font-size:13px" role="status"></span>
         </div>
       </div>

@@ -188,19 +188,19 @@ require __DIR__ . '/_header.php';
             </td>
             <td data-label="Aksi">
               <div class="row-actions">
-                <a class="btn small primary" href="form-builder.php?id=<?= (int)$form['id'] ?>">Susun</a>
-                <a class="btn small" href="form-submissions.php?form_id=<?= (int)$form['id'] ?>">Submission</a>
+                <a class="btn small primary icon" href="form-builder.php?id=<?= (int)$form['id'] ?>" title="Susun field formulir" aria-label="Susun field formulir"><?= adminActionIcon('sliders') ?></a>
+                <a class="btn small icon" href="form-submissions.php?form_id=<?= (int)$form['id'] ?>" title="Lihat submission" aria-label="Lihat submission"><?= adminActionIcon('inbox') ?></a>
                 <form method="post" data-confirm="Duplikat formulir &quot;<?= h($form['name']) ?>&quot;?" data-confirm-label="Ya, duplikat">
                   <?= adminCsrfInput() ?>
                   <input type="hidden" name="action" value="duplicate">
                   <input type="hidden" name="id" value="<?= (int)$form['id'] ?>">
-                  <button class="btn small" type="submit">Duplikat</button>
+                  <button class="btn small icon" type="submit" title="Duplikat formulir" aria-label="Duplikat formulir"><?= adminActionIcon('copy') ?></button>
                 </form>
                 <form method="post" data-confirm="Hapus formulir &quot;<?= h($form['name']) ?>&quot; beserta semua submission-nya?" data-confirm-label="Ya, hapus">
                   <?= adminCsrfInput() ?>
                   <input type="hidden" name="action" value="delete">
                   <input type="hidden" name="id" value="<?= (int)$form['id'] ?>">
-                  <button class="btn danger small" type="submit">Hapus</button>
+                  <button class="btn danger small icon" type="submit" title="Hapus formulir" aria-label="Hapus formulir"><?= adminActionIcon('trash') ?></button>
                 </form>
               </div>
             </td>

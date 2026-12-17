@@ -266,7 +266,7 @@ require __DIR__ . '/_header.php';
                     <input type="hidden" name="form_id" value="<?= (int)$form['id'] ?>">
                     <input type="hidden" name="field_id" value="<?= $fieldId ?>">
                     <input type="hidden" name="direction" value="-1">
-                    <button class="btn small" type="submit" title="Naikkan" aria-label="Naikkan">↑</button>
+                    <button class="btn small icon" type="submit" title="Naikkan" aria-label="Naikkan"><?= adminActionIcon('up') ?></button>
                   </form>
                   <form method="post">
                     <?= adminCsrfInput() ?>
@@ -274,23 +274,23 @@ require __DIR__ . '/_header.php';
                     <input type="hidden" name="form_id" value="<?= (int)$form['id'] ?>">
                     <input type="hidden" name="field_id" value="<?= $fieldId ?>">
                     <input type="hidden" name="direction" value="1">
-                    <button class="btn small" type="submit" title="Turunkan" aria-label="Turunkan">↓</button>
+                    <button class="btn small icon" type="submit" title="Turunkan" aria-label="Turunkan"><?= adminActionIcon('down') ?></button>
                   </form>
                   <form method="post" data-confirm="Duplikat field &quot;<?= h($values['label'] ?? '') ?>&quot;?" data-confirm-label="Ya, duplikat">
                     <?= adminCsrfInput() ?>
                     <input type="hidden" name="action" value="duplicate_field">
                     <input type="hidden" name="form_id" value="<?= (int)$form['id'] ?>">
                     <input type="hidden" name="field_id" value="<?= $fieldId ?>">
-                    <button class="btn small" type="submit">Duplikat</button>
+                    <button class="btn small icon" type="submit" title="Duplikat field" aria-label="Duplikat field"><?= adminActionIcon('copy') ?></button>
                   </form>
                   <form method="post" data-confirm="Hapus field &quot;<?= h($values['label'] ?? '') ?>&quot;?" data-confirm-label="Ya, hapus">
                     <?= adminCsrfInput() ?>
                     <input type="hidden" name="action" value="delete_field">
                     <input type="hidden" name="form_id" value="<?= (int)$form['id'] ?>">
                     <input type="hidden" name="field_id" value="<?= $fieldId ?>">
-                    <button class="btn danger small" type="submit">Hapus</button>
+                    <button class="btn danger small icon" type="submit" title="Hapus field" aria-label="Hapus field"><?= adminActionIcon('trash') ?></button>
                   </form>
-                  <button class="btn small primary" type="button" data-field-edit aria-expanded="<?= $isOpen ? 'true' : 'false' ?>"><?= $isOpen ? 'Tutup' : 'Edit' ?></button>
+                  <button class="btn small primary icon" type="button" data-field-edit aria-expanded="<?= $isOpen ? 'true' : 'false' ?>" title="<?= $isOpen ? 'Tutup' : 'Edit' ?>" aria-label="<?= $isOpen ? 'Tutup' : 'Edit' ?>"><?= adminActionIcon($isOpen ? 'close' : 'edit') ?></button>
                 </div>
               </div>
               <div class="builder-field__body" <?= $isOpen ? '' : 'hidden' ?>>
@@ -370,7 +370,7 @@ require __DIR__ . '/_header.php';
         <p class="muted" style="margin:0 0 8px">Tempel penanda ini di HTML template pada posisi formulir ingin tampil:</p>
         <pre class="builder-snippet" id="embedSnippet">&lt;div data-cms-form="<?= h($form['form_key']) ?>"&gt;&lt;/div&gt;</pre>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-          <button class="btn small" type="button" id="copySnippet">Salin penanda</button>
+          <button class="btn small icon" type="button" id="copySnippet" title="Salin penanda" aria-label="Salin penanda"><?= adminActionIcon('copy') ?></button>
           <span class="builder-tip" id="copyStatus" aria-live="polite"></span>
         </div>
         <p class="builder-tip">Formulir dirender server-side. Template cukup menyediakan wadah; CSS dasar ikut disuntikkan dan bisa ditimpa dari CSS template.</p>

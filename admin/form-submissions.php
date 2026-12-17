@@ -179,7 +179,7 @@ require __DIR__ . '/_header.php';
         <input type="hidden" name="id" value="<?= (int)$detail['id'] ?>">
         <input type="hidden" name="form_id" value="<?= $formId ?>">
         <input type="hidden" name="status" value="read">
-        <button class="btn small" type="submit">Tandai dibaca</button>
+        <button class="btn small icon" type="submit" title="Tandai sudah dibaca" aria-label="Tandai sudah dibaca"><?= adminActionIcon('check') ?></button>
       </form>
     <?php endif; ?>
     <?php if ((string)$detail['status'] !== 'spam'): ?>
@@ -189,7 +189,7 @@ require __DIR__ . '/_header.php';
         <input type="hidden" name="id" value="<?= (int)$detail['id'] ?>">
         <input type="hidden" name="form_id" value="<?= $formId ?>">
         <input type="hidden" name="status" value="spam">
-        <button class="btn small" type="submit">Tandai spam</button>
+        <button class="btn small icon" type="submit" title="Tandai spam" aria-label="Tandai spam"><?= adminActionIcon('flag') ?></button>
       </form>
     <?php endif; ?>
     <form method="post" data-confirm="Hapus submission ini?" data-confirm-label="Ya, hapus">
@@ -197,7 +197,7 @@ require __DIR__ . '/_header.php';
       <input type="hidden" name="action" value="delete">
       <input type="hidden" name="id" value="<?= (int)$detail['id'] ?>">
       <input type="hidden" name="form_id" value="<?= $formId ?>">
-      <button class="btn danger small" type="submit">Hapus</button>
+      <button class="btn danger small icon" type="submit" title="Hapus submission" aria-label="Hapus submission"><?= adminActionIcon('trash') ?></button>
     </form>
   </div>
 </section>
@@ -256,7 +256,7 @@ require __DIR__ . '/_header.php';
             <td data-label="Status"><span class="badge <?= h($statusClasses[(string)$submission['status']] ?? 'home') ?>"><?= h($statusLabels[(string)$submission['status']] ?? $submission['status']) ?></span></td>
             <td data-label="Aksi">
               <div class="row-actions">
-                <a class="btn small primary" href="<?= h($queryBase . '&id=' . (int)$submission['id']) ?>#submission-detail">Lihat</a>
+                <a class="btn small primary icon" href="<?= h($queryBase . '&id=' . (int)$submission['id']) ?>#submission-detail" title="Lihat submission" aria-label="Lihat submission"><?= adminActionIcon('view') ?></a>
                 <?php if ((string)$submission['status'] !== 'spam'): ?>
                   <form method="post">
                     <?= adminCsrfInput() ?>
@@ -264,7 +264,7 @@ require __DIR__ . '/_header.php';
                     <input type="hidden" name="id" value="<?= (int)$submission['id'] ?>">
                     <input type="hidden" name="form_id" value="<?= $formId ?>">
                     <input type="hidden" name="status" value="spam">
-                    <button class="btn small" type="submit">Spam</button>
+                    <button class="btn small icon" type="submit" title="Tandai spam" aria-label="Tandai spam"><?= adminActionIcon('flag') ?></button>
                   </form>
                 <?php endif; ?>
                 <form method="post" data-confirm="Hapus submission ini?" data-confirm-label="Ya, hapus">
@@ -272,7 +272,7 @@ require __DIR__ . '/_header.php';
                   <input type="hidden" name="action" value="delete">
                   <input type="hidden" name="id" value="<?= (int)$submission['id'] ?>">
                   <input type="hidden" name="form_id" value="<?= $formId ?>">
-                  <button class="btn danger small" type="submit">Hapus</button>
+                  <button class="btn danger small icon" type="submit" title="Hapus submission" aria-label="Hapus submission"><?= adminActionIcon('trash') ?></button>
                 </form>
               </div>
             </td>
