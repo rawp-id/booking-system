@@ -112,13 +112,13 @@ require __DIR__ . '/_header.php';
 .builder-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,390px);gap:18px;align-items:start}
 .builder-side{position:sticky;top:16px;display:grid;gap:18px}
 .builder-palette{display:flex;flex-wrap:wrap;gap:7px}
-.builder-palette button{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border:1px solid #3b3946;border-radius:999px;background:#2d2c36;color:#e9e7f0;font:inherit;font-size:11.5px;font-weight:600;cursor:pointer;transition:background .15s ease,border-color .15s ease,color .15s ease}
-.builder-palette button:hover{border-color:var(--blue);color:#fff;background:#393744}
-.builder-field{border:1px solid var(--line);border-radius:14px;background:var(--card);margin-bottom:10px;overflow:hidden}
+.builder-palette button{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border:1px solid rgba(255,255,255,.13);border-radius:999px;background:rgba(255,255,255,.06);box-shadow:inset 0 1px 0 rgba(255,255,255,.09);color:#e9e7f0;font:inherit;font-size:11.5px;font-weight:600;cursor:pointer;transition:background .15s ease,border-color .15s ease,color .15s ease}
+.builder-palette button:hover{border-color:rgba(140,190,255,.6);color:#fff;background:rgba(255,255,255,.13)}
+.builder-field{border:1px solid rgba(255,255,255,.10);border-radius:14px;background:linear-gradient(160deg,rgba(255,255,255,.075),rgba(255,255,255,.025));backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);box-shadow:inset 0 1px 0 rgba(255,255,255,.10);margin-bottom:10px;overflow:hidden}
 .builder-field.is-dragging{opacity:.45}
 .builder-field__head{display:flex;align-items:center;gap:8px;padding:10px 12px;flex-wrap:wrap}
 .builder-field__head strong{font-size:13px;color:#f2f1f6}
-.builder-field__body{padding:14px;border-top:1px solid var(--line);background:#1c1b22}
+.builder-field__body{padding:14px;border-top:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.025)}
 .builder-drag{padding:4px 5px;border:0;background:transparent;color:var(--muted);font-size:17px;line-height:1;cursor:grab;touch-action:none}
 .builder-drag:active{cursor:grabbing}
 .builder-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-left:auto}

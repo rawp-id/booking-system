@@ -53,8 +53,8 @@ $supportEmail = (string)Platform::setting('support_email', env('SAAS_SUPPORT_EMA
 @font-face{font-family:"DM Sans";font-style:normal;font-weight:100 900;font-display:swap;src:url("assets/fonts/dm-sans-latin.woff2") format("woff2")}
 :root{--ink:#f4f3f8;--accent:#1a76fb;--accent-dark:#2f84ff;--line:#2e2d37;--bg:#151519;--muted:#a6a4b2;--card:#232229}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 14px/1.45 "DM Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}
-.card{background:var(--card);border:1px solid #2e2d37;border-radius:18px;padding:32px;width:100%;max-width:390px;box-shadow:0 24px 70px #00000055}
+body{margin:0;color:var(--ink);font:400 14px/1.45 "DM Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px;background:radial-gradient(900px 520px at 10% -10%,rgba(26,118,251,.20),transparent 62%),radial-gradient(800px 480px at 92% 0%,rgba(232,59,129,.14),transparent 60%),radial-gradient(760px 520px at 50% 112%,rgba(66,77,248,.16),transparent 65%),var(--bg);background-attachment:fixed}
+.card{background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.11);border-radius:18px;padding:32px;width:100%;max-width:390px;backdrop-filter:blur(24px) saturate(155%);-webkit-backdrop-filter:blur(24px) saturate(155%);box-shadow:0 24px 70px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;margin-bottom:22px;text-decoration:none;color:#fff;letter-spacing:-.02em}
 .brand .dot{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#ffd45e,#ff8a3d 45%,#e83b81);color:#1b1408;display:grid;place-items:center;font-size:14px;font-weight:700}
 h2{font-size:22px;font-weight:500;letter-spacing:-.02em;margin:0 0 6px}
@@ -62,9 +62,9 @@ h2{font-size:22px;font-weight:500;letter-spacing:-.02em;margin:0 0 6px}
 .alert{padding:12px 14px;border-radius:12px;margin-bottom:16px;background:#e83b8114;border:1px solid #e83b8140;color:#ff9e9e;font-size:12.5px}
 .field{margin-bottom:15px}
 label{display:block;font-weight:600;font-size:12.5px;margin-bottom:6px;color:#e6e4ee}
-input{width:100%;padding:10px 12px;border:1px solid #3b3946;border-radius:10px;font:inherit;background:#1a191f;color:var(--ink)}
+input{width:100%;padding:10px 12px;border:1px solid rgba(255,255,255,.12);border-radius:10px;font:inherit;background:rgba(255,255,255,.05);color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
 input:focus{outline:none;border-color:#5a6cff;box-shadow:0 0 0 3px #5a6cff2e}
-.btn{width:100%;padding:12px;border:0;border-radius:999px;background:var(--accent);color:#fff;font:inherit;font-weight:600;cursor:pointer;transition:background .15s ease}
+.btn{width:100%;padding:12px;border:1px solid rgba(140,190,255,.5);border-radius:999px;background:linear-gradient(180deg,#2f84ff,#1a76fb);color:#fff;font:inherit;font-weight:600;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 8px 22px rgba(26,118,251,.32);transition:background .15s ease}
 .btn:hover{background:var(--accent-dark)}
 .footer{margin-top:20px;text-align:center;font-size:12px;color:var(--muted)}
 .footer a{color:#7aa7ff;font-weight:600;text-decoration:none}
