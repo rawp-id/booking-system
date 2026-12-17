@@ -55,7 +55,7 @@ $esc = static fn(mixed $value): string => htmlspecialchars((string)$value, ENT_Q
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Masuk — <?= $esc($appName) ?></title>
+<title>Masuk | <?= $esc($appName) ?></title>
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="data:,">
 <style>

@@ -34,7 +34,7 @@ $appName = (string)env('SAAS_NAME', 'BookingSaaS');
 <html lang="id">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Master login — <?= htmlspecialchars($appName) ?></title>
+<title>Master login | <?= htmlspecialchars($appName) ?></title>
 <style>
 :root{--ink:#12141a;--muted:#6b7280;--line:#e5e7eb;--bg:#f4f5f8;--accent:#4338ca;--accent-dark:#312e81;--soft:#eef0ff}
 *{box-sizing:border-box}

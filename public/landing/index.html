@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BookingSaaS — Booking online multi-bisnis</title>
-<meta name="description" content="Satu platform untuk semua jadwal bisnis Anda. Halaman booking, CMS berbasis template, form builder, Google Calendar &amp; Meet, embed, JSON API, dan export statis.">
+<title>BookingSaaS | Booking online multi-bisnis</title>
+<meta name="description" content="Satu platform untuk semua jadwal bisnis Anda. Booking online, konten situs, formulir, dan jadwal dalam satu dashboard. Terhubung dengan Google Calendar dan Google Meet.">
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body id="top">
@@ -53,7 +54,7 @@
       <li><a class="nav-link" href="#fitur">Fitur</a></li>
       <li><a class="nav-link" href="#alur">Alur booking</a></li>
       <li><a class="nav-link" href="#paket">Paket</a></li>
-      <li><a class="nav-link" href="#developer">Developer</a></li>
+      <li><a class="nav-link" href="#bantuan">Bantuan</a></li>
       <li><a class="nav-link" href="#faq">FAQ</a></li>
     </ul>
     <div class="nav-right">
@@ -73,7 +74,7 @@
     Jadwal <span class="pill-photo" role="img" aria-label="Kalender booking online"><span class="pp-top"></span><span class="pp-grid" aria-hidden="true"><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span> rapi.<span class="mini-book" aria-hidden="true"><span class="mb-head"><b>Booking baru</b><em>30m</em></span><span class="mb-bar"><i></i></span></span><br>
     Bisnis <span class="pill-clock" aria-hidden="true"><span class="clock"><svg class="ic"><use href="#i-clock"/></svg></span>24/7</span> tumbuh.
   </h1>
-  <p class="hero-sub">Satu platform untuk semua jadwal bisnis Anda — booking, CMS, dan formulir dalam satu dashboard.</p>
+  <p class="hero-sub">Satu platform untuk semua jadwal bisnis Anda. Booking, konten situs, dan formulir dalam satu dashboard.</p>
   <div class="hero-cta">
     <a class="btn btn-dark btn-xl" href="/login"><svg class="ic"><use href="#i-arrow"/></svg>Masuk ke dashboard</a>
     <a class="btn btn-light btn-xl" href="#fitur"><svg class="ic"><use href="#i-layers"/></svg>Jelajahi fitur</a>
@@ -83,7 +84,7 @@
     <li><span class="prov"><svg class="ic"><use href="#i-calendar"/></svg>Google Calendar</span></li>
     <li><span class="prov"><svg class="ic"><use href="#i-video"/></svg>Google Meet</span></li>
     <li><span class="prov"><svg class="ic"><use href="#i-mail"/></svg>Email</span></li>
-    <li><span class="prov"><svg class="ic"><use href="#i-link"/></svg>Embed iframe</span></li>
+    <li><span class="prov"><svg class="ic"><use href="#i-link"/></svg>Pasang di situs Anda</span></li>
   </ul>
 </section>
 
@@ -116,7 +117,7 @@
         <span class="avatar biz-avatar" aria-hidden="true"></span>
         <p class="book-name">Nadia Studio</p>
         <h2 class="book-title">Konsultasi Online</h2>
-        <p class="book-desc">Pilih layanan dan waktu yang tersedia. Slot dicek otomatis dari Google Calendar bisnis.</p>
+        <p class="book-desc">Pilih layanan dan waktu yang tersedia. Jadwal kosong dicek otomatis dari Google Calendar Anda.</p>
         <div class="seg-durations"><b>60m</b><span>30m</span></div>
         <p class="book-meta"><svg class="ic"><use href="#i-video"/></svg>Google Meet</p>
         <p class="book-meta"><svg class="ic"><use href="#i-globe"/></svg>WIB (GMT+7)</p>
@@ -166,13 +167,13 @@
       <ol class="steps">
         <li class="step active">
           <b>Pilih tipe booking</b>
-          <span>Setiap tipe punya deskripsi, mode pertemuan online atau offline, dan pertanyaan formulir sendiri.</span>
+          <span>Setiap jenis layanan punya deskripsi, pilihan pertemuan online atau tatap muka, dan pertanyaan sendiri.</span>
         </li>
         <li class="step"><b>Pilih layanan &amp; durasi</b></li>
         <li class="step"><b>Isi formulir</b></li>
         <li class="step"><b>Jadwal terkonfirmasi</b></li>
       </ol>
-      <p class="week-quote">Tautan langsung: <code>/b/{slug}/booking?service_id={id}</code><br>Mode formulir saja: <code>/b/{slug}/booking?form=1</code></p>
+      <p class="week-quote">Pelanggan cukup membuka satu tautan, lalu memilih layanan, waktu, dan mengisi formulir.</p>
     </div>
     <div class="week-visual">
       <div class="photo-week">
@@ -183,7 +184,7 @@
             <em>Google Meet</em>
           </div>
           <div class="ws-pick">
-            <small>Slot tersedia · Kam, 15 Okt</small>
+            <small>Waktu tersedia · Kam, 15 Okt</small>
             <div class="ws-times"><span>09.00</span><span class="on">13.00</span><span>15.30</span></div>
             <em><svg class="ic"><use href="#i-check"/></svg>Konfirmasi via email</em>
           </div>
@@ -195,8 +196,8 @@
           <li><span class="avatar sm av-blue">NP</span><span class="inbox-txt"><b>Nadia Putri <em>13.00</em></b><span>Konsultasi Online · Kamis, 15 Okt · Terkonfirmasi</span></span><i class="unread"></i></li>
           <li><span class="avatar sm av-green">BS</span><span class="inbox-txt"><b>Budi Santoso <em>15.30</em></b><span>Sesi Studio · Kamis, 15 Okt · Terkonfirmasi</span></span><i class="unread"></i></li>
           <li><span class="avatar sm av-pink">SA</span><span class="inbox-txt"><b>Sari Ayu <em>09.12</em></b><span>Konsultasi Awal · belum dijadwalkan · Menunggu</span></span></li>
-          <li><span class="avatar sm av-orange">DR</span><span class="inbox-txt"><b>Dimas R. <em>08.40</em></b><span>Formulir saja · tanpa kalender · Menunggu</span></span></li>
-          <li><span class="avatar sm av-indigo">LK</span><span class="inbox-txt"><b>Lena K. <em>Kemarin</em></b><span>Konsultasi Online · link Meet terkirim</span></span></li>
+          <li><span class="avatar sm av-orange">DR</span><span class="inbox-txt"><b>Dimas R. <em>08.40</em></b><span>Formulir permintaan · tanpa jadwal · Menunggu</span></span></li>
+          <li><span class="avatar sm av-indigo">LK</span><span class="inbox-txt"><b>Lena K. <em>Kemarin</em></b><span>Konsultasi Online · tautan Meet terkirim</span></span></li>
         </ul>
       </div>
     </div>
@@ -211,17 +212,17 @@
       <h2 class="h2">Satu dashboard untuk<br>jadwal, konten,<br>dan pelanggan.</h2>
     </div>
     <div class="ai-right">
-      <p class="lead-lg">Kelola tipe booking, layanan, formulir, data booking, konten CMS, media, dan pengaturan situs dari satu panel admin — tanpa coding.</p>
+      <p class="lead-lg">Kelola layanan, jadwal booking, formulir, konten situs, dan pengaturan dari satu dashboard — tanpa perlu keahlian teknis.</p>
       <div class="btn-row">
         <a class="btn btn-dark" href="#paket">Lihat paket <svg class="ic"><use href="#i-arrow"/></svg></a>
-        <a class="btn btn-light" href="#developer">Untuk developer</a>
+        <a class="btn btn-light" href="#integrasi">Lihat integrasi</a>
       </div>
     </div>
   </div>
 
   <div class="ai-tabs-row">
-    <div class="tabs"><b>Data Booking</b><span>Form builder</span><span>Konten CMS</span><span>Media</span></div>
-    <p class="caption">Contoh tampilan panel admin: booking, formulir, dan konten dalam satu tempat.</p>
+    <div class="tabs"><b>Data Booking</b><span>Formulir</span><span>Konten Situs</span><span>Media</span></div>
+    <p class="caption">Contoh tampilan dashboard: booking, formulir, dan konten dalam satu tempat.</p>
   </div>
 
   <div class="ai-panel" aria-hidden="true">
@@ -242,9 +243,9 @@
             <li><svg class="ic"><use href="#i-calendar"/></svg>Tipe Booking</li>
             <li><svg class="ic"><use href="#i-layers"/></svg>Layanan</li>
             <li class="on"><svg class="ic"><use href="#i-list"/></svg>Data Booking</li>
-            <li><svg class="ic"><use href="#i-form"/></svg>Form Booking</li>
-            <li><svg class="ic"><use href="#i-mail"/></svg>Submission</li>
-            <li><svg class="ic"><use href="#i-layout"/></svg>Konten CMS</li>
+            <li><svg class="ic"><use href="#i-form"/></svg>Formulir Booking</li>
+            <li><svg class="ic"><use href="#i-mail"/></svg>Pesan Masuk</li>
+            <li><svg class="ic"><use href="#i-layout"/></svg>Konten Situs</li>
             <li><svg class="ic"><use href="#i-image"/></svg>Media</li>
             <li><svg class="ic"><use href="#i-settings"/></svg>Pengaturan</li>
           </ul>
@@ -259,7 +260,7 @@
           <div class="aw-filters">
             <span class="chip dark"><i class="dot"></i>Oktober 2026</span>
             <span class="chip">Semua layanan</span>
-            <span class="chip push"><svg class="ic"><use href="#i-download"/></svg>Export CSV</span>
+            <span class="chip push"><svg class="ic"><use href="#i-download"/></svg>Unduh data</span>
             <span class="chip"><svg class="ic"><use href="#i-calendar"/></svg>Kalender bulanan</span>
           </div>
           <div class="aw-card">
@@ -289,9 +290,9 @@
           <div class="aw-card">
             <div class="aw-card-h">Sinkronisasi</div>
             <div class="sync-row"><span class="sync-dot green"></span><b>Google Calendar</b><em>Terhubung</em></div>
-            <div class="sync-row"><span class="sync-dot blue"></span><b>Google Meet</b><em>Link otomatis</em></div>
+            <div class="sync-row"><span class="sync-dot blue"></span><b>Google Meet</b><em>Tautan otomatis</em></div>
             <div class="sync-row"><span class="sync-dot pink"></span><b>Email konfirmasi</b><em>Aktif</em></div>
-            <div class="ask-row"><span>Free/busy dicek otomatis</span><svg class="ic"><use href="#i-check"/></svg></div>
+            <div class="ask-row"><span>Jadwal bentrok dicek otomatis</span><svg class="ic"><use href="#i-check"/></svg></div>
           </div>
         </div>
       </div>
@@ -308,7 +309,7 @@
       <div class="bmedia">
         <div class="mini-link-card">
           <div class="mlc-top">
-            <b>Konsultasi Online</b><span>/b/nadia-studio</span>
+            <b>Konsultasi Online</b><span>Aktif</span>
             <span class="toggle"></span>
             <i class="sq"><svg class="ic"><use href="#i-calendar"/></svg></i>
             <i class="sq"><svg class="ic"><use href="#i-link"/></svg></i>
@@ -319,19 +320,19 @@
         </div>
         <div class="mlc-slots"><span class="avatar xs av-blue">N</span><b>Kam 15</b><i>09.00</i><i>10.00</i><i class="on">13.00</i><i>15.30</i></div>
       </div>
-      <div class="btext"><h3>Halaman booking sendiri</h3><p>Setiap bisnis mendapat alamat unik <code>/b/{slug}</code> dengan tipe booking, layanan, durasi, dan slot waktu real-time.</p></div>
+      <div class="btext"><h3>Halaman booking sendiri</h3><p>Setiap bisnis mendapat halaman booking sendiri dengan pilihan layanan, durasi, dan waktu yang tersedia secara langsung.</p></div>
     </article>
 
     <article class="bcard">
       <div class="bmedia">
         <div class="route-card">
           <b>Nama lengkap *</b>
-          <span class="select">Teks · wajib <svg class="ic"><use href="#i-chev-d"/></svg></span>
-          <span class="select">Email · wajib <svg class="ic"><use href="#i-chev-d"/></svg></span>
+          <span class="select">Jawaban singkat <svg class="ic"><use href="#i-chev-d"/></svg></span>
+          <span class="select">Email <svg class="ic"><use href="#i-chev-d"/></svg></span>
         </div>
         <div class="route-out">Tersimpan di jawaban booking</div>
       </div>
-      <div class="btext"><h3>Form builder per booking</h3><p>Tambah pertanyaan teks, email, telepon, angka, dropdown, dan centang untuk semua tipe atau tipe tertentu.</p></div>
+      <div class="btext"><h3>Formulir sesuai kebutuhan</h3><p>Tambahkan pertanyaan seperti nama, email, nomor telepon, atau pilihan jawaban untuk semua tipe booking atau tipe tertentu.</p></div>
     </article>
 
     <article class="bcard">
@@ -342,39 +343,39 @@
           <div class="rr"><span class="rr-av av-pink" aria-hidden="true"></span><b>Salon Ayu</b><small>Trial · 100/bln</small></div>
         </div>
       </div>
-      <div class="btext"><h3>Multi-bisnis</h3><p>Satu instalasi melayani banyak bisnis. Layanan, booking, konten, media, pengaturan, dan token Google terisolasi.</p></div>
+      <div class="btext"><h3>Multi-bisnis</h3><p>Satu platform bisa dipakai banyak bisnis. Data layanan, booking, konten, media, dan pengaturan setiap bisnis terpisah dengan aman.</p></div>
     </article>
 
     <article class="bcard span2">
-      <div class="bmedia">
+      <div class="bmedia wf-bmedia">
         <div class="wf-stack">
           <div class="wf-card">
             <div class="wf-head"><span class="wf-ic"><svg class="ic"><use href="#i-calendar"/></svg></span><b>Cek ketersediaan</b></div>
-            <div class="wf-body">Bentrok lokal + free/busy Google Calendar bisnis.</div>
+            <div class="wf-body">Jadwal yang sudah terisi di Google Calendar dicek otomatis.</div>
           </div>
           <span class="wf-line"></span>
           <div class="wf-card">
-            <div class="wf-head"><span class="wf-ic"><svg class="ic"><use href="#i-video"/></svg></span><b>Event, undangan &amp; Meet</b><em><svg class="ic"><use href="#i-check"/></svg>Terkirim</em></div>
-            <div class="wf-body">Event dibuat di kalender bisnis, undangan email dikirim, dan link Google Meet dibuat untuk tipe online.</div>
+            <div class="wf-head"><span class="wf-ic"><svg class="ic"><use href="#i-video"/></svg></span><b>Jadwal, undangan &amp; Meet</b><em><svg class="ic"><use href="#i-check"/></svg>Terkirim</em></div>
+            <div class="wf-body">Jadwal otomatis masuk ke kalender bisnis, undangan dikirim lewat email, dan tautan Google Meet dibuat untuk pertemuan online.</div>
           </div>
         </div>
       </div>
-      <div class="btext"><h3>Google Calendar &amp; Meet</h3><p>Slot bentrok terdeteksi otomatis. Untuk tipe booking online, link Meet ikut dibuat dan disertakan di undangan email pelanggan.</p></div>
+      <div class="btext"><h3>Google Calendar &amp; Meet</h3><p>Jadwal bentrok dicek otomatis. Untuk booking online, tautan Google Meet ikut dibuat dan disertakan di email undangan pelanggan.</p></div>
     </article>
 
     <article class="bcard span2">
       <div class="bmedia">
         <div class="embed-wrap">
-          <pre><code><span class="c-com">&lt;!-- pasang di situs sendiri --&gt;</span>
-&lt;iframe src=<span class="c-str">"/b/nadia-studio/booking?embed=1&amp;service_id=1"</span>
-  data-auto-height&gt;&lt;/iframe&gt;
-
-<span class="c-com">&lt;!-- mode formulir saja --&gt;</span>
-/b/nadia-studio/booking?form=1</code></pre>
-          <div class="embed-side"><span></span><span></span><span></span><b>Kirim</b></div>
+          <div class="embed-preview">
+            <b>Halaman booking di situs Anda</b>
+            <span><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Pilih layanan &amp; waktu</span>
+            <span><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Isi formulir</span>
+            <span><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Konfirmasi otomatis</span>
+          </div>
+          <div class="embed-side"><span></span><span></span><span></span><b>Booking</b></div>
         </div>
       </div>
-      <div class="btext"><h3>Embed, form-only &amp; API</h3><p>Pasang booking di situs lain lewat iframe dengan tinggi otomatis, tampilkan formulir saja tanpa kalender, atau baca konten lewat JSON API.</p></div>
+      <div class="btext"><h3>Pasang di situs Anda</h3><p>Tampilkan halaman booking di situs yang sudah Anda miliki. Tersedia juga pilihan formulir permintaan tanpa pilih jadwal untuk penawaran atau pendaftaran.</p></div>
     </article>
 
     <article class="bcard">
@@ -383,10 +384,10 @@
           <span class="cms-cover" aria-hidden="true"><span class="cms-ic"><svg class="ic"><use href="#i-layout"/></svg></span></span>
           <b>Judul hero</b>
           <small>“Jadwal rapi. Bisnis tumbuh.”</small>
-          <span class="join">Konten CMS</span>
+          <span class="join">Konten situs</span>
         </div>
       </div>
-      <div class="btext"><h3>CMS berbasis template</h3><p>Editor dibuat otomatis dari manifest. Ubah teks, rich text, gambar, tautan, pilihan, dan daftar tanpa menyentuh layout.</p></div>
+      <div class="btext"><h3>Konten situs mudah diubah</h3><p>Ubah teks, gambar, tautan, dan daftar langsung dari dashboard. Tampilan situs tetap rapi tanpa perlu mengatur desain.</p></div>
     </article>
   </div>
 </section>
@@ -396,7 +397,7 @@
   <div class="hub-head">
     <span class="badge">Integrasi</span>
     <h2 class="h2">Terhubung dengan<br>alat yang sudah Anda pakai.</h2>
-    <p class="lead-lg">Google Calendar, Google Meet, undangan email, embed iframe, dan JSON API — semuanya tersedia tanpa plugin tambahan.</p>
+    <p class="lead-lg">Google Calendar, Google Meet, email undangan, dan pemasangan di situs Anda — semuanya sudah tersedia tanpa aplikasi tambahan.</p>
     <div class="btn-row">
       <a class="btn btn-dark" href="#paket">Mulai dari Trial <svg class="ic"><use href="#i-arrow"/></svg></a>
       <a class="btn btn-light" href="#faq">Lihat FAQ</a>
@@ -421,63 +422,63 @@
       <ul class="hub-col hub-right">
         <li><span class="app-ic orange"><svg class="ic"><use href="#i-form"/></svg></span></li>
         <li><span class="app-ic violet"><svg class="ic"><use href="#i-layout"/></svg></span></li>
-        <li><span class="app-ic cyan"><svg class="ic"><use href="#i-code"/></svg></span></li>
+        <li><span class="app-ic cyan"><svg class="ic"><use href="#i-mail"/></svg></span></li>
         <li><span class="app-ic green"><svg class="ic"><use href="#i-download"/></svg></span></li>
       </ul>
     </div>
     <ul class="hub-list">
-      <li class="hub-item"><span class="app-ic blue"><svg class="ic"><use href="#i-calendar"/></svg></span><div><b>Google Calendar</b><p>Free/busy dicek otomatis dan event booking dibuat di kalender bisnis.</p></div></li>
-      <li class="hub-item"><span class="app-ic green"><svg class="ic"><use href="#i-video"/></svg></span><div><b>Google Meet</b><p>Link Meet otomatis untuk tipe booking online, disertakan di undangan.</p></div></li>
-      <li class="hub-item"><span class="app-ic pink"><svg class="ic"><use href="#i-mail"/></svg></span><div><b>Email konfirmasi</b><p>Ringkasan jadwal dan link Meet dikirim ke pelanggan bila email aktif.</p></div></li>
-      <li class="hub-item"><span class="app-ic indigo"><svg class="ic"><use href="#i-link"/></svg></span><div><b>Embed iframe</b><p>Tinggi otomatis, pengunjung hanya memilih layanan di dalam embed.</p></div></li>
-      <li class="hub-item"><span class="app-ic violet"><svg class="ic"><use href="#i-code"/></svg></span><div><b>JSON API read-only</b><p>Konten template, halaman, pengaturan, dan skema formulir tanpa login.</p></div></li>
-      <li class="hub-item"><span class="app-ic orange"><svg class="ic"><use href="#i-download"/></svg></span><div><b>Export statis</b><p>Semua halaman template, aset, dan snapshot API ke folder dist/.</p></div></li>
+      <li class="hub-item"><span class="app-ic blue"><svg class="ic"><use href="#i-calendar"/></svg></span><div><b>Google Calendar</b><p>Ketersediaan dicek otomatis dan jadwal booking langsung masuk ke kalender bisnis.</p></div></li>
+      <li class="hub-item"><span class="app-ic green"><svg class="ic"><use href="#i-video"/></svg></span><div><b>Google Meet</b><p>Tautan Google Meet dibuat otomatis untuk booking online dan disertakan di undangan.</p></div></li>
+      <li class="hub-item"><span class="app-ic pink"><svg class="ic"><use href="#i-mail"/></svg></span><div><b>Email konfirmasi</b><p>Ringkasan jadwal dan tautan Meet dikirim ke pelanggan lewat email.</p></div></li>
+      <li class="hub-item"><span class="app-ic indigo"><svg class="ic"><use href="#i-link"/></svg></span><div><b>Pasang di situs Anda</b><p>Tampilkan halaman booking di situs yang sudah Anda miliki. Tingginya menyesuaikan otomatis.</p></div></li>
+      <li class="hub-item"><span class="app-ic orange"><svg class="ic"><use href="#i-form"/></svg></span><div><b>Formulir permintaan</b><p>Pelanggan bisa mengisi formulir saja tanpa memilih jadwal, cocok untuk permintaan penawaran.</p></div></li>
+      <li class="hub-item"><span class="app-ic cyan"><svg class="ic"><use href="#i-download"/></svg></span><div><b>Unduh data</b><p>Data booking dan jawaban formulir bisa diunduh untuk laporan atau arsip.</p></div></li>
     </ul>
   </div>
 </section>
 
-<!-- ============ DEVELOPER ============ -->
-<section class="section agents-section" id="developer">
+<!-- ============ BANTUAN / PENDAMPINGAN ============ -->
+<section class="section agents-section" id="bantuan">
   <div class="grid-2">
     <div class="agents-left">
-      <span class="badge">Untuk developer</span>
-      <h2 class="h2">Konten terbuka<br>lewat API.</h2>
-      <p class="lead-lg">JSON API read-only, export statis, dan validator kontrak template — cukup dengan PHP dan SQLite, tanpa login untuk membaca data publik.</p>
-      <p class="connect-line"><b>Mulai cepat</b> periksa template dengan <code>php bin/template-check.php</code></p>
+      <span class="badge">Pendampingan</span>
+      <h2 class="h2">Dibantu dari awal,<br>tanpa ribet.</h2>
+      <p class="lead-lg">Admin platform membantu menyiapkan akun bisnis, halaman booking, dan konten awal. Anda tinggal mengatur layanan, lalu mulai menerima booking.</p>
+      <p class="connect-line"><b>Sudah termasuk</b> pendampingan awal dan bantuan penggunaan lewat email.</p>
       <div class="prompt-card">
-        <div class="prompt-tabs"><b>Terminal</b><span>JSON API</span><span>Embed</span><svg class="ic push"><use href="#i-copy"/></svg></div>
-        <p><code>curl https://domain-anda/b/nadia-studio/api/v1/site</code><br><code>php bin/export.php --business=nadia-studio</code></p>
+        <div class="prompt-tabs"><b>Langkah awal</b><span>Akun</span><span>Halaman</span><svg class="ic push"><use href="#i-check"/></svg></div>
+        <p>1. Admin platform menyiapkan akun bisnis Anda.<br>2. Layanan, jadwal, dan halaman booking diatur sesuai kebutuhan.<br>3. Anda siap menerima booking dan mengelolanya dari dashboard.</p>
       </div>
       <div class="btn-row">
-        <a class="btn btn-dark" href="#faq">FAQ developer <svg class="ic"><use href="#i-arrow"/></svg></a>
+        <a class="btn btn-dark" href="#faq">Baca FAQ <svg class="ic"><use href="#i-arrow"/></svg></a>
         <a class="btn btn-light" href="mailto:halo@example.com">Hubungi admin</a>
       </div>
     </div>
     <div class="agents-right">
       <div class="chat-panel">
         <div class="chat-providers" aria-hidden="true">
-          <span class="cp"><svg class="ic"><use href="#i-terminal"/></svg></span>
-          <span class="cp"><svg class="ic"><use href="#i-code"/></svg></span>
-          <span class="cp"><svg class="ic"><use href="#i-database"/></svg></span>
+          <span class="cp"><svg class="ic"><use href="#i-calendar"/></svg></span>
+          <span class="cp"><svg class="ic"><use href="#i-form"/></svg></span>
+          <span class="cp"><svg class="ic"><use href="#i-layout"/></svg></span>
           <span class="cp active"><span class="cal-mark sm">B</span></span>
-          <span class="cp"><svg class="ic"><use href="#i-link"/></svg></span>
-          <span class="cp"><svg class="ic"><use href="#i-download"/></svg></span>
+          <span class="cp"><svg class="ic"><use href="#i-mail"/></svg></span>
+          <span class="cp"><svg class="ic"><use href="#i-users"/></svg></span>
           <span class="cp"><svg class="ic"><use href="#i-shield"/></svg></span>
         </div>
         <div class="chat-card" aria-hidden="true">
-          <div class="chat-head"><b><svg class="ic"><use href="#i-code"/></svg>JSON API</b><span>read-only · tanpa login</span></div>
-          <div class="bubble">GET /b/nadia-studio/api/v1/site</div>
-          <div class="chat-reply"><span class="cal-mark sm dark">200</span><span>Dokumen konten lengkap + meta template</span></div>
-          <div class="invite-card"><svg class="ic"><use href="#i-layers"/></svg><div><b>site · pages · settings · forms</b><small>/api/v1/site, /pages, /settings, /forms</small></div></div>
-          <div class="chat-input"><span>Skema formulir umum &amp; daftar halaman</span><span class="send-ic"><svg class="ic"><use href="#i-arrow"/></svg></span></div>
+          <div class="chat-head"><b><svg class="ic"><use href="#i-spark"/></svg>Persiapan akun</b><span>dibantu admin platform</span></div>
+          <div class="bubble">Halo, saya ingin mulai menerima booking online.</div>
+          <div class="chat-reply"><span class="cal-mark sm dark">✓</span><span>Akun bisnis dan halaman booking siap dipakai</span></div>
+          <div class="invite-card"><svg class="ic"><use href="#i-layers"/></svg><div><b>Layanan · jadwal · konten awal</b><small>Diatur sesuai kebutuhan bisnis Anda</small></div></div>
+          <div class="chat-input"><span>Tanyakan apa saja lewat email</span><span class="send-ic"><svg class="ic"><use href="#i-arrow"/></svg></span></div>
         </div>
         <div class="upcoming-card">
-          <p class="uc-label">Export statis</p>
-          <div class="uc-row"><span class="uc-date">dist/<small>index.html</small></span><div><b>php bin/export.php</b><small>HTML semua halaman + snapshot API &amp; aset</small></div><em>Siap deploy</em></div>
+          <p class="uc-label">Persiapan akun</p>
+          <div class="uc-row"><span class="uc-date">Tahap 1</span><div><b>Akun &amp; halaman disiapkan</b><small>Admin platform membantu dari nol</small></div><em>Siap</em></div>
         </div>
         <div class="phone-card">
-          <p class="uc-label">Validator kontrak</p>
-          <div class="pc-row"><span class="pc-ic"><svg class="ic"><use href="#i-shield"/></svg></span><div><b>php bin/template-check.php</b><small>Manifest, field, halaman, referensi data-cms-*</small></div><em>Lolos</em></div>
+          <p class="uc-label">Bantuan</p>
+          <div class="pc-row"><span class="pc-ic"><svg class="ic"><use href="#i-shield"/></svg></span><div><b>halo@example.com</b><small>Bantuan penggunaan lewat email</small></div><em>Aktif</em></div>
         </div>
       </div>
     </div>
@@ -487,97 +488,96 @@
 <!-- ============ PAKET ============ -->
 <section class="section plans-section" id="paket">
   <div class="plans-head">
-    <span class="badge">Paket kuota</span>
+    <span class="badge">Paket</span>
     <h2 class="h2">Pilih skala sesuai<br>bisnis Anda.</h2>
     <p class="lead-lg">Paket mengatur batas booking bulanan dan jumlah pengguna. Pendaftaran dan paket diatur oleh admin platform.</p>
   </div>
 
   <div class="plans-grid">
-    <article class="plan-card">
+        <article class="plan-card">
       <div class="plan-top">
         <span class="plan-dot gray" aria-hidden="true"></span>
         <h3 class="plan-name">Trial</h3>
-        <span class="plan-tag-pill">14 hari</span>
-      </div>
+        <span class="plan-tag-pill">14 hari</span>      </div>
       <p class="plan-tag">Coba semua fitur booking selama 14 hari.</p>
-      <div class="plan-quota">100<span>booking / bulan</span></div>
+      <div class="plan-quota">
+        100<span>booking / bulan</span>      </div>
       <ul class="plan-features">
-        <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Halaman booking</li>
-        <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>CMS dasar</li>
-        <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Google Calendar</li>
-        <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>1 pengguna</li>
-      </ul>
+                <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Halaman booking</li>
+                <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Konten situs dasar</li>
+                <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Google Calendar</li>
+                <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>1 pengguna</li>
+              </ul>
       <a class="btn btn-light plan-cta" href="mailto:halo@example.com">Hubungi admin</a>
     </article>
-
-    <article class="plan-card">
+        <article class="plan-card">
       <div class="plan-top">
         <span class="plan-dot green" aria-hidden="true"></span>
         <h3 class="plan-name">Starter</h3>
-      </div>
+              </div>
       <p class="plan-tag">Untuk bisnis kecil yang mulai menerima booking online.</p>
-      <div class="plan-quota">500<span>booking / bulan</span></div>
+      <div class="plan-quota">
+        500<span>booking / bulan</span>      </div>
       <ul class="plan-features">
-        <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Semua fitur Trial</li>
-        <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>500 booking/bulan</li>
-        <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>2 pengguna</li>
-        <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Media library</li>
-      </ul>
+                <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Semua fitur Trial</li>
+                <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>500 booking/bulan</li>
+                <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>2 pengguna</li>
+                <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Pustaka media</li>
+              </ul>
       <a class="btn btn-light plan-cta" href="mailto:halo@example.com">Hubungi admin</a>
     </article>
-
-    <article class="plan-card hi">
+        <article class="plan-card hi">
       <div class="plan-top">
         <span class="plan-dot blue" aria-hidden="true"></span>
         <h3 class="plan-name">Pro</h3>
-        <span class="plan-tag-pill hot">Untuk tim</span>
-      </div>
+        <span class="plan-tag-pill hot">Untuk tim</span>      </div>
       <p class="plan-tag">Untuk tim yang butuh jadwal, konten, dan laporan.</p>
-      <div class="plan-quota">5.000<span>booking / bulan</span></div>
+      <div class="plan-quota">
+        5.000<span>booking / bulan</span>      </div>
       <ul class="plan-features">
-        <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Semua fitur Starter</li>
-        <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>5.000 booking/bulan</li>
-        <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>10 pengguna</li>
-        <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Prioritas dukungan</li>
-      </ul>
+                <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Semua fitur Starter</li>
+                <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>5.000 booking/bulan</li>
+                <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>10 pengguna</li>
+                <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Dukungan prioritas</li>
+              </ul>
       <a class="btn btn-dark plan-cta" href="mailto:halo@example.com">Hubungi admin <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
     </article>
-
-    <article class="plan-card">
+        <article class="plan-card">
       <div class="plan-top">
         <span class="plan-dot pink" aria-hidden="true"></span>
         <h3 class="plan-name">Business</h3>
-      </div>
+              </div>
       <p class="plan-tag">Untuk multi-cabang dan operasional skala besar.</p>
-      <div class="plan-quota sm">Tanpa batas<span>booking &amp; pengguna</span></div>
+      <div class="plan-quota sm">
+        Tanpa batas<span>booking &amp; pengguna</span>      </div>
       <ul class="plan-features">
-        <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Semua fitur Pro</li>
-        <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Booking tanpa batas</li>
-        <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Pengguna tanpa batas</li>
-        <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Pendampingan onboarding</li>
-      </ul>
+                <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Semua fitur Pro</li>
+                <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Booking tanpa batas</li>
+                <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Pengguna tanpa batas</li>
+                <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Pendampingan awal</li>
+              </ul>
       <a class="btn btn-light plan-cta" href="mailto:halo@example.com">Hubungi admin</a>
     </article>
-  </div>
+      </div>
 
-  <p class="plans-note">Tidak ada modul pembayaran atau invoice di aplikasi. Kuota dan masa aktif paket diatur dari panel admin platform.</p>
+  <p class="plans-note">Pembayaran tidak dilakukan di aplikasi. Kuota dan masa aktif paket diatur oleh admin platform.</p>
 </section>
 
-<!-- ============ FORM-ONLY / EMBED ============ -->
-<section class="section events-section" id="form-only">
-  <span class="badge">Form-only &amp; embed</span>
-  <h2 class="h2">Butuh formulir saja?<br>Tanpa kalender, tetap rapi.</h2>
-  <p class="lead-lg narrow">Tambahkan <code>?form=1</code> pada tautan booking untuk menampilkan formulir permintaan saja. Pelanggan tidak memilih jadwal; booking masuk berstatus Menunggu untuk ditindaklanjuti admin.</p>
+<!-- ============ FORMULIR PERMINTAAN ============ -->
+<section class="section events-section" id="formulir">
+  <span class="badge">Formulir permintaan</span>
+  <h2 class="h2">Butuh formulir saja?<br>Tanpa pilih jadwal, tetap rapi.</h2>
+  <p class="lead-lg narrow">Saat pelanggan hanya perlu mengirim permintaan tanpa memilih waktu, tampilkan formulir saja. Permintaan masuk dengan status Menunggu untuk ditindaklanjuti tim Anda.</p>
   <div class="btn-row">
-    <a class="btn btn-dark" href="#developer">Lihat cara embed <svg class="ic"><use href="#i-arrow"/></svg></a>
+    <a class="btn btn-dark" href="#integrasi">Lihat integrasi <svg class="ic"><use href="#i-arrow"/></svg></a>
     <a class="btn btn-light" href="#faq">Baca FAQ</a>
   </div>
 
   <div class="event-card form-event">
     <div class="event-left">
-      <div class="event-brand"><b>BookingSaaS</b><span>Form-only</span></div>
+      <div class="event-brand"><b>BookingSaaS</b><span>Formulir permintaan</span></div>
       <p class="event-sentence">Saya ingin <span class="typed">permintaan penawaran</span> untuk <u>Konsultasi Awal</u> pada <u>besok pagi</u>.</p>
-      <p class="event-url"><code>/b/nadia-studio/booking?form=1</code></p>
+      <p class="event-url">Tanpa pilih jadwal · langsung kirim permintaan</p>
     </div>
     <div class="event-media form-preview" aria-hidden="true">
       <div class="fp-head">
@@ -588,41 +588,41 @@
       <div class="fp-field"><small>Email *</small><span>nadia@contoh.id</span></div>
       <div class="fp-field"><small>Pesan</small><span>Ingin konsultasi untuk tim 5 orang…</span></div>
       <div class="fp-submit">Kirim permintaan</div>
-      <div class="fp-status"><i></i>Status booking: Menunggu · belum dijadwalkan</div>
+      <div class="fp-status"><i></i>Status: Menunggu · belum dijadwalkan</div>
     </div>
   </div>
 </section>
 
 <!-- ============ MODUL ADMIN ============ -->
 <section class="section discover-section" id="operasional">
-  <span class="badge">Modul admin</span>
+  <span class="badge">Dashboard bisnis</span>
   <h2 class="h2">Konten, formulir, dan tim<br>di panel yang sama.</h2>
-  <p class="lead-lg narrow">Selain booking, pemilik bisnis mengelola situs template, formulir umum, media, pengguna, dan pengaturan — tanpa mengubah layout atau kode.</p>
+  <p class="lead-lg narrow">Selain booking, kelola konten situs, formulir, media, pengguna, dan pengaturan — tanpa perlu keahlian teknis.</p>
 
   <div class="discover-panel">
     <div class="services-card">
-      <h3>Modul admin BookingSaaS</h3>
-      <div class="disc-tabs"><span>Booking</span><b>CMS &amp; Formulir</b><span>Tim &amp; Pengaturan</span></div>
+      <h3>Fitur di dashboard BookingSaaS</h3>
+      <div class="disc-tabs"><span>Booking</span><b>Konten &amp; Formulir</b><span>Tim &amp; Pengaturan</span></div>
       <div class="svc-grid">
         <article class="svc">
           <div class="svc-img module-tile blue"><svg class="ic" aria-hidden="true"><use href="#i-layout"/></svg></div>
-          <h4>Konten CMS</h4>
-          <p class="svc-meta"><b>Template</b> · manifest-driven</p>
-          <p class="svc-desc">Field teks, rich text, gambar, tautan, pilihan, dan daftar dibuat otomatis dari manifest template. Layout dan kode tetap di template.</p>
-          <div class="svc-times"><b>Termasuk</b><i>Media library</i><i>SEO</i></div>
+          <h4>Konten situs</h4>
+          <p class="svc-meta"><b>Template siap pakai</b> · mudah diubah</p>
+          <p class="svc-desc">Ubah teks, gambar, tautan, dan daftar langsung dari dashboard. Tampilan situs tetap rapi tanpa perlu mengatur desain.</p>
+          <div class="svc-times"><b>Termasuk</b><i>Pustaka media</i><i>SEO</i></div>
         </article>
         <article class="svc">
           <div class="svc-img module-tile green"><svg class="ic" aria-hidden="true"><use href="#i-form"/></svg></div>
-          <h4>Form builder &amp; inbox</h4>
+          <h4>Formulir &amp; pesan masuk</h4>
           <p class="svc-meta"><b>Formulir umum</b> · kontak &amp; pendaftaran</p>
-          <p class="svc-desc">Susun formulir umum lewat builder, kumpulkan jawaban di inbox submission, lalu ekspor CSV. Pertanyaan booking diatur terpisah per tipe.</p>
-          <div class="svc-times"><b>Termasuk</b><i>Inbox</i><i>Export CSV</i></div>
+          <p class="svc-desc">Buat formulir kontak atau pendaftaran, kumpulkan jawabannya di satu tempat, lalu unduh datanya. Pertanyaan booking diatur terpisah per jenis layanan.</p>
+          <div class="svc-times"><b>Termasuk</b><i>Pesan masuk</i><i>Unduh data</i></div>
         </article>
         <article class="svc">
           <div class="svc-img module-tile pink"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg></div>
           <h4>Pengaturan &amp; pengguna</h4>
-          <p class="svc-meta"><b>Panel bisnis</b> · sesuai kuota paket</p>
-          <p class="svc-desc">Atur identitas bisnis, kontak, sosial, CTA booking, template, SEO default, dan kelola pengguna sesuai kuota paket Anda.</p>
+          <p class="svc-meta"><b>Dashboard bisnis</b> · sesuai paket</p>
+          <p class="svc-desc">Atur identitas bisnis, kontak, media sosial, tombol booking, dan pengaturan situs, serta kelola pengguna sesuai paket Anda.</p>
           <div class="svc-times"><b>Termasuk</b><i>Pengguna</i><i>Pengaturan situs</i></div>
         </article>
       </div>
@@ -634,21 +634,21 @@
 <section class="section enterprise-section" id="multi-bisnis">
   <div class="ent-left">
     <span class="badge">Multi-bisnis</span>
-    <h2 class="h2">Satu instalasi untuk<br>banyak bisnis.</h2>
-    <p class="lead-lg">Satu instalasi PHP + SQLite melayani banyak bisnis, masing-masing dengan sub-situs, jadwal, pengguna, dan datanya sendiri.</p>
+    <h2 class="h2">Satu platform untuk<br>banyak bisnis.</h2>
+    <p class="lead-lg">Satu platform bisa dipakai banyak bisnis. Setiap bisnis punya halaman, jadwal, pengguna, dan data sendiri yang terpisah.</p>
     <div class="btn-row">
       <a class="btn btn-dark" href="#paket">Lihat paket <svg class="ic"><use href="#i-arrow"/></svg></a>
       <a class="btn btn-light" href="#faq">Baca FAQ</a>
     </div>
     <ul class="ent-checks">
-      <li><span><svg class="ic"><use href="#i-check"/></svg></span>Isolasi layanan, booking, konten, dan media</li>
-      <li><span><svg class="ic"><use href="#i-check"/></svg></span>Sub-situs unik <code>/b/{slug}</code></li>
-      <li><span><svg class="ic"><use href="#i-check"/></svg></span>Pengaturan &amp; token Google terpisah</li>
-      <li><span><svg class="ic"><use href="#i-check"/></svg></span>Kuota booking &amp; pengguna per paket</li>
-      <li><span><svg class="ic"><use href="#i-check"/></svg></span>Panel master lintas bisnis &amp; log aktivitas</li>
-      <li><span><svg class="ic"><use href="#i-check"/></svg></span>Pendaftaran bisnis oleh admin platform</li>
+      <li><span><svg class="ic"><use href="#i-check"/></svg></span>Data layanan, booking, konten, dan media terpisah di tiap bisnis</li>
+      <li><span><svg class="ic"><use href="#i-check"/></svg></span>Alamat halaman booking unik untuk setiap bisnis</li>
+      <li><span><svg class="ic"><use href="#i-check"/></svg></span>Pengaturan dan koneksi Google masing-masing bisnis</li>
+      <li><span><svg class="ic"><use href="#i-check"/></svg></span>Kuota booking &amp; pengguna sesuai paket</li>
+      <li><span><svg class="ic"><use href="#i-check"/></svg></span>Admin platform bisa membantu dan memantau semua bisnis</li>
+      <li><span><svg class="ic"><use href="#i-check"/></svg></span>Pendaftaran bisnis dibantu admin platform</li>
     </ul>
-    <p class="ent-small">Tidak ada modul pembayaran atau invoice. Paket dan masa aktif diatur dari panel master.</p>
+    <p class="ent-small">Pembayaran tidak dilakukan di aplikasi. Paket dan masa aktif diatur oleh admin platform.</p>
   </div>
   <div class="ent-right" aria-hidden="true">
     <div class="ent-card ent-a">
@@ -683,7 +683,7 @@
   <div class="faq-list">
     <details class="faq-item">
       <summary>Apakah saya bisa mendaftar sendiri?<span class="circle-btn"><svg class="ic"><use href="#i-chev-d"/></svg></span></summary>
-      <p>Pendaftaran bisnis dikelola oleh admin platform. Hubungi admin untuk membuat akun bisnis Anda; akun pemilik, layanan awal, dan konten template default akan disiapkan.</p>
+      <p>Pendaftaran bisnis dikelola oleh admin platform. Hubungi admin untuk membuat akun bisnis Anda; akun pemilik, layanan awal, dan halaman contoh akan disiapkan.</p>
     </details>
     <details class="faq-item">
       <summary>Apakah perlu kartu kredit untuk trial?<span class="circle-btn"><svg class="ic"><use href="#i-chev-d"/></svg></span></summary>
@@ -691,23 +691,23 @@
     </details>
     <details class="faq-item">
       <summary>Bagaimana Google Calendar mencegah jadwal bentrok?<span class="circle-btn"><svg class="ic"><use href="#i-chev-d"/></svg></span></summary>
-      <p>Sistem memeriksa bentrok lokal dan free/busy Google Calendar. Event otomatis dibuat di kalender bisnis dan undangan dikirim ke pelanggan. Untuk tipe booking online, link Google Meet ikut dibuat.</p>
+      <p>Sistem memeriksa jadwal yang sudah terisi di Google Calendar dan jadwal booking lain, lalu otomatis mencatat booking baru di kalender bisnis. Undangan dikirim ke pelanggan lewat email, dan untuk booking online tautan Google Meet ikut dibuat.</p>
     </details>
     <details class="faq-item">
       <summary>Bisakah halaman booking dipasang di situs yang sudah ada?<span class="circle-btn"><svg class="ic"><use href="#i-chev-d"/></svg></span></summary>
-      <p>Bisa. Setiap tipe booking punya kode embed iframe dengan tinggi otomatis. Tersedia juga mode formulir saja tanpa kalender untuk permintaan yang jadwalnya ditentukan admin.</p>
+      <p>Bisa. Halaman booking bisa ditampilkan di situs yang sudah Anda miliki dan tingginya menyesuaikan otomatis. Tersedia juga pilihan formulir permintaan tanpa pilih jadwal untuk penawaran atau pendaftaran.</p>
     </details>
     <details class="faq-item">
-      <summary>Apakah saya bisa mengubah teks dan gambar tanpa coding?<span class="circle-btn"><svg class="ic"><use href="#i-chev-d"/></svg></span></summary>
-      <p>Bisa. Konten situs diubah dari editor dashboard yang dibuat otomatis dari manifest template. Layout dan kode tetap di template, sementara gambar diunggah lewat media library.</p>
+      <summary>Apakah saya bisa mengubah teks dan gambar tanpa keahlian teknis?<span class="circle-btn"><svg class="ic"><use href="#i-chev-d"/></svg></span></summary>
+      <p>Bisa. Teks dan gambar situs diubah dari dashboard dengan editor yang mudah dipakai. Desain halaman tetap rapi, dan gambar bisa diunggah dari pustaka media.</p>
     </details>
     <details class="faq-item">
       <summary>Apa bedanya formulir umum dan formulir booking?<span class="circle-btn"><svg class="ic"><use href="#i-chev-d"/></svg></span></summary>
-      <p>Formulir umum dibuat di menu Formulir untuk kontak, pendaftaran, atau survei, lalu jawabannya dikelola di inbox submission. Pertanyaan tambahan booking diatur per tipe booking di Form Booking dan tersimpan bersama data booking.</p>
+      <p>Formulir umum dipakai untuk kontak, pendaftaran, atau survei, dan jawabannya masuk ke daftar pesan. Pertanyaan khusus booking diatur di tiap jenis layanan dan tersimpan bersama data booking pelanggan.</p>
     </details>
     <details class="faq-item">
       <summary>Bagaimana paket dan kuota diatur?<span class="circle-btn"><svg class="ic"><use href="#i-chev-d"/></svg></span></summary>
-      <p>Paket Trial, Starter, Pro, dan Business mengatur batas booking bulanan serta jumlah pengguna. Tidak ada modul pembayaran; admin platform yang mengatur paket dan masa aktif bisnis Anda.</p>
+      <p>Paket Trial, Starter, Pro, dan Business mengatur batas booking bulanan serta jumlah pengguna. Pembayaran tidak dilakukan di aplikasi; admin platform yang mengatur paket dan masa aktif bisnis Anda.</p>
     </details>
   </div>
 </section>
@@ -731,7 +731,7 @@
       <a class="logo f-logo" href="#top" aria-label="BookingSaaS — beranda">
         <span class="brand-mark" aria-hidden="true">B</span><span class="brand-name">BookingSaaS</span>
       </a>
-      <p class="f-mission">Satu platform untuk semua jadwal bisnis Anda. Booking, CMS, dan formulir dalam satu dashboard.</p>
+      <p class="f-mission">Satu platform untuk semua jadwal bisnis Anda. Booking, konten situs, dan formulir dalam satu dashboard.</p>
       <p class="f-help"><b>Butuh bantuan?</b><br><a href="mailto:halo@example.com">halo@example.com</a></p>
       <a class="status" href="#paket"><i></i>Trial 14 hari · tanpa kartu kredit</a>
     </div>
@@ -741,7 +741,7 @@
         <li><a href="#fitur">Fitur</a></li>
         <li><a href="#alur">Alur booking</a></li>
         <li><a href="#paket">Paket &amp; kuota</a></li>
-        <li><a href="#developer">Developer</a></li>
+        <li><a href="#bantuan">Bantuan</a></li>
         <li><a href="#faq">FAQ</a></li>
       </ul>
     </div>
@@ -759,25 +759,25 @@
       <ul>
         <li><a href="#integrasi">Google Calendar</a></li>
         <li><a href="#integrasi">Google Meet</a></li>
-        <li><a href="#fitur">Embed booking</a></li>
-        <li><a href="#developer">JSON API</a></li>
-        <li><a href="#developer">Export statis</a></li>
+        <li><a href="#integrasi">Pasang di situs</a></li>
+        <li><a href="#integrasi">Formulir permintaan</a></li>
+        <li><a href="#integrasi">Unduh data</a></li>
       </ul>
     </div>
     <div class="f-col">
       <h5>Fitur</h5>
       <ul>
         <li><a href="#fitur">Halaman booking</a></li>
-        <li><a href="#fitur">Form builder</a></li>
-        <li><a href="#fitur">CMS template</a></li>
-        <li><a href="#operasional">Media library</a></li>
-        <li><a href="#form-only">Form-only</a></li>
+        <li><a href="#fitur">Formulir booking</a></li>
+        <li><a href="#fitur">Konten situs</a></li>
+        <li><a href="#operasional">Pustaka media</a></li>
+        <li><a href="#formulir">Formulir permintaan</a></li>
       </ul>
     </div>
   </div>
   <div class="footer-bottom">
     <p>© 2026 BookingSaaS. Semua hak dilindungi.</p>
-    <p>CMS + Booking · PHP + SQLite</p>
+    <p>Booking online · Konten situs · Formulir</p>
   </div>
   <div class="footer-giant" aria-hidden="true">BookingSaaS</div>
 </footer>

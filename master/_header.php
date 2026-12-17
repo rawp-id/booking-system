@@ -10,7 +10,7 @@ $__is = static fn(array $names): string => in_array($__nav, $names, true) ? 'act
 <html lang="id">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Master — <?= h((string)env('SAAS_NAME', 'BookingSaaS')) ?></title>
+<title>Master | <?= h((string)env('SAAS_NAME', 'BookingSaaS')) ?></title>
 <style>
 :root{
   --ink:#12141a;--muted:#6b7280;--line:#e5e7eb;--line-strong:#d3d7de;

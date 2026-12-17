@@ -288,7 +288,7 @@ function exportNotFoundPage(): string
     $siteName = htmlspecialchars(Cms::setting('site_name', 'Booking Appointment'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     return '<!doctype html><html lang="id"><head><meta charset="utf-8">'
         . '<meta name="viewport" content="width=device-width,initial-scale=1">'
-        . '<title>Halaman tidak ditemukan — ' . $siteName . '</title>'
+        . '<title>Halaman tidak ditemukan | ' . $siteName . '</title>'
         . '<link rel="stylesheet" href="/assets/site.css"></head><body>'
         . '<main class="section"><div class="container container--narrow" style="text-align:center;padding:80px 0">'
         . '<span class="eyebrow">404</span>'
