@@ -113,7 +113,7 @@
 
     <div class="booking-app">
       <div class="book-left">
-        <span class="avatar biz-avatar">N</span>
+        <span class="avatar biz-avatar" aria-hidden="true"></span>
         <p class="book-name">Nadia Studio</p>
         <h2 class="book-title">Konsultasi Online</h2>
         <p class="book-desc">Pilih layanan dan waktu yang tersedia. Slot dicek otomatis dari Google Calendar bisnis.</p>
@@ -178,30 +178,15 @@
       <div class="photo-week">
         <div class="week-scene" aria-hidden="true">
           <div class="ws-card">
-            <span class="ws-av">N</span>
+            <span class="ws-av"></span>
             <div><b>Nadia Studio</b><small>Konsultasi Online · 60 menit</small></div>
             <em>Google Meet</em>
           </div>
-          <div class="ws-grid">
-            <div class="ws-cal">
-              <small>Oktober 2026</small>
-              <div class="ws-days">
-                <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span>
-                <span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span>
-                <span class="on">15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span>
-                <span>22</span><span>23</span><span>24</span><span>25</span><span>26</span><span>27</span><span>28</span>
-              </div>
-            </div>
-            <div class="ws-slots">
-              <small>Slot tersedia</small>
-              <span>09.00</span><span class="on">13.00</span><span>15.30</span><span>16.30</span>
-            </div>
+          <div class="ws-pick">
+            <small>Slot tersedia · Kam, 15 Okt</small>
+            <div class="ws-times"><span>09.00</span><span class="on">13.00</span><span>15.30</span></div>
+            <em><svg class="ic"><use href="#i-check"/></svg>Konfirmasi via email</em>
           </div>
-          <div class="ws-form">
-            <div class="ws-field"><small>Nama lengkap *</small><span>Nadia Putri</span></div>
-            <div class="ws-field"><small>Email *</small><span>nadia@contoh.id</span></div>
-          </div>
-          <div class="ws-note"><svg class="ic"><use href="#i-check"/></svg>Slot 13.00 tersedia · konfirmasi via email</div>
         </div>
       </div>
       <div class="inbox-card">
@@ -352,9 +337,9 @@
     <article class="bcard">
       <div class="bmedia">
         <div class="rr-people">
-          <div class="rr"><span class="rr-av av-blue">N</span><b>Nadia Studio</b><small>Pro · 5.000/bln</small></div>
-          <div class="rr"><span class="rr-av av-green">K</span><b>Klinik Sehat</b><small>Starter · 500/bln</small></div>
-          <div class="rr"><span class="rr-av av-pink">S</span><b>Salon Ayu</b><small>Trial · 100/bln</small></div>
+          <div class="rr"><span class="rr-av av-blue" aria-hidden="true"></span><b>Nadia Studio</b><small>Pro · 5.000/bln</small></div>
+          <div class="rr"><span class="rr-av av-green" aria-hidden="true"></span><b>Klinik Sehat</b><small>Starter · 500/bln</small></div>
+          <div class="rr"><span class="rr-av av-pink" aria-hidden="true"></span><b>Salon Ayu</b><small>Trial · 100/bln</small></div>
         </div>
       </div>
       <div class="btext"><h3>Multi-bisnis</h3><p>Satu instalasi melayani banyak bisnis. Layanan, booking, konten, media, pengaturan, dan token Google terisolasi.</p></div>
@@ -395,7 +380,7 @@
     <article class="bcard">
       <div class="bmedia">
         <div class="video-card cms-card">
-          <span class="cms-ic"><svg class="ic"><use href="#i-layout"/></svg></span>
+          <span class="cms-cover" aria-hidden="true"><span class="cms-ic"><svg class="ic"><use href="#i-layout"/></svg></span></span>
           <b>Judul hero</b>
           <small>“Jadwal rapi. Bisnis tumbuh.”</small>
           <span class="join">Konten CMS</span>
