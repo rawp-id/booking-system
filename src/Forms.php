@@ -1,6 +1,6 @@
 <?php
 /**
- * src/Forms.php — form builder umum untuk halaman template.
+ * src/Forms.php - form builder umum untuk halaman template.
  *
  * Form disusun admin dari panel (drag & drop), lalu ditempelkan di template
  * dengan penanda <div data-cms-form="kunci-form"></div>. Pengiriman form
@@ -668,7 +668,7 @@ class Forms
                 $html .= '<select class="cms-form__input cms-form__select" id="' . self::esc($inputId) . '" name="' . self::esc($name) . '"'
                     . ($required ? ' required' : '')
                     . ($describedBy !== '' ? ' aria-describedby="' . self::esc($describedBy) . '"' : '') . '>';
-                $html .= '<option value="">' . self::esc($placeholder !== '' ? $placeholder : '— Pilih —') . '</option>';
+                $html .= '<option value="">' . self::esc($placeholder !== '' ? $placeholder : 'Pilih...') . '</option>';
                 foreach (self::fieldOptions($field) as $option) {
                     $html .= '<option value="' . self::esc($option) . '"' . ($value === $option ? ' selected' : '') . '>'
                         . self::esc($option) . '</option>';
@@ -985,7 +985,7 @@ HTML;
                 return mb_strimwidth($value, 0, 90, '…');
             }
         }
-        return '—';
+        return '-';
     }
 
     /* ===================== API/helper ===================== */

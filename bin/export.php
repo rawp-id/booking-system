@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /**
- * bin/export.php — export situs CMS menjadi situs statis.
+ * bin/export.php - export situs CMS menjadi situs statis.
  *
  * Pemakaian:
  *   php bin/export.php --out=dist
@@ -302,7 +302,7 @@ function exportBookingPage(string $bookingUrl): string
 {
     $siteName = Cms::setting('site_name', 'Booking Appointment');
     $css = Cms::url('assets/site.css');
-    $title = 'Booking — ' . $siteName;
+    $title = 'Booking | ' . $siteName;
     $name = htmlspecialchars($siteName, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $stylesheet = htmlspecialchars($css, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 

@@ -1,6 +1,6 @@
 <?php
 /**
- * src/Saas.php — instalasi multi-tenant, pendaftaran bisnis, paket kuota.
+ * src/Saas.php - instalasi multi-tenant, pendaftaran bisnis, paket kuota.
  *
  * Semua tabel operasional memiliki kolom business_id. Saat pertama kali
  * dijalankan pada database lama (single-tenant), data yang sudah ada
@@ -30,7 +30,7 @@ class Saas
             'tagline' => 'Untuk bisnis kecil yang mulai menerima booking online.',
             'booking_limit' => 500,
             'staff_limit' => 2,
-            'features' => ['Semua fitur Trial', '500 booking/bulan', '2 pengguna', 'Media library'],
+            'features' => ['Semua fitur dasar', '500 booking/bulan', '2 pengguna', 'Media library'],
         ],
         'pro' => [
             'label' => 'Pro',

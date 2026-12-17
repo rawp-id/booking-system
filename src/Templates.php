@@ -1,6 +1,6 @@
 <?php
 /**
- * src/Templates.php — registry template dan manifest kontraknya.
+ * src/Templates.php - registry template dan manifest kontraknya.
  *
  * Setiap template adalah folder di templates/ yang berisi:
  *   template.json          manifest field, halaman, dan JSON-LD

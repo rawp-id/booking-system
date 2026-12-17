@@ -27,9 +27,9 @@
   "pages": {
     "home": {
       "seo": {
-        "title": "Sepoi — dua belas kamar di tepi teluk Amed",
+        "title": "Sepoi | dua belas kamar di tepi teluk Amed",
         "description": "Rumah pantai keluarga di Amed, Bali. Dua belas kamar lima belas meter dari laut. Mulai Rp 850.000 per malam.",
-        "og_title": "Sepoi — Amed, Bali",
+        "og_title": "Sepoi | Amed, Bali",
         "og_description": "Dua belas kamar di tepi teluk.",
         "og_image": "assets/img/hero.webp"
       },
@@ -121,7 +121,7 @@
     },
     "privacy": {
       "seo": {
-        "title": "Kebijakan privasi — Sepoi",
+        "title": "Kebijakan privasi | Sepoi",
         "description": "Data apa yang dikumpulkan saat Anda menghubungi Sepoi, dan apa yang terjadi setelahnya."
       },
       "page": {
@@ -132,7 +132,7 @@
     },
     "terms": {
       "seo": {
-        "title": "Syarat & ketentuan — Sepoi",
+        "title": "Syarat & ketentuan | Sepoi",
         "description": "Syarat reservasi, pembayaran, dan pembatalan di Sepoi, Amed."
       },
       "page": {

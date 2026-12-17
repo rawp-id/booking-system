@@ -1,6 +1,6 @@
 <?php
 /**
- * src/TemplateContent.php — simpan & muat konten template per bisnis.
+ * src/TemplateContent.php - simpan & muat konten template per bisnis.
  *
  * Satu baris database berisi satu dokumen JSON lengkap untuk kombinasi
  * business_id + template_id. Nilai yang belum pernah disimpan diambil dari

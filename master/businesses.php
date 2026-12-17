@@ -1,6 +1,6 @@
 <?php
 /**
- * master/businesses.php — daftar seluruh bisnis.
+ * master/businesses.php - daftar seluruh bisnis.
  */
 declare(strict_types=1);
 
@@ -95,8 +95,8 @@ require __DIR__ . '/_header.php';
               <div class="muted" style="font-size:12px">/b/<?= h($b['slug']) ?></div>
             </td>
             <td>
-              <?= h($b['owner_name'] !== '' ? $b['owner_name'] : '—') ?>
-              <div class="muted" style="font-size:12px"><?= h($b['owner_email'] !== '' ? $b['owner_email'] : '—') ?></div>
+              <?= h($b['owner_name'] !== '' ? $b['owner_name'] : ' - ') ?>
+              <div class="muted" style="font-size:12px"><?= h($b['owner_email'] !== '' ? $b['owner_email'] : ' - ') ?></div>
             </td>
             <td><?= masterBadge((string)$b['plan']) ?></td>
             <td>

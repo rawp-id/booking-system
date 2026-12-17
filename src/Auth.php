@@ -1,6 +1,6 @@
 <?php
 /**
- * src/Auth.php — autentikasi pemilik/admin bisnis (sesi PHP).
+ * src/Auth.php - autentikasi pemilik/admin bisnis (sesi PHP).
  * Login memakai email atau nama pengguna dari tabel users.
  */
 declare(strict_types=1);

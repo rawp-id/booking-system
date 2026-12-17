@@ -1,6 +1,6 @@
 <?php
 /**
- * public/signup.php — pendaftaran mandiri ditutup.
+ * public/signup.php - pendaftaran mandiri ditutup.
  *
  * Akun bisnis baru dibuat oleh admin platform lewat /master/business-new.php.
  * Halaman ini hanya memberi informasi agar pengunjung tidak menemui 404.

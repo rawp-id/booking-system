@@ -1,6 +1,6 @@
 <?php
 /**
- * public/index.php — front controller SaaS + situs publik multi-bisnis.
+ * public/index.php - front controller SaaS + situs publik multi-bisnis.
  *
  * Rute:
  *   /                       landing SaaS

@@ -1,6 +1,6 @@
 <?php
 /**
- * public/form.php — pemroses POST formulir umum.
+ * public/form.php - pemroses POST formulir umum.
  *
  * Formulir dirender oleh src/Forms.php dari penanda data-cms-form di template.
  * Setelah diproses, pengunjung dikembalikan ke halaman asal (POST/Redirect/GET)

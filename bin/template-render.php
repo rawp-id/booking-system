@@ -1,6 +1,6 @@
 <?php
 /**
- * bin/template-render.php — render satu halaman template dari content.default.json.
+ * bin/template-render.php - render satu halaman template dari content.default.json.
  *
  * Ini adalah implementasi referensi independen untuk menguji kontrak
  * data-cms-* tanpa database; engine produksi ada di src/TemplateRenderer.php.

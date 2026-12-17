@@ -1,6 +1,6 @@
 <?php
 /**
- * src/PlatformAuth.php — autentikasi admin platform (master).
+ * src/PlatformAuth.php - autentikasi admin platform (master).
  *
  * Admin platform berbeda dari pemilik bisnis: ia tidak terikat pada satu
  * business_id dan dapat mengelola seluruh bisnis di instalasi ini.

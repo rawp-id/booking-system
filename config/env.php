@@ -1,6 +1,6 @@
 <?php
 /**
- * config/env.php — sederhana .env loader + config helper.
+ * config/env.php - sederhana .env loader + config helper.
  * Panggil sekali di awal setiap bootstrap (index.php / admin/*).
  */
 declare(strict_types=1);

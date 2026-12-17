@@ -1,6 +1,6 @@
 <?php
 /**
- * src/Mailer.php — pengiriman email konfirmasi booking sederhana.
+ * src/Mailer.php - pengiriman email konfirmasi booking sederhana.
  *
  * Nonaktif secara default. Aktifkan dengan MAIL_ENABLED=1 dan pastikan
  * transport email server (sendmail/SMTP relay) sudah dikonfigurasi.
@@ -41,7 +41,7 @@ class Mailer
         $service = (string)($booking['service_name'] ?? '');
         $bookingServiceName = trim((string)($booking['booking_service_name'] ?? ''));
         if ($bookingServiceName !== '' && $bookingServiceName !== $service) {
-            $service .= ' — ' . $bookingServiceName;
+            $service .= ' - ' . $bookingServiceName;
         }
         $date = (string)($booking['date'] ?? '');
         $time = (string)($booking['time'] ?? '');
@@ -84,7 +84,7 @@ class Mailer
         $lines[] = '';
         $lines[] = $business;
 
-        $subject = 'Konfirmasi booking — ' . $service . ' — ' . $dateLabel . ' ' . $time;
+        $subject = 'Konfirmasi booking: ' . $service . ' - ' . $dateLabel . ' ' . $time;
         $body = implode("\r\n", $lines);
 
         $headers = [
@@ -150,7 +150,7 @@ class Mailer
         }
         $lines[] = 'Lihat semua submission di panel admin.';
 
-        $subject = 'Formulir baru — ' . $formName . ' — ' . $business;
+        $subject = 'Formulir baru: ' . $formName . ' - ' . $business;
         $body = implode("\r\n", $lines);
         $headers = [
             'From: ' . self::encodeName($fromName) . ' <' . $fromEmail . '>',

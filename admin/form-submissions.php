@@ -1,6 +1,6 @@
 <?php
 /**
- * admin/form-submissions.php — daftar dan detail jawaban formulir umum.
+ * admin/form-submissions.php - daftar dan detail jawaban formulir umum.
  */
 declare(strict_types=1);
 

@@ -1,6 +1,6 @@
 <?php
 /**
- * src/Calendar.php — klien Google Calendar (OAuth admin/pemilik bisnis).
+ * src/Calendar.php - klien Google Calendar (OAuth admin/pemilik bisnis).
  * Hanya admin yang menghubungkan Google Calendar-nya sekali. Token disimpan
  * ke file (di luar web root jika memungkinkan) dan difresh otomatis.
  * PHP 7.4+, cURL, OpenSSL. Tanpa Composer.

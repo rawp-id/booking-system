@@ -1,6 +1,6 @@
 <?php
 /**
- * src/Activity.php — pencatatan aktivitas platform (master & bisnis).
+ * src/Activity.php - pencatatan aktivitas platform (master & bisnis).
  *
  * Tabel dibuat otomatis oleh Saas::install(); ensure() di sini menjaga
  * kelas tetap aman bila dipanggil lebih dulu.

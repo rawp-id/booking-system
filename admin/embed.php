@@ -1,6 +1,6 @@
 <?php
 /**
- * admin/embed.php — kode iframe booking per tipe booking untuk web client.
+ * admin/embed.php - kode iframe booking per tipe booking untuk web client.
  *
  * Embed bersifat per tipe booking: pengunjung hanya memilih layanan,
  * tanpa memilih tipe booking lagi.
@@ -42,8 +42,8 @@ foreach ($books as $book) {
         'book' => $book,
         'url' => $url,
         'form_url' => $formUrl,
-        'snippet' => $buildSnippet($url, $snippetId, 'Booking ' . Tenant::name() . ' — ' . $book['name']),
-        'form_snippet' => $buildSnippet($formUrl, $snippetId . '-form', 'Permintaan booking ' . Tenant::name() . ' — ' . $book['name']),
+        'snippet' => $buildSnippet($url, $snippetId, 'Booking ' . Tenant::name() . ' - ' . $book['name']),
+        'form_snippet' => $buildSnippet($formUrl, $snippetId . '-form', 'Permintaan booking ' . Tenant::name() . ' - ' . $book['name']),
         'uid' => 'embed-' . $bookId,
         'services' => Booking::bookingServices($bookId),
     ];
@@ -83,12 +83,12 @@ require __DIR__ . '/_booking-tabs.php';
       </div>
       <div class="panel__body">
         <div class="field">
-          <label class="field__label" for="url-<?= h($embed['uid']) ?>">URL embed — kalender booking</label>
+          <label class="field__label" for="url-<?= h($embed['uid']) ?>">URL embed untuk kalender booking</label>
           <input id="url-<?= h($embed['uid']) ?>" readonly value="<?= h($embed['url']) ?>" style="font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace">
         </div>
 
         <div class="field" style="margin-top:16px">
-          <label class="field__label" for="code-<?= h($embed['uid']) ?>">Kode embed — kalender booking</label>
+          <label class="field__label" for="code-<?= h($embed['uid']) ?>">Kode embed untuk kalender booking</label>
           <textarea id="code-<?= h($embed['uid']) ?>" readonly rows="9" style="font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;background:#1a191f"><?= h($embed['snippet']) ?></textarea>
           <div class="field__hint">Pengunjung memilih tanggal dan jam, lalu mengisi formulir. Jangan ubah atribut <code>src</code>.</div>
         </div>
@@ -101,12 +101,12 @@ require __DIR__ . '/_booking-tabs.php';
         <hr style="border:0;border-top:1px solid var(--line);margin:22px 0">
 
         <div class="field">
-          <label class="field__label" for="url-<?= h($embed['uid']) ?>-form">URL embed — form only (tanpa kalender)</label>
+          <label class="field__label" for="url-<?= h($embed['uid']) ?>-form">URL embed untuk form only (tanpa kalender)</label>
           <input id="url-<?= h($embed['uid']) ?>-form" readonly value="<?= h($embed['form_url']) ?>" style="font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace">
         </div>
 
         <div class="field" style="margin-top:16px">
-          <label class="field__label" for="code-<?= h($embed['uid']) ?>-form">Kode embed — form only (tanpa kalender)</label>
+          <label class="field__label" for="code-<?= h($embed['uid']) ?>-form">Kode embed untuk form only (tanpa kalender)</label>
           <textarea id="code-<?= h($embed['uid']) ?>-form" readonly rows="9" style="font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;background:#1a191f"><?= h($embed['form_snippet']) ?></textarea>
           <div class="field__hint">Pengunjung hanya mengisi formulir tanpa memilih jadwal. Permintaan masuk ke Data Booking dengan status <strong>Menunggu</strong>, lalu admin menghubungi pelanggan.</div>
         </div>

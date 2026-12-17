@@ -1,9 +1,9 @@
 <?php
 /**
- * public/landing.php — landing page SaaS di root domain.
+ * public/landing.php - landing page SaaS di root domain.
  *
  * Markup dan CSS mengikuti desain landing BookingSaaS. Nilai yang tampil
- * (nama, tagline, email dukungan, masa trial, paket, dan slug demo) dibaca
+ * (nama, tagline, email dukungan, paket, dan slug demo) dibaca
  * dari pengaturan platform + data paket di src/Saas.php.
  */
 declare(strict_types=1);
@@ -22,9 +22,8 @@ $platform = Platform::settings();
 $appName = trim((string)($platform['saas_name'] ?? '')) ?: 'BookingSaaS';
 $appTagline = trim((string)($platform['saas_tagline'] ?? '')) ?: 'Satu platform untuk semua jadwal bisnis Anda.';
 $supportEmail = trim((string)($platform['support_email'] ?? '')) ?: 'halo@example.com';
-$trialDays = max(1, (int)($platform['trial_days'] ?? 14));
-$trialLabel = $trialDays . ' hari';
 $plans = Saas::plans();
+unset($plans['trial']);
 $mailto = 'mailto:' . $supportEmail;
 $metaDescription = $appTagline . ' Booking online, konten situs, formulir, dan jadwal dalam satu dashboard. Terhubung dengan Google Calendar dan Google Meet.';
 
@@ -80,7 +79,7 @@ $brandInitial = strtoupper($brandInitial) ?: 'B';
 <!-- ============ NAV ============ -->
 <header class="nav-wrap">
   <nav class="nav" aria-label="Navigasi utama">
-    <a class="logo" href="#top" aria-label="<?= h($appName) ?> — beranda">
+    <a class="logo" href="#top" aria-label="<?= h($appName) ?> | beranda">
       <span class="brand-mark" aria-hidden="true"><?= h($brandInitial) ?></span><span class="brand-name"><?= h($appName) ?></span>
     </a>
     <ul class="nav-links">
@@ -91,7 +90,7 @@ $brandInitial = strtoupper($brandInitial) ?: 'B';
       <li><a class="nav-link" href="#faq">FAQ</a></li>
     </ul>
     <div class="nav-right">
-      <a class="nav-sales" href="#paket"><span class="nav-avatars" aria-hidden="true"><i>N</i><i>K</i><i>S</i></span>Trial <?= $trialDays ?> hari</a>
+      <a class="nav-sales" href="#paket"><span class="nav-avatars" aria-hidden="true"><i>N</i><i>K</i><i>S</i></span>Paket bisnis</a>
       <a class="nav-link" href="/login">Masuk</a>
       <a class="btn btn-dark btn-sm" href="mailto:<?= h($supportEmail) ?>">Hubungi admin</a>
     </div>
@@ -112,7 +111,7 @@ $brandInitial = strtoupper($brandInitial) ?: 'B';
     <a class="btn btn-dark btn-xl" href="/login"><svg class="ic"><use href="#i-arrow"/></svg>Masuk ke dashboard</a>
     <a class="btn btn-light btn-xl" href="#fitur"><svg class="ic"><use href="#i-layers"/></svg>Jelajahi fitur</a>
   </div>
-  <p class="hero-fine"><a href="#paket">Trial <?= $trialDays ?> hari.</a> Tanpa kartu kredit. Pendaftaran bisnis dibantu admin platform.</p>
+  <p class="hero-fine"><a href="#paket">Pendaftaran bisnis</a> dibantu admin platform.</p>
   <ul class="providers" aria-label="Integrasi utama">
     <li><span class="prov"><svg class="ic"><use href="#i-calendar"/></svg>Google Calendar</span></li>
     <li><span class="prov"><svg class="ic"><use href="#i-video"/></svg>Google Meet</span></li>
@@ -245,7 +244,7 @@ $brandInitial = strtoupper($brandInitial) ?: 'B';
       <h2 class="h2">Satu dashboard untuk<br>jadwal, konten,<br>dan pelanggan.</h2>
     </div>
     <div class="ai-right">
-      <p class="lead-lg">Kelola layanan, jadwal booking, formulir, konten situs, dan pengaturan dari satu dashboard — tanpa perlu keahlian teknis.</p>
+      <p class="lead-lg">Kelola layanan, jadwal booking, formulir, konten situs, dan pengaturan dari satu dashboard, tanpa perlu keahlian teknis.</p>
       <div class="btn-row">
         <a class="btn btn-dark" href="#paket">Lihat paket <svg class="ic"><use href="#i-arrow"/></svg></a>
         <a class="btn btn-light" href="#integrasi">Lihat integrasi</a>
@@ -373,7 +372,7 @@ $brandInitial = strtoupper($brandInitial) ?: 'B';
         <div class="rr-people">
           <div class="rr"><span class="rr-av av-blue" aria-hidden="true"></span><b>Nadia Studio</b><small>Pro · 5.000/bln</small></div>
           <div class="rr"><span class="rr-av av-green" aria-hidden="true"></span><b>Klinik Sehat</b><small>Starter · 500/bln</small></div>
-          <div class="rr"><span class="rr-av av-pink" aria-hidden="true"></span><b>Salon Ayu</b><small>Trial · 100/bln</small></div>
+          <div class="rr"><span class="rr-av av-pink" aria-hidden="true"></span><b>Salon Ayu</b><small>Business · Tanpa batas</small></div>
         </div>
       </div>
       <div class="btext"><h3>Multi-bisnis</h3><p>Satu platform bisa dipakai banyak bisnis. Data layanan, booking, konten, media, dan pengaturan setiap bisnis terpisah dengan aman.</p></div>
@@ -430,9 +429,9 @@ $brandInitial = strtoupper($brandInitial) ?: 'B';
   <div class="hub-head">
     <span class="badge">Integrasi</span>
     <h2 class="h2">Terhubung dengan<br>alat yang sudah Anda pakai.</h2>
-    <p class="lead-lg">Google Calendar, Google Meet, email undangan, dan pemasangan di situs Anda — semuanya sudah tersedia tanpa aplikasi tambahan.</p>
+    <p class="lead-lg">Google Calendar, Google Meet, email undangan, dan pemasangan di situs Anda sudah tersedia tanpa aplikasi tambahan.</p>
     <div class="btn-row">
-      <a class="btn btn-dark" href="#paket">Mulai dari Trial <svg class="ic"><use href="#i-arrow"/></svg></a>
+      <a class="btn btn-dark" href="#paket">Lihat paket <svg class="ic"><use href="#i-arrow"/></svg></a>
       <a class="btn btn-light" href="#faq">Lihat FAQ</a>
     </div>
   </div>
@@ -529,7 +528,6 @@ $brandInitial = strtoupper($brandInitial) ?: 'B';
   <div class="plans-grid">
     <?php
     $planStyles = [
-        'trial'    => ['dot' => 'gray',  'card' => '',   'pill' => $trialLabel, 'pillClass' => ''],
         'starter'  => ['dot' => 'green', 'card' => '',   'pill' => '',          'pillClass' => ''],
         'pro'      => ['dot' => 'blue',  'card' => 'hi', 'pill' => 'Untuk tim', 'pillClass' => 'hot'],
         'business' => ['dot' => 'pink',  'card' => '',   'pill' => '',          'pillClass' => ''],
@@ -544,9 +542,7 @@ $brandInitial = strtoupper($brandInitial) ?: 'B';
             'Prioritas dukungan' => 'Dukungan prioritas',
             'Pendampingan onboarding' => 'Pendampingan awal',
         ];
-        $tagline = $planKey === 'trial'
-            ? 'Coba semua fitur booking selama ' . $trialDays . ' hari.'
-            : (string)($plan['tagline'] ?? '');
+        $tagline = (string)($plan['tagline'] ?? '');
         $cardClass = 'plan-card' . ($style['card'] !== '' ? ' ' . $style['card'] : '');
         $pillClass = 'plan-tag-pill' . ($style['pillClass'] !== '' ? ' ' . $style['pillClass'] : '');
     ?>
@@ -607,7 +603,7 @@ $brandInitial = strtoupper($brandInitial) ?: 'B';
 <section class="section discover-section" id="operasional">
   <span class="badge">Dashboard bisnis</span>
   <h2 class="h2">Konten, formulir, dan tim<br>di panel yang sama.</h2>
-  <p class="lead-lg narrow">Selain booking, kelola konten situs, formulir, media, pengguna, dan pengaturan — tanpa perlu keahlian teknis.</p>
+  <p class="lead-lg narrow">Selain booking, kelola konten situs, formulir, media, pengguna, dan pengaturan, tanpa perlu keahlian teknis.</p>
 
   <div class="discover-panel">
     <div class="services-card">
@@ -674,7 +670,7 @@ $brandInitial = strtoupper($brandInitial) ?: 'B';
     <div class="ent-card ent-c">
       <div class="ent-media"><svg class="ic"><use href="#i-spark"/></svg></div>
       <div class="ent-meta"><span class="ent-logo pink">S</span>Salon Ayu</div>
-      <b>Trial · 100 booking/bln</b>
+      <b>Business · Tanpa batas</b>
     </div>
   </div>
 </section>
@@ -696,10 +692,6 @@ $brandInitial = strtoupper($brandInitial) ?: 'B';
       <p>Pendaftaran bisnis dikelola oleh admin platform. Hubungi admin untuk membuat akun bisnis Anda; akun pemilik, layanan awal, dan halaman contoh akan disiapkan.</p>
     </details>
     <details class="faq-item">
-      <summary>Apakah perlu kartu kredit untuk trial?<span class="circle-btn"><svg class="ic"><use href="#i-chev-d"/></svg></span></summary>
-      <p>Tidak. Trial berjalan <?= $trialDays ?> hari dengan akses fitur booking, tanpa kartu kredit. Paket dan masa aktif diatur oleh admin platform.</p>
-    </details>
-    <details class="faq-item">
       <summary>Bagaimana Google Calendar mencegah jadwal bentrok?<span class="circle-btn"><svg class="ic"><use href="#i-chev-d"/></svg></span></summary>
       <p>Sistem memeriksa jadwal yang sudah terisi di Google Calendar dan jadwal booking lain, lalu otomatis mencatat booking baru di kalender bisnis. Undangan dikirim ke pelanggan lewat email, dan untuk booking online tautan Google Meet ikut dibuat.</p>
     </details>
@@ -717,7 +709,7 @@ $brandInitial = strtoupper($brandInitial) ?: 'B';
     </details>
     <details class="faq-item">
       <summary>Bagaimana paket dan kuota diatur?<span class="circle-btn"><svg class="ic"><use href="#i-chev-d"/></svg></span></summary>
-      <p>Paket Trial, Starter, Pro, dan Business mengatur batas booking bulanan serta jumlah pengguna. Pembayaran tidak dilakukan di aplikasi; admin platform yang mengatur paket dan masa aktif bisnis Anda.</p>
+      <p>Paket Starter, Pro, dan Business mengatur batas booking bulanan serta jumlah pengguna. Pembayaran tidak dilakukan di aplikasi; admin platform yang mengatur paket dan masa aktif bisnis Anda.</p>
     </details>
   </div>
 </section>
@@ -738,12 +730,12 @@ $brandInitial = strtoupper($brandInitial) ?: 'B';
 <footer class="footer">
   <div class="footer-top">
     <div class="f-brand">
-      <a class="logo f-logo" href="#top" aria-label="<?= h($appName) ?> — beranda">
+      <a class="logo f-logo" href="#top" aria-label="<?= h($appName) ?> | beranda">
         <span class="brand-mark" aria-hidden="true"><?= h($brandInitial) ?></span><span class="brand-name"><?= h($appName) ?></span>
       </a>
       <p class="f-mission"><?= h($appTagline) ?> Booking, konten situs, dan formulir dalam satu dashboard.</p>
       <p class="f-help"><b>Butuh bantuan?</b><br><a href="mailto:<?= h($supportEmail) ?>"><?= h($supportEmail) ?></a></p>
-      <a class="status" href="#paket"><i></i>Trial <?= $trialDays ?> hari · tanpa kartu kredit</a>
+      <a class="status" href="#paket"><i></i>Paket bisnis · pendaftaran dibantu admin</a>
     </div>
     <div class="f-col">
       <h5>Produk</h5>
@@ -760,7 +752,7 @@ $brandInitial = strtoupper($brandInitial) ?: 'B';
       <ul>
         <li><a href="/login">Masuk pemilik</a></li>
         <li><a href="/master/login.php">Admin platform</a></li>
-        <li><a href="#paket">Trial <?= $trialDays ?> hari</a></li>
+        <li><a href="#kontak">Pendaftaran bisnis</a></li>
         <li><a href="#kontak">Hubungi admin</a></li>
       </ul>
     </div>

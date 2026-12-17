@@ -1,6 +1,6 @@
 <?php
 /**
- * master/reports.php — laporan & ekspor data platform.
+ * master/reports.php - laporan & ekspor data platform.
  */
 declare(strict_types=1);
 

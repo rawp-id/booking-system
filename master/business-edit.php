@@ -1,6 +1,6 @@
 <?php
 /**
- * master/business-edit.php — kelola satu bisnis dari panel master.
+ * master/business-edit.php - kelola satu bisnis dari panel master.
  */
 declare(strict_types=1);
 

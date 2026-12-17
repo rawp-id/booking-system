@@ -1,6 +1,6 @@
 <?php
 /**
- * admin/form-builder.php — susun field formulir dengan drag & drop + preview.
+ * admin/form-builder.php - susun field formulir dengan drag & drop + preview.
  */
 declare(strict_types=1);
 
@@ -454,7 +454,7 @@ require __DIR__ . '/_header.php';
       if (f.type === 'textarea') {
         html += '<textarea class="cms-form__input cms-form__textarea" placeholder="' + esc(f.placeholder) + '"></textarea>';
       } else if (f.type === 'select') {
-        html += '<select class="cms-form__input cms-form__select"><option>' + esc(f.placeholder || '— Pilih —') + '</option>';
+        html += '<select class="cms-form__input cms-form__select"><option>' + esc(f.placeholder || 'Pilih...') + '</option>';
         options.forEach(function (opt) { html += '<option>' + esc(opt) + '</option>'; });
         html += '</select>';
       } else {

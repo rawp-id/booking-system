@@ -1,6 +1,6 @@
 <?php
 /**
- * master/business-new.php — tambah bisnis dari panel master.
+ * master/business-new.php - tambah bisnis dari panel master.
  */
 declare(strict_types=1);
 

@@ -1,6 +1,6 @@
 <?php
 /**
- * src/Booking.php — logika bisnis booking (jadwal, slot, pembuatan janji).
+ * src/Booking.php - logika bisnis booking (jadwal, slot, pembuatan janji).
  * Semua data dibatasi ke bisnis (tenant) yang sedang aktif.
  */
 declare(strict_types=1);
@@ -558,7 +558,7 @@ class Booking
         $meetingLocation = $meeting['location'];
         $serviceLabel = (string)$book['name'];
         if ($bookingServiceName !== '' && $bookingServiceName !== (string)$book['name']) {
-            $serviceLabel .= ' — ' . $bookingServiceName;
+            $serviceLabel .= ' - ' . $bookingServiceName;
         }
         $autoMeet = Cms::setting('auto_meet', '1') === '1';
         $calendar = new Calendar();
@@ -586,7 +586,7 @@ class Booking
                 . "Zona waktu: " . Tenant::timezone();
 
             $eventBody = [
-                'summary' => Tenant::name() . ' — ' . $serviceLabel . ' — ' . $input['name'],
+                'summary' => Tenant::name() . ' - ' . $serviceLabel . ' - ' . $input['name'],
                 'description' => $details,
                 'location' => $meetingMode === 'online' ? 'Google Meet' : $meetingLocation,
                 'start' => ['dateTime' => $start->format(DateTimeInterface::RFC3339), 'timeZone' => Tenant::timezone()],
@@ -892,7 +892,7 @@ class Booking
             . 'Zona waktu: ' . Tenant::timezone();
 
         $eventBody = [
-            'summary' => Tenant::name() . ' — ' . $serviceLabel . ' — ' . $row['customer_name'],
+            'summary' => Tenant::name() . ' - ' . $serviceLabel . ' - ' . $row['customer_name'],
             'description' => $details,
             'location' => 'Google Meet',
             'start' => ['dateTime' => $start->format(DateTimeInterface::RFC3339), 'timeZone' => Tenant::timezone()],
@@ -1100,7 +1100,7 @@ class Booking
         $serviceLabel = (string)$book['name'];
         $bookingServiceName = trim((string)($row['booking_service_name'] ?? ''));
         if ($bookingServiceName !== '' && $bookingServiceName !== (string)$book['name']) {
-            $serviceLabel .= ' — ' . $bookingServiceName;
+            $serviceLabel .= ' - ' . $bookingServiceName;
         }
 
         $withMeet = $wantMeet && trim((string)($row['meet_link'] ?? '')) === '';
@@ -1162,7 +1162,7 @@ class Booking
             . 'Zona waktu: ' . Tenant::timezone();
 
         $payload = [
-            'summary' => Tenant::name() . ' — ' . $serviceLabel . ' — ' . $row['customer_name'],
+            'summary' => Tenant::name() . ' - ' . $serviceLabel . ' - ' . $row['customer_name'],
             'description' => $details,
             'location' => $meetingMode === 'online' ? 'Google Meet' : $meetingLocation,
             'start' => ['dateTime' => $start->format(DateTimeInterface::RFC3339), 'timeZone' => Tenant::timezone()],

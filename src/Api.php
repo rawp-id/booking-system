@@ -1,6 +1,6 @@
 <?php
 /**
- * src/Api.php — payload JSON publik untuk template headless.
+ * src/Api.php - payload JSON publik untuk template headless.
  *
  * Endpoint utama menyajikan dokumen konten yang sama dengan yang dipakai
  * renderer server-side, sehingga template eksternal dan situs bawaan selalu

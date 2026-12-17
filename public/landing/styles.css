@@ -713,7 +713,7 @@ kbd{background:var(--line);border-radius:4px;padding:1px 5px;font-size:10px;font
   .ds-q{white-space:normal}
 }
 /* =====================================================================
-   BookingSaaS — dark theme overrides + product components
+   BookingSaaS - dark theme overrides + product components
    ===================================================================== */
 ::selection{background:rgba(26,118,251,.35);color:#fff}
 body{
@@ -1074,7 +1074,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.86em;bac
 .plans-section .plans-head{max-width:720px;margin:0 auto;text-align:center}
 .plans-head .h2{margin-top:20px}
 .plans-head .lead-lg{margin-top:18px;font-size:20px;line-height:29px}
-.plans-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:52px;align-items:stretch}
+.plans-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:52px;align-items:stretch}
 .plan-card{position:relative;display:flex;flex-direction:column;min-width:0;padding:24px 22px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(180deg,rgba(35,34,41,.9),rgba(31,30,37,.84));box-shadow:inset 0 1px 0 rgba(255,255,255,.035)}
 .plan-card.hi{border-color:rgba(26,118,251,.55);background:radial-gradient(120% 80% at 50% 0%,rgba(26,118,251,.24),transparent 62%),linear-gradient(180deg,rgba(37,36,46,.96),rgba(30,29,38,.92));box-shadow:0 30px 55px -30px rgba(26,118,251,.55),inset 0 1px 0 rgba(255,255,255,.07)}
 .plan-top{display:flex;align-items:center;gap:8px}
@@ -1222,13 +1222,15 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.86em;bac
 /* ---------- responsive polish ---------- */
 @media (max-width:1180px){
   .aud-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .plans-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .plan-tag{min-height:0}
   .footer-top{grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 24px}
   .f-brand{max-width:none}
   .ent-right{max-width:720px;width:100%;height:560px}
   .discover-panel{padding:28px 18px}
   .services-card{padding:26px 24px 28px}
+}
+@media (max-width:960px){
+  .plans-grid{grid-template-columns:1fr;margin-top:40px}
 }
 @media (max-width:760px){
   .nav{padding:0 10px 0 14px}
@@ -1316,7 +1318,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.86em;bac
 }
 
 /* =====================================================================
-   Motion layer — CSS only, reduced-motion safe
+   Motion layer - CSS only, reduced-motion safe
    ===================================================================== */
 html{scroll-behavior:smooth}
 .section[id],.logos[id],.cta[id]{scroll-margin-top:92px}
@@ -1415,9 +1417,9 @@ body{background-size:190% 130%,170% 130%,auto;animation:ambientShift 26s ease-in
 }
 
 /* =====================================================================
-   Photography layer — real photos (Unsplash), embedded locally.
+   Photography layer - real photos (Unsplash), embedded locally.
    Foto Unsplash asli, bukan aset pihak ketiga lain.
-   Sumber: Unsplash — photo-1522202176988-66273c2fd55f (week),
+   Sumber: Unsplash - photo-1522202176988-66273c2fd55f (week),
    photo-1556761175-b413da4baf72 (Nadia Studio), photo-1629909613654-28e377c37b09
    (Klinik Sehat), photo-1521590832167-7bcbfaa6381f (Salon Ayu),
    photo-1521737604893-d14cc237f11d (tim), photo-1556745757-8d76bdb6984b
@@ -1598,7 +1600,7 @@ body{background-size:190% 130%,170% 130%,auto;animation:ambientShift 26s ease-in
 
 
 /* =====================================================================
-   Wallpaper di dalam .window — foto nyata (Unsplash photo-1497366754035-
+   Wallpaper di dalam .window - foto nyata (Unsplash photo-1497366754035-
    f200968a6e72), tersemat lokal sebagai data URI WebP. Tampil di balik
    browser mockup seperti wallpaper desktop.
    ===================================================================== */

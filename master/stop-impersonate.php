@@ -1,6 +1,6 @@
 <?php
 /**
- * master/stop-impersonate.php — kembali dari sesi "masuk sebagai pemilik".
+ * master/stop-impersonate.php - kembali dari sesi "masuk sebagai pemilik".
  */
 declare(strict_types=1);
 

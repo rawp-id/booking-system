@@ -1,6 +1,6 @@
 <?php
 /**
- * admin/login.php — alias lama login pemilik bisnis.
+ * admin/login.php - alias lama login pemilik bisnis.
  *
  * Halaman login aktif ada di /login (pattern landing). Alamat ini dipertahankan
  * agar tautan atau bookmark lama tetap diarahkan ke halaman login yang sama.

@@ -1,6 +1,6 @@
 <?php
 /**
- * public/booking.php — Halaman booking pelanggan ala Cal.com
+ * public/booking.php - Halaman booking pelanggan ala Cal.com
  * - Multi-step / Split layout (Profile & Info | Calendar | Slots | Booking Form Modal/Step)
  * - Cal.com look & feel (Clean minimalist, modern typography, crisp borders, slick time picker)
  * - Sign in with Google (Client OAuth via redirect ke Google)
@@ -445,7 +445,7 @@ function makeGoogleCalendarWebLink(array $c): string
         
         $params = [
             'action' => 'TEMPLATE',
-            'text' => $siteName . ' — ' . $c['service'],
+            'text' => $siteName . ' - ' . $c['service'],
             'dates' => $startUtc . '/' . $endUtc,
             'details' => 'Janji temu untuk ' . $c['name'] . ' (' . $c['service'] . '). Dibuat melalui sistem booking.',
         ];
@@ -1508,7 +1508,7 @@ body.is-embed .cal-page-footer {
           </div>
           <div class="confirm-row">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-            <span><?= ($__reqBook !== '' && $__reqBook !== $confirmation['service']) ? h($__reqBook) . ' — ' : '' ?><?= h($confirmation['service']) ?> (<?= (int)$confirmation['duration'] ?> menit)</span>
+            <span><?= ($__reqBook !== '' && $__reqBook !== $confirmation['service']) ? h($__reqBook) . ' - ' : '' ?><?= h($confirmation['service']) ?> (<?= (int)$confirmation['duration'] ?> menit)</span>
           </div>
           <?php if (empty($confirmation['is_request'])): ?>
           <div class="confirm-row">
@@ -1517,7 +1517,7 @@ body.is-embed .cal-page-footer {
               <?php if (($confirmation['meeting_mode'] ?? '') === 'offline'): ?>
                 Tatap muka<?= !empty($confirmation['meeting_location']) ? ' · ' . h($confirmation['meeting_location']) : '' ?>
               <?php else: ?>
-                Online — link Meet dikirim setelah jadwal dikonfirmasi
+                Online · link Meet dikirim setelah jadwal dikonfirmasi
               <?php endif; ?>
             </span>
           </div>
@@ -1564,7 +1564,7 @@ body.is-embed .cal-page-footer {
         <div class="confirm-rsvp-box">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
           <div>
-            <strong>Notifikasi email:</strong> Konfirmasi jadwal dikirim ke email Anda. Jika Google Calendar terhubung, undangan kalender muncul otomatis—klik <strong>Accept / Terima</strong> untuk mengonfirmasi kehadiran.
+            <strong>Notifikasi email:</strong> Konfirmasi jadwal dikirim ke email Anda. Jika Google Calendar terhubung, undangan kalender muncul otomatis. Klik <strong>Accept / Terima</strong> untuk mengonfirmasi kehadiran.
           </div>
         </div>
       <?php endif; ?>
@@ -1577,7 +1577,7 @@ body.is-embed .cal-page-footer {
         <div class="confirm-row">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
           <?php $__bookName = (string)($confirmation['book'] ?? ''); ?>
-          <span><?= ($__bookName !== '' && $__bookName !== $confirmation['service']) ? h($__bookName) . ' — ' : '' ?><?= h($confirmation['service']) ?> (<?= (int)$confirmation['duration'] ?> menit)</span>
+          <span><?= ($__bookName !== '' && $__bookName !== $confirmation['service']) ? h($__bookName) . ' - ' : '' ?><?= h($confirmation['service']) ?> (<?= (int)$confirmation['duration'] ?> menit)</span>
         </div>
         <div class="confirm-row">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
@@ -1787,7 +1787,7 @@ body.is-embed .cal-page-footer {
           <span class="form-only-org"><?= h($siteName) ?></span>
           <h1 class="form-only-title">Kirim Permintaan Booking</h1>
           <p class="form-only-service">
-            <strong id="formOnlyServiceName"><?= h($selectedServiceName) ?></strong><span id="formOnlyServiceDesc"><?php $__foDesc = (string)($currentBookingService['description'] ?? $currentBook['description'] ?? ''); ?><?= $__foDesc !== '' ? ' — ' . h($__foDesc) : '' ?></span>
+            <strong id="formOnlyServiceName"><?= h($selectedServiceName) ?></strong><span id="formOnlyServiceDesc"><?php $__foDesc = (string)($currentBookingService['description'] ?? $currentBook['description'] ?? ''); ?><?= $__foDesc !== '' ? ' - ' . h($__foDesc) : '' ?></span>
           </p>
           <div class="form-only-meta">
             <span class="form-only-chip" id="formOnlyDuration"><?= (int)$selectedServiceDuration ?> menit</span>
@@ -1836,8 +1836,8 @@ body.is-embed .cal-page-footer {
           <div><span class="label">Layanan</span><strong id="sumService"><?= h($selectedServiceName) ?></strong></div>
           <div><span class="label">Durasi</span><strong id="sumDuration"><?= $selectedServiceDuration ?> menit</strong></div>
           <?php if (!$formOnly): ?>
-            <div><span class="label">Tanggal</span><strong id="sumDate">—</strong></div>
-            <div><span class="label">Jam</span><strong id="sumTime">—</strong></div>
+            <div><span class="label">Tanggal</span><strong id="sumDate">-</strong></div>
+            <div><span class="label">Jam</span><strong id="sumTime">-</strong></div>
           <?php else: ?>
             <div><span class="label">Jadwal</span><strong>Menunggu konfirmasi admin</strong></div>
           <?php endif; ?>
@@ -1937,7 +1937,7 @@ body.is-embed .cal-page-footer {
                   <textarea class="cal-textarea" id="<?= h($inputId) ?>" name="custom[<?= h($key) ?>]" placeholder="<?= h($placeholder) ?>" maxlength="2000" <?= !empty($field['required']) ? 'required' : '' ?> <?= $isCurrentField ? '' : 'disabled' ?>></textarea>
                 <?php elseif ($type === 'select'): ?>
                   <select class="cal-input" id="<?= h($inputId) ?>" name="custom[<?= h($key) ?>]" <?= !empty($field['required']) ? 'required' : '' ?> <?= $isCurrentField ? '' : 'disabled' ?>>
-                    <option value="">— Pilih —</option>
+                    <option value="">Pilih...</option>
                     <?php foreach (Booking::fieldOptions($field) as $option): ?>
                       <option value="<?= h($option) ?>"><?= h($option) ?></option>
                     <?php endforeach; ?>
@@ -2197,7 +2197,7 @@ body.is-embed .cal-page-footer {
     if (sumService) sumService.textContent = serviceName;
     if (sumDuration) sumDuration.textContent = selectedOpt.dataset.duration + ' menit';
     if (sumDate) sumDate.textContent = formatDisplayDate(selectedDate);
-    if (sumTime) sumTime.textContent = selectedTime || '—';
+    if (sumTime) sumTime.textContent = selectedTime || '-';
 
     datePane.style.display = 'none';
     slotsPane.style.display = 'none';
@@ -2294,7 +2294,7 @@ body.is-embed .cal-page-footer {
       const foDuration = document.getElementById('formOnlyDuration');
       const foDescription = selectedOpt.dataset.description || (serviceSelect ? serviceSelect.dataset.bookDescription : '') || '';
       if (foName) foName.textContent = serviceName;
-      if (foDesc) foDesc.textContent = foDescription !== '' ? ' — ' + foDescription : '';
+      if (foDesc) foDesc.textContent = foDescription !== '' ? ' - ' + foDescription : '';
       if (foDuration) foDuration.textContent = selectedOpt.dataset.duration + ' menit';
 
       if (!formOnly) loadSlots();

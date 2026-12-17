@@ -1,6 +1,6 @@
 <?php
 /**
- * admin/_init.php — bootstrap untuk halaman admin multi-bisnis.
+ * admin/_init.php - bootstrap untuk halaman admin multi-bisnis.
  */
 declare(strict_types=1);
 

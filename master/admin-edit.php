@@ -1,6 +1,6 @@
 <?php
 /**
- * master/admin-edit.php — kelola satu admin platform.
+ * master/admin-edit.php - kelola satu admin platform.
  */
 declare(strict_types=1);
 

@@ -1,4 +1,4 @@
-/* Sepoi — interaksi halaman.
+/* Sepoi - interaksi halaman.
    Nomor WhatsApp dan nama properti dibaca dari konten CMS (meta tag). */
 const cmsMeta = (name, fallback) =>
   document.querySelector(`meta[name="${name}"]`)?.getAttribute("content") || fallback;

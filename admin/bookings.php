@@ -533,7 +533,7 @@ require __DIR__ . '/_header.php';
     var open = e.target.closest('[data-manage-open]');
     if (open) {
       var d = open.dataset;
-      title.textContent = 'Kelola booking — ' + d.name;
+      title.textContent = 'Kelola booking - ' + d.name;
       ids.forEach(function (input) { input.value = d.id; });
       status.value = d.status || 'pending';
       date.value = d.date || '';

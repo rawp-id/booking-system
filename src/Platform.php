@@ -1,6 +1,6 @@
 <?php
 /**
- * src/Platform.php — operasi lintas bisnis untuk admin platform (master).
+ * src/Platform.php - operasi lintas bisnis untuk admin platform (master).
  *
  * Berbeda dari Cms/Booking yang selalu dibatasi Tenant::id(), kelas ini
  * sengaja membaca seluruh tabel businesses, users, dan booking.

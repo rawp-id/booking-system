@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /**
- * bin/api-snapshot.php — tulis snapshot JSON API ke folder lokal.
+ * bin/api-snapshot.php - tulis snapshot JSON API ke folder lokal.
  *
  * Dipakai build eksternal (Astro/Next/Vite) agar tidak membutuhkan server HTTP:
  *   php bin/api-snapshot.php --out=.cms-cache

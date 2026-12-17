@@ -1,6 +1,6 @@
 <?php
 /**
- * src/Blocks.php — sanitasi HTML dan render blok page builder lama.
+ * src/Blocks.php - sanitasi HTML dan render blok page builder lama.
  */
 declare(strict_types=1);
 

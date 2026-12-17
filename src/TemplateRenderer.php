@@ -1,6 +1,6 @@
 <?php
 /**
- * src/TemplateRenderer.php — render server-side konten ke markup template.
+ * src/TemplateRenderer.php - render server-side konten ke markup template.
  *
  * Renderer hanya mengganti nilai pada penanda data-cms-*; struktur HTML,
  * class, dan CSS tetap milik template. Ini adalah implementasi produksi dari

@@ -1,6 +1,6 @@
 <?php
 /**
- * master/admins.php — kelola admin platform.
+ * master/admins.php - kelola admin platform.
  */
 declare(strict_types=1);
 

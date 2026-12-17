@@ -1,6 +1,6 @@
 <?php
 /**
- * master/user-edit.php — kelola satu pengguna bisnis.
+ * master/user-edit.php - kelola satu pengguna bisnis.
  */
 declare(strict_types=1);
 

@@ -1,6 +1,6 @@
 <?php
 /**
- * public/login.php — login pemilik bisnis dari domain utama.
+ * public/login.php - login pemilik bisnis dari domain utama.
  */
 declare(strict_types=1);
 
@@ -181,7 +181,7 @@ input:-webkit-autofill{-webkit-text-fill-color:var(--ink);caret-color:var(--ink)
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="/" aria-label="<?= $esc($appName) ?> — beranda">
+  <a class="brand" href="/" aria-label="<?= $esc($appName) ?> | beranda">
     <span class="brand-mark" aria-hidden="true"><?= $esc($brandInitial) ?></span>
     <span><?= $esc($appName) ?></span>
   </a>

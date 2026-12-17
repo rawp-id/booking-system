@@ -1,4 +1,4 @@
-/* Sepoi — interaksi halaman.
+/* Sepoi - interaksi halaman.
    Nomor WhatsApp di bawah masih contoh. Ganti dengan nomor resepsionis yang asli. */
 const WA_NUMBER = "6281200000000";
 const WA_DISPLAY = "+62 812-0000-0000";

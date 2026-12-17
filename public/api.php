@@ -1,6 +1,6 @@
 <?php
 /**
- * public/api.php — JSON API publik (read-only).
+ * public/api.php - JSON API publik (read-only).
  * Dipakai landing page yang dibangun dengan framework apa pun.
  *
  * Endpoint:

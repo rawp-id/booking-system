@@ -1,6 +1,6 @@
 <?php
 /**
- * admin/form-fields.php — pertanyaan tambahan pada formulir booking.
+ * admin/form-fields.php - pertanyaan tambahan pada formulir booking.
  * Setiap pertanyaan bisa berlaku untuk semua tipe booking atau khusus satu tipe booking.
  */
 declare(strict_types=1);

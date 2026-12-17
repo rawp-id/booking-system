@@ -1,6 +1,6 @@
 <?php
 /**
- * admin/forms.php — daftar formulir umum dan pembuatan form baru.
+ * admin/forms.php - daftar formulir umum dan pembuatan form baru.
  */
 declare(strict_types=1);
 

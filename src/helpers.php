@@ -1,6 +1,6 @@
 <?php
 /**
- * src/helpers.php — helper global yang dipakai admin & situs publik.
+ * src/helpers.php - helper global yang dipakai admin & situs publik.
  */
 declare(strict_types=1);
 

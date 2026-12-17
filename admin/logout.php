@@ -8,7 +8,7 @@ use App\{Activity, Auth};
 session_start();
 
 // Jika admin tenant ini dibuka lewat impersonasi master, jangan hancurkan
-// sesi master — cukup lepaskan sesi pemilik dan kembali ke panel master.
+// sesi master - cukup lepaskan sesi pemilik dan kembali ke panel master.
 if (!empty($_SESSION['platform_impersonator'])) {
     $businessId = (int)($_SESSION['platform_impersonator_business'] ?? 0);
     unset(

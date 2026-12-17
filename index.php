@@ -1,6 +1,6 @@
 <?php
 /**
- * index.php — entry point root, diteruskan ke front controller CMS.
+ * index.php - entry point root, diteruskan ke front controller CMS.
  */
 declare(strict_types=1);
 

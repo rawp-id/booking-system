@@ -1,6 +1,6 @@
 <?php
 /**
- * admin/content.php — editor konten template otomatis dari template.json.
+ * admin/content.php - editor konten template otomatis dari template.json.
  *
  * Pengguna hanya melihat field teks, gambar, tautan, dan daftar item yang
  * didefinisikan manifest. Struktur HTML/CSS/JS tidak pernah bisa diubah.

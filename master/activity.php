@@ -1,6 +1,6 @@
 <?php
 /**
- * master/activity.php — log aktivitas platform dan bisnis.
+ * master/activity.php - log aktivitas platform dan bisnis.
  */
 declare(strict_types=1);
 
@@ -93,7 +93,7 @@ require __DIR__ . '/_header.php';
               <?php if (!empty($row['business_id'])): ?>
                 <a href="business-edit.php?id=<?= (int)$row['business_id'] ?>" style="text-decoration:none"><?= h($row['business_name'] ?? ('Bisnis #' . (int)$row['business_id'])) ?></a>
               <?php else: ?>
-                <span class="muted">—</span>
+                <span class="muted"> - </span>
               <?php endif; ?>
             </td>
             <td class="muted" style="font-size:12px"><?= h($row['ip']) ?></td>

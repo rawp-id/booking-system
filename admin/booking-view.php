@@ -1,6 +1,6 @@
 <?php
 /**
- * admin/booking-view.php — detail satu booking.
+ * admin/booking-view.php - detail satu booking.
  */
 declare(strict_types=1);
 
@@ -192,7 +192,7 @@ require __DIR__ . '/_header.php';
           <dt>Layanan</dt><dd><?= h($__svcName) ?></dd>
         <?php endif; ?>
         <?php if (trim((string)$booking['date']) === ''): ?>
-          <dt>Jadwal</dt><dd>Belum dijadwalkan — <span class="muted">menunggu konfirmasi admin</span></dd>
+          <dt>Jadwal</dt><dd>Belum dijadwalkan, <span class="muted">menunggu konfirmasi admin</span></dd>
         <?php else: ?>
           <dt>Tanggal</dt><dd><?= h(adminDate((string)$booking['date'])) ?></dd>
           <dt>Jam</dt><dd><?= h($booking['time']) ?> <?= h(adminTimezoneLabel()) ?></dd>

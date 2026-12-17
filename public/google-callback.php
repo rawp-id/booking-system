@@ -1,6 +1,6 @@
 <?php
 /**
- * public/google-callback.php — callback OAuth universal untuk login pelanggan.
+ * public/google-callback.php - callback OAuth universal untuk login pelanggan.
  *
  * URL ini dipakai untuk semua bisnis: /oauth/google. Konteks bisnis dan
  * pilihan booking dibaca dari parameter state yang ditandatangani.

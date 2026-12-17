@@ -1,6 +1,6 @@
 <?php
 /**
- * bin/template-check.php — validasi kontrak template CMS.
+ * bin/template-check.php - validasi kontrak template CMS.
  *
  * Memeriksa:
  *   1. template.json: struktur, tipe field, halaman, dan file HTML.
@@ -458,7 +458,7 @@ foreach ($dirs as $dir) {
         }
     }
 
-    echo "OK   $id — " . count($fieldMap) . " field, " . count((array)$manifest['pages']) . " halaman\n";
+    echo "OK   $id - " . count($fieldMap) . " field, " . count((array)$manifest['pages']) . " halaman\n";
 }
 
 if ($checked === 0) {

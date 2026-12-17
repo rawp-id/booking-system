@@ -1,6 +1,6 @@
 <?php
 /**
- * router.php — router untuk PHP built-in server.
+ * router.php - router untuk PHP built-in server.
  * Jalankan: php -S 127.0.0.1:8080 router.php
  */
 declare(strict_types=1);

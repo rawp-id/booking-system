@@ -1,6 +1,6 @@
 <?php
 /**
- * master/bookings.php — seluruh booking lintas bisnis.
+ * master/bookings.php - seluruh booking lintas bisnis.
  */
 declare(strict_types=1);
 

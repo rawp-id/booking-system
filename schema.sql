@@ -1,4 +1,4 @@
--- schema.sql — database booking multi-bisnis (SQLite)
+-- schema.sql - database booking multi-bisnis (SQLite)
 -- Jalankan: sqlite3 database/bookings.sqlite < schema.sql
 --
 -- Catatan: aplikasi juga menjalankan migrasi otomatis (src/Saas.php) saat

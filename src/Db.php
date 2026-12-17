@@ -1,6 +1,6 @@
 <?php
 /**
- * src/Db.php — PDO SQLite wrapper (singleton).
+ * src/Db.php - PDO SQLite wrapper (singleton).
  */
 declare(strict_types=1);
 

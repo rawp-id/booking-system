@@ -1,6 +1,6 @@
 <?php
 /**
- * master/login.php — login admin platform (master).
+ * master/login.php - login admin platform (master).
  */
 declare(strict_types=1);
 

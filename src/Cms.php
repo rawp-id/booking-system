@@ -1,6 +1,6 @@
 <?php
 /**
- * src/Cms.php — data & helper CMS (halaman, blok, pengaturan, media).
+ * src/Cms.php - data & helper CMS (halaman, blok, pengaturan, media).
  */
 declare(strict_types=1);
 

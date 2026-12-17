@@ -1,6 +1,6 @@
 <?php
 /**
- * src/GoogleClient.php — OAuth login pelanggan dengan Google.
+ * src/GoogleClient.php - OAuth login pelanggan dengan Google.
  *
  * Memakai satu redirect URI universal (/oauth/google) untuk semua bisnis.
  * Konteks bisnis & pilihan booking dibawa di parameter state yang ditandatangani,

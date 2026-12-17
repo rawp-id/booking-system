@@ -1,6 +1,6 @@
 <?php
 /**
- * src/Tenant.php — konteks bisnis (tenant) yang sedang aktif.
+ * src/Tenant.php - konteks bisnis (tenant) yang sedang aktif.
  *
  * Satu instalasi melayani banyak bisnis. Setiap request admin/publik
  * menetapkan tenant aktif lewat Tenant::set(), lalu seluruh query CMS,

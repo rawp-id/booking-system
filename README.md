@@ -16,7 +16,7 @@ Aplikasi **booking SaaS multi-bisnis** dalam PHP murni (tanpa Composer/framework
 ### CMS berbasis template
 - **Template dari developer**: folder di `templates/<id>/` berisi `template.json`, `content.default.json`, HTML halaman, CSS/JS, dan aset. Pengguna tidak bisa mengubah layout atau kode dari panel.
 - **Konten per bisnis**: satu dokumen JSON per kombinasi bisnis + template, di-merge dengan nilai default sehingga field baru langsung terisi.
-- **Editor otomatis**: form admin dibuat dari manifest — teks, teks panjang, rich text, gambar, tautan, pilihan, angka, boolean, dan daftar item (repeater).
+- **Editor otomatis**: form admin dibuat dari manifest - teks, teks panjang, rich text, gambar, tautan, pilihan, angka, boolean, dan daftar item (repeater).
 - **Render server-side** dari penanda `data-cms-text`, `data-cms-html`, `data-cms-src`, `data-cms-list`, `data-cms-options`, `data-cms-page`, `data-cms-form`, dan `data-cms-jsonld`.
 - **Form builder umum**: susun formulir kontak, pendaftaran, atau survei lewat **Admin → Formulir** (drag & drop, preview, validasi server-side), tempel `<div data-cms-form="kunci"></div>` di template, lalu kelola jawaban di inbox submission atau export CSV. Formulir ini terpisah dari pertanyaan tambahan booking.
 - **Media library**: unggah gambar (JPG/PNG/WEBP/GIF, maks. 5 MB), teks alternatif, salin URL, dan hapus.
@@ -152,10 +152,10 @@ Aplikasi **booking SaaS multi-bisnis** dalam PHP murni (tanpa Composer/framework
    cp .env.example .env
    ```
 2. Sesuaikan `.env`:
-   - `DB_DATABASE` — path SQLite relatif ke root proyek, mis. `/database/bookings.sqlite`.
-   - `ADMIN_USER`, `ADMIN_EMAIL`, `ADMIN_PASS_HASH` — akun pemilik bisnis default saat migrasi.
-   - `MASTER_USER`, `MASTER_EMAIL`, `MASTER_PASS_HASH` — akun admin platform (master). Jika `MASTER_PASS_HASH` kosong, aplikasi memakai `ADMIN_PASS_HASH`; jika keduanya kosong, memakai `MASTER_PASSWORD` (default `admin123`).
-   - `SAAS_NAME`, `SAAS_TAGLINE`, `SAAS_SUPPORT_EMAIL` — merek SaaS.
+   - `DB_DATABASE` - path SQLite relatif ke root proyek, mis. `/database/bookings.sqlite`.
+   - `ADMIN_USER`, `ADMIN_EMAIL`, `ADMIN_PASS_HASH` - akun pemilik bisnis default saat migrasi.
+   - `MASTER_USER`, `MASTER_EMAIL`, `MASTER_PASS_HASH` - akun admin platform (master). Jika `MASTER_PASS_HASH` kosong, aplikasi memakai `ADMIN_PASS_HASH`; jika keduanya kosong, memakai `MASTER_PASSWORD` (default `admin123`).
+   - `SAAS_NAME`, `SAAS_TAGLINE`, `SAAS_SUPPORT_EMAIL` - merek SaaS.
    - Google OAuth (opsional, lihat bagian di bawah).
    - Jam operasional, interval slot, dan hari kerja (default global; tiap bisnis dapat menimpanya di admin).
 3. Buat database:
@@ -208,11 +208,11 @@ Admin platform dapat menambah bisnis baru beserta akun pemiliknya, mengganti pak
 
 Modul master:
 
-- **Dashboard** — ringkasan bisnis, pengguna, booking, dan trial yang segera berakhir.
-- **Booking** — semua booking lintas bisnis, filter bisnis/status/tanggal, pembatalan, dan ekspor CSV.
-- **Laporan** — tren booking & pendaftaran 14 hari, distribusi paket, status bisnis, bisnis paling aktif, dan ekspor data.
-- **Log aktivitas** — jejak aksi master, pemilik bisnis, dan sistem (login, perubahan data, pembatalan booking).
-- **Pengaturan** — nama/tagline SaaS, email dukungan, dan masa trial. Nilai ini langsung dipakai landing page dan `/login`; nilai `.env` hanya default awal. Pendaftaran mandiri dinonaktifkan, bisnis baru dibuat dari menu **Bisnis**.
+- **Dashboard** - ringkasan bisnis, pengguna, booking, dan trial yang segera berakhir.
+- **Booking** - semua booking lintas bisnis, filter bisnis/status/tanggal, pembatalan, dan ekspor CSV.
+- **Laporan** - tren booking & pendaftaran 14 hari, distribusi paket, status bisnis, bisnis paling aktif, dan ekspor data.
+- **Log aktivitas** - jejak aksi master, pemilik bisnis, dan sistem (login, perubahan data, pembatalan booking).
+- **Pengaturan** - nama/tagline SaaS, email dukungan, dan masa trial. Nilai ini langsung dipakai landing page dan `/login`; nilai `.env` hanya default awal. Pendaftaran mandiri dinonaktifkan, bisnis baru dibuat dari menu **Bisnis**.
 
 ## Rute publik
 
@@ -243,7 +243,7 @@ Slug bisnis diatur admin saat membuat bisnis dan dapat dilihat di halaman **Peng
 3. Ubah teks, gambar, tautan, atau item daftar. Tombol **Simpan konten** menulis satu dokumen JSON untuk bisnis dan template tersebut.
 4. Perubahan langsung tampil di situs publik setelah disimpan. Tombol **Lihat halaman** membuka hasil render.
 
-Yang tidak bisa diubah dari panel: struktur HTML, class, CSS, JavaScript, manifest, dan daftar halaman. Jika butuh layout atau bagian baru, tambahkan field di `template.json` dan penanda `data-cms-*` di HTML template — lihat [`templates/README.md`](templates/README.md).
+Yang tidak bisa diubah dari panel: struktur HTML, class, CSS, JavaScript, manifest, dan daftar halaman. Jika butuh layout atau bagian baru, tambahkan field di `template.json` dan penanda `data-cms-*` di HTML template - lihat [`templates/README.md`](templates/README.md).
 
 ### Media
 - **Admin → Media** untuk mengunggah gambar.
@@ -257,7 +257,7 @@ Yang tidak bisa diubah dari panel: struktur HTML, class, CSS, JavaScript, manife
 
 ### Formulir umum
 
-Formulir umum adalah form yang disusun admin untuk halaman template — terpisah dari pertanyaan tambahan pada form booking.
+Formulir umum adalah form yang disusun admin untuk halaman template - terpisah dari pertanyaan tambahan pada form booking.
 
 1. Buka **Admin → Formulir → + Formulir baru**, isi nama, kunci, judul, deskripsi, label tombol, dan email notifikasi opsional.
 2. Di builder, tambahkan field (teks, email, telepon, angka, tautan, tanggal, waktu, dropdown, pilihan ganda, centang, persetujuan, judul bagian, teks penjelasan). Atur label, placeholder, teks bantuan, opsi, lebar, dan wajib/tidaknya. Urutan bisa diubah dengan drag & drop atau tombol ↑/↓.
@@ -305,11 +305,11 @@ php bin/export.php --out=dist --clean --business=nama-bisnis
 ```
 
 Opsi:
-- `--out=DIR` — folder output (default `dist`).
-- `--clean` — hapus isi folder output lebih dulu.
-- `--business=slug` — pilih bisnis yang diekspor (default: bisnis pertama).
-- `--booking-url=URL` — tujuan halaman booking di situs statis.
-- `--form-base=URL` — basis URL instance CMS live untuk submit formulir umum (mis. `https://app.contoh.com/b/nama-bisnis`). Tanpa opsi ini, form di HTML statis ditampilkan nonaktif.
+- `--out=DIR` - folder output (default `dist`).
+- `--clean` - hapus isi folder output lebih dulu.
+- `--business=slug` - pilih bisnis yang diekspor (default: bisnis pertama).
+- `--booking-url=URL` - tujuan halaman booking di situs statis.
+- `--form-base=URL` - basis URL instance CMS live untuk submit formulir umum (mis. `https://app.contoh.com/b/nama-bisnis`). Tanpa opsi ini, form di HTML statis ditampilkan nonaktif.
 
 Yang dihasilkan:
 - `index.html` dan `/{rute}/index.html` untuk semua halaman template.

@@ -1,6 +1,6 @@
 <?php
 /**
- * admin/booking-services.php — layanan di dalam satu tipe booking (book).
+ * admin/booking-services.php - layanan di dalam satu tipe booking (book).
  * Satu book bisa punya satu atau beberapa layanan dengan durasi berbeda.
  */
 declare(strict_types=1);

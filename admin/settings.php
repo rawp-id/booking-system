@@ -1,6 +1,6 @@
 <?php
 /**
- * admin/settings.php — pengaturan situs.
+ * admin/settings.php - pengaturan situs.
  */
 declare(strict_types=1);
 

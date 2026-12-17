@@ -1,6 +1,6 @@
 <?php
 /**
- * master/_init.php — bootstrap panel admin platform (master).
+ * master/_init.php - bootstrap panel admin platform (master).
  */
 declare(strict_types=1);
 

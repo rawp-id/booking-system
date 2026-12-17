@@ -1,6 +1,6 @@
 <?php
 /**
- * master/index.php — ringkasan seluruh platform.
+ * master/index.php - ringkasan seluruh platform.
  */
 declare(strict_types=1);
 

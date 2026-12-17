@@ -1,6 +1,6 @@
 <?php
 /**
- * master/users.php — daftar seluruh pengguna bisnis.
+ * master/users.php - daftar seluruh pengguna bisnis.
  */
 declare(strict_types=1);
 
@@ -88,7 +88,7 @@ require __DIR__ . '/_header.php';
                 <a href="business-edit.php?id=<?= (int)$u['business_id'] ?>" style="text-decoration:none"><?= h($u['business_name']) ?></a>
                 <div class="muted" style="font-size:12px">/b/<?= h($u['business_slug']) ?></div>
               <?php else: ?>
-                <span class="muted">—</span>
+                <span class="muted"> - </span>
               <?php endif; ?>
             </td>
             <td><?= masterBadge((string)$u['role']) ?></td>
