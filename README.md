@@ -75,7 +75,8 @@ Aplikasi **booking SaaS multi-bisnis** dalam PHP murni (tanpa Composer/framework
 │   └── Api.php           # payload JSON publik (dipakai API & export statis)
 ├── public/
 │   ├── index.php         # front controller situs publik (CMS + API)
-│   ├── landing.php       # landing page SaaS di root domain
+│   ├── landing.php       # landing page SaaS di root (dinamis dari pengaturan platform & paket)
+│   ├── landing/          # aset landing: styles.css (dilayani via /landing.css) + preview statis
 │   ├── signup.php        # halaman info: pendaftaran hanya lewat admin
 │   ├── login.php         # login pemilik dari domain utama
 │   ├── api.php           # endpoint JSON API publik (/api/v1)

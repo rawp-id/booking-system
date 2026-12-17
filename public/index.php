@@ -112,6 +112,19 @@ if (!$tenantResolved && ($route === 'booking' || $route === 'booking.php')) {
 
 /* ---------- Landing SaaS di root ---------- */
 if (!$tenantResolved) {
+    // Stylesheet landing: file statis dilayani lewat rute agar tetap bekerja
+    // baik DocumentRoot di root proyek maupun di public/.
+    if ($route === 'landing.css' || $route === 'landing/styles.css') {
+        $landingCss = __DIR__ . '/landing/styles.css';
+        if (is_file($landingCss)) {
+            header('Content-Type: text/css; charset=utf-8');
+            header('Cache-Control: public, max-age=86400');
+            header('X-Content-Type-Options: nosniff');
+            header('Content-Length: ' . (string)filesize($landingCss));
+            readfile($landingCss);
+            return;
+        }
+    }
     if ($route === '') {
         require __DIR__ . '/landing.php';
         return;
