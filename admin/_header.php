@@ -14,7 +14,7 @@ $__trialLeft = $__business ? App\Saas::trialDaysLeft($__business) : 0;
 $__publicUrl = App\Tenant::url('');
 $__user = currentUser();
 $__ownerName = trim((string)($__user['name'] ?? '')) ?: 'Admin';
-$__inMore = in_array($__nav, ['embed.php', 'services.php', 'booking-services.php', 'form-fields.php', 'calendar.php', 'settings.php'], true);
+$__isBooking = in_array($__nav, ['bookings.php', 'booking-view.php', 'services.php', 'booking-services.php', 'form-fields.php', 'embed.php'], true);
 if (!function_exists('adminActionIcon')) {
     function adminActionIcon(string $name): string
     {
@@ -147,6 +147,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;ba
 .nav-more summary svg{width:10px;height:10px;opacity:.8;transition:transform .15s ease}
 .nav-more[open] summary svg{transform:rotate(180deg)}
 .nav-more__panel{position:absolute;right:0;top:calc(100% + 12px);width:224px;background:rgba(32,31,39,.72);backdrop-filter:blur(26px) saturate(160%);-webkit-backdrop-filter:blur(26px) saturate(160%);border:1px solid rgba(255,255,255,.13);border-radius:14px;padding:8px;box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.10);z-index:30;display:grid;gap:1px}
+.nav-booking .nav-more__panel{left:0;right:auto;width:196px}
 .nav-more__item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:8px;font-size:12.5px;font-weight:500;color:#dad8e3}
 .nav-more__item:hover{background:rgba(255,255,255,.09);color:#fff}
 .nav-more__item.is-active{background:rgba(255,255,255,.14);color:#fff}
@@ -421,8 +422,7 @@ tr:hover td{background:rgba(255,255,255,.05)}
   .topnav{flex-wrap:wrap;gap:10px}
   .topnav::before{inset:0 -16px}
   .brand{font-size:18px}
-  .topnav__menu{order:3;width:100%;margin:0;overflow-x:auto;justify-content:flex-start;scrollbar-width:none}
-  .topnav__menu::-webkit-scrollbar{display:none}
+  .topnav__menu{order:3;width:100%;margin:0;overflow:visible;justify-content:space-between}
   .topnav__actions{margin-left:auto}
   .container{padding:0}
   .field-grid{grid-template-columns:1fr}
@@ -433,6 +433,7 @@ tr:hover td{background:rgba(255,255,255,.05)}
 }
 @media(max-width:640px){
   .page-head{gap:12px}
+  .topnav__link{padding:7px 8px;font-size:11px}
   .booking-tabs{display:grid;grid-template-columns:1fr 1fr;width:100%;border-radius:18px;gap:4px}
   .booking-tabs a{justify-content:flex-start;padding:9px 11px;font-size:11.5px}
   .image-field{gap:10px}
@@ -471,19 +472,17 @@ tr:hover td{background:rgba(255,255,255,.05)}
     <a class="brand" href="index.php" title="<?= h($__siteName) ?>"><?= h($__siteName) ?></a>
     <nav class="topnav__menu" aria-label="Navigasi utama">
       <a class="topnav__link <?= $__is(['index.php']) ?>" href="index.php"<?= $__nav === 'index.php' ? ' aria-current="page"' : '' ?>>Dashboard</a>
-      <a class="topnav__link <?= $__is(['bookings.php', 'booking-view.php']) ?>" href="bookings.php">Booking</a>
-      <a class="topnav__link <?= $__is(['content.php']) ?>" href="content.php">Konten</a>
-      <a class="topnav__link <?= $__is(['forms.php', 'form-builder.php', 'form-submissions.php']) ?>" href="forms.php">Formulir</a>
-      <details class="nav-more">
-        <summary class="topnav__link<?= $__inMore ? ' is-active' : '' ?>">Lainnya
+      <details class="nav-more nav-booking">
+        <summary class="topnav__link<?= $__isBooking ? ' is-active' : '' ?>">Booking
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
         </summary>
         <div class="nav-more__panel">
-          <a class="nav-more__item<?= $__nav === 'calendar.php' ? ' is-active' : '' ?>" href="calendar.php">Integrasi Google</a>
-          <a class="nav-more__item<?= in_array($__nav, ['services.php', 'booking-services.php', 'form-fields.php', 'embed.php'], true) ? ' is-active' : '' ?>" href="services.php">Tipe Booking</a>
-          <a class="nav-more__item<?= $__nav === 'settings.php' ? ' is-active' : '' ?>" href="settings.php">Pengaturan</a>
+          <a class="nav-more__item<?= $__is(['bookings.php', 'booking-view.php']) ? ' is-active' : '' ?>" href="bookings.php">Data Booking</a>
+          <a class="nav-more__item<?= $__is(['services.php', 'booking-services.php', 'form-fields.php', 'embed.php']) ? ' is-active' : '' ?>" href="services.php">Tipe Booking</a>
         </div>
       </details>
+      <a class="topnav__link <?= $__is(['content.php']) ?>" href="content.php">Konten</a>
+      <a class="topnav__link <?= $__is(['forms.php', 'form-builder.php', 'form-submissions.php']) ?>" href="forms.php">Formulir</a>
     </nav>
     <div class="topnav__actions">
       <a class="icon-circle" href="bookings.php" aria-label="Cari booking" title="Cari booking">
@@ -503,6 +502,10 @@ tr:hover td{background:rgba(255,255,255,.05)}
           <a class="avatar-menu__item" href="settings.php">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
             Pengaturan
+          </a>
+          <a class="avatar-menu__item" href="calendar.php">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            Integrasi Google
           </a>
           <a class="avatar-menu__item" href="<?= h($__publicUrl) ?>" target="_blank" rel="noopener">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg>

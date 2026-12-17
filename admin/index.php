@@ -283,6 +283,15 @@ button,input{font:inherit}
 .topnav__link{padding:8px 18px;border-radius:999px;font-size:12.5px;font-weight:500;color:#c7c5d0;white-space:nowrap;transition:background .15s ease,color .15s ease}
 .topnav__link:hover{color:#fff;background:rgba(255,255,255,.08)}
 .topnav__link.is-active{background:rgba(255,255,255,.14);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.20)}
+.nav-more{position:relative}
+.nav-more summary{list-style:none;display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+.nav-more summary::-webkit-details-marker{display:none}
+.nav-more summary svg{width:10px;height:10px;opacity:.8;transition:transform .15s ease}
+.nav-more[open] summary svg{transform:rotate(180deg)}
+.nav-more__panel{position:absolute;left:0;top:calc(100% + 12px);width:196px;background:rgba(32,31,39,.72);backdrop-filter:blur(26px) saturate(160%);-webkit-backdrop-filter:blur(26px) saturate(160%);border:1px solid rgba(255,255,255,.13);border-radius:14px;padding:8px;box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.10);z-index:30;display:grid;gap:1px}
+.nav-more__item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:8px;font-size:12.5px;font-weight:500;color:#dad8e3}
+.nav-more__item:hover{background:rgba(255,255,255,.09);color:#fff}
+.nav-more__item.is-active{background:rgba(255,255,255,.14);color:#fff}
 .topnav__actions{margin-left:auto;display:flex;align-items:center;gap:8px;flex:0 0 auto}
 .icon-circle{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.055);color:#dedce7;backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);transition:background .15s ease,border-color .15s ease,color .15s ease}
 .icon-circle:hover{background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.24);color:#fff}
@@ -499,8 +508,7 @@ button,input{font:inherit}
   .app{width:100%;max-width:none;min-height:100vh;padding:20px 18px 24px}
   .topnav{flex-wrap:wrap;gap:12px}
   .topnav::before{inset:0 -18px}
-  .topnav__menu{order:3;width:100%;margin:0;overflow-x:auto;justify-content:flex-start;scrollbar-width:none}
-  .topnav__menu::-webkit-scrollbar{display:none}
+  .topnav__menu{order:3;width:100%;margin:0;overflow:visible;justify-content:space-between}
   .topnav__actions{margin-left:auto}
   .hero__title{font-size:26px}
   .hero-stats{gap:22px}
@@ -549,7 +557,15 @@ button,input{font:inherit}
     <a class="brand" href="index.php" title="<?= h($siteName) ?>"><?= h($siteName) ?></a>
     <nav class="topnav__menu" aria-label="Navigasi utama">
       <a class="topnav__link is-active" href="index.php" aria-current="page">Dashboard</a>
-      <a class="topnav__link" href="bookings.php">Booking</a>
+      <details class="nav-more nav-booking">
+        <summary class="topnav__link">Booking
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <div class="nav-more__panel">
+          <a class="nav-more__item" href="bookings.php">Data Booking</a>
+          <a class="nav-more__item" href="services.php">Tipe Booking</a>
+        </div>
+      </details>
       <a class="topnav__link" href="content.php">Konten</a>
       <a class="topnav__link" href="forms.php">Formulir</a>
     </nav>
@@ -913,9 +929,15 @@ button,input{font:inherit}
     });
   }
   document.addEventListener('click', function (e) {
-    var menu = document.querySelector('.avatar-menu');
-    if (menu && menu.open && !e.target.closest('.avatar-menu')) {
-      menu.open = false;
+    document.querySelectorAll('details.avatar-menu, details.nav-more').forEach(function (menu) {
+      if (menu.open && !e.target.closest('details.avatar-menu, details.nav-more')) {
+        menu.open = false;
+      }
+    });
+    var item = e.target.closest('.nav-more__item');
+    if (item) {
+      var more = item.closest('details.nav-more');
+      if (more) more.open = false;
     }
   });
 })();

@@ -26,7 +26,7 @@
     syncNav();
   }
 
-  // Dropdowns (avatar + Lainnya) close on outside click
+  // Dropdowns (avatar + Booking) close on outside click
   document.addEventListener('click', function (e) {
     document.querySelectorAll('details.avatar-menu, details.nav-more').forEach(function (d) {
       if (d.open && !e.target.closest('details.avatar-menu, details.nav-more')) {
