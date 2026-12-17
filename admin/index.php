@@ -153,11 +153,11 @@ $seriesConfirmed = array_map(static fn(array $b): int => (int)$b['confirmed'], $
 $seriesCancelled = array_map(static fn(array $b): int => (int)$b['cancelled'], $bucketList);
 
 $chartW = 640;
-$chartH = 204;
+$chartH = 168;
 $padL = 42;
 $padR = 14;
-$padT = 36;
-$padB = 36;
+$padT = 32;
+$padB = 32;
 $plotW = $chartW - $padL - $padR;
 $plotH = $chartH - $padT - $padB;
 $maxRaw = max(array_merge($seriesConfirmed, $seriesCancelled, [0]));
@@ -324,7 +324,7 @@ button,input{font:inherit}
 /* Cards + layout */
 .card{position:relative;background:var(--card);border:1px solid #2e2d37;border-radius:20px;padding:18px}
 .card-title{margin:0;font-size:15px;font-weight:500;letter-spacing:-.01em;color:#f2f1f6}
-.mid-grid{display:grid;grid-template-columns:250px minmax(0,1fr) 250px;gap:18px;align-items:stretch}
+.mid-grid{display:grid;grid-template-columns:1.1fr 2fr .9fr;gap:18px;align-items:stretch}
 .bottom-grid{display:grid;grid-template-columns:1.5fr .72fr 1fr;gap:18px;align-items:stretch}
 
 .summary-card{padding:18px 16px 16px;display:flex;flex-direction:column;gap:11px;background:#232229}
@@ -440,10 +440,20 @@ button,input{font:inherit}
 .copy-toast{position:absolute;right:38px;top:-28px;padding:3px 8px;border-radius:999px;background:#fff;color:#17161c;font-size:9.5px;font-weight:700;white-space:nowrap;opacity:0;transform:translateY(4px);pointer-events:none;transition:opacity .15s ease,transform .15s ease}
 .copy-toast.is-show{opacity:1;transform:none}
 
+/* Fill the viewport height on desktop */
+@media(min-width:941px){
+  .app{justify-content:space-between}
+  .mid-grid,.bottom-grid{flex:1 1 auto;max-height:330px}
+  .chart-wrap{flex:1;display:flex;align-items:center;min-width:0}
+  .stats-card{justify-content:flex-start}
+  .bubbles{flex:0 0 auto;height:188px;margin:auto}
+  .recent-card{display:flex;flex-direction:column}
+  .recent-grid{flex:1;align-items:stretch}
+}
+
 /* Responsive */
 @media(max-width:1080px){
   .topnav__link{padding:8px 13px}
-  .mid-grid{grid-template-columns:220px minmax(0,1fr) 220px}
   .card-title{font-size:14px}
   .summary-card{padding:14px 12px;gap:8px}
   .summary-row{padding:8px 9px}
@@ -478,7 +488,7 @@ button,input{font:inherit}
   .quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:900px){
-  .app{width:100%;min-height:100vh;padding:20px 18px 24px}
+  .app{width:100%;max-width:none;min-height:100vh;padding:20px 18px 24px}
   .topnav{flex-wrap:wrap;gap:12px}
   .topnav__menu{order:3;width:100%;margin:0;overflow-x:auto;justify-content:flex-start;scrollbar-width:none}
   .topnav__menu::-webkit-scrollbar{display:none}
@@ -671,12 +681,12 @@ button,input{font:inherit}
               $tickVal = (int)round($maxVal * (4 - $t) / 4);
               $ty = $padT + ($plotH * $t / 4) + 3;
             ?>
-            <text x="<?= $padL - 8 ?>" y="<?= number_format($ty, 2, '.', '') ?>" text-anchor="end" fill="#9694a4" font-size="12" font-family="DM Sans, sans-serif"><?= $tickVal ?></text>
+            <text x="<?= $padL - 8 ?>" y="<?= number_format($ty, 2, '.', '') ?>" text-anchor="end" fill="#9694a4" font-size="10" font-family="DM Sans, sans-serif"><?= $tickVal ?></text>
           <?php endfor; ?>
           <path d="<?= h($cancelledPath) ?>" fill="none" stroke="#e83b81" stroke-width="2" stroke-linecap="round"/>
           <path d="<?= h($confirmedPath) ?>" fill="none" stroke="#5a6cff" stroke-width="2" stroke-linecap="round"/>
           <?php if (!$hasChartData): ?>
-            <text x="<?= $padL + $plotW / 2 ?>" y="<?= $padT + $plotH / 2 ?>" text-anchor="middle" fill="#8f8d9c" font-size="12" font-family="DM Sans, sans-serif">Belum ada booking pada rentang ini</text>
+            <text x="<?= $padL + $plotW / 2 ?>" y="<?= $padT + $plotH / 2 ?>" text-anchor="middle" fill="#8f8d9c" font-size="10" font-family="DM Sans, sans-serif">Belum ada booking pada rentang ini</text>
           <?php endif; ?>
           <?php if ($hasChartData && $peakValue > 0 && isset($bucketList[$peakIndex])): ?>
             <?php
@@ -690,8 +700,8 @@ button,input{font:inherit}
               }
             ?>
             <rect x="<?= number_format($tipX, 2, '.', '') ?>" y="<?= number_format($tipY, 2, '.', '') ?>" width="<?= $tipW ?>" height="<?= $tipH ?>" rx="9" fill="#3d3b47" stroke="#565366" stroke-width="1"/>
-            <text x="<?= number_format($tipX + 10, 2, '.', '') ?>" y="<?= number_format($tipY + 16, 2, '.', '') ?>" fill="#f1eff7" font-size="11.5" font-weight="600" font-family="DM Sans, sans-serif"><?= h((string)$bucketList[$peakIndex]['full']) ?></text>
-            <text x="<?= number_format($tipX + 10, 2, '.', '') ?>" y="<?= number_format($tipY + 31, 2, '.', '') ?>" fill="#d6d4e0" font-size="11.5" font-family="DM Sans, sans-serif"><?= (int)$peakValue ?> booking</text>
+            <text x="<?= number_format($tipX + 10, 2, '.', '') ?>" y="<?= number_format($tipY + 16, 2, '.', '') ?>" fill="#f1eff7" font-size="8.5" font-weight="600" font-family="DM Sans, sans-serif"><?= h((string)$bucketList[$peakIndex]['full']) ?></text>
+            <text x="<?= number_format($tipX + 10, 2, '.', '') ?>" y="<?= number_format($tipY + 31, 2, '.', '') ?>" fill="#d6d4e0" font-size="8.5" font-family="DM Sans, sans-serif"><?= (int)$peakValue ?> booking</text>
             <circle cx="<?= number_format($peakX, 2, '.', '') ?>" cy="<?= number_format($peakY, 2, '.', '') ?>" r="8" fill="#ffffff2e"/>
             <circle cx="<?= number_format($peakX, 2, '.', '') ?>" cy="<?= number_format($peakY, 2, '.', '') ?>" r="4.5" fill="#5a6cff" stroke="#fff" stroke-width="1.5"/>
           <?php endif; ?>
@@ -700,7 +710,7 @@ button,input{font:inherit}
               [$tickX] = $pointFor($tickIndex, 0);
               $tickLabel = (string)($bucketList[$tickIndex]['short'] ?? '');
             ?>
-            <text x="<?= number_format($tickX, 2, '.', '') ?>" y="<?= $chartH - 10 ?>" text-anchor="middle" fill="#9694a4" font-size="12" font-family="DM Sans, sans-serif"><?= h($tickLabel) ?></text>
+            <text x="<?= number_format($tickX, 2, '.', '') ?>" y="<?= $chartH - 10 ?>" text-anchor="middle" fill="#9694a4" font-size="9" font-family="DM Sans, sans-serif"><?= h($tickLabel) ?></text>
           <?php endforeach; ?>
         </svg>
       </div>
