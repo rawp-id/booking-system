@@ -132,7 +132,9 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;ba
 .app{width:100%;min-height:100vh;display:flex;flex-direction:column;gap:18px;padding:22px 26px 18px;position:relative}
 
 /* Top navigation */
-.topnav{display:flex;align-items:center;gap:16px;position:relative;z-index:20}
+.topnav{display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:40;padding:10px 0;margin:-10px 0}
+.topnav::before{content:"";position:absolute;inset:0 -26px;z-index:-1;background:rgba(21,21,25,.82);backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);border-bottom:1px solid rgba(255,255,255,.09);opacity:0;transition:opacity .18s ease;pointer-events:none}
+.topnav.is-stuck::before{opacity:1}
 .brand{flex:0 0 auto;max-width:230px;font-size:20px;font-weight:700;letter-spacing:-.03em;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brand:hover{opacity:.86}
 .topnav__menu{margin:0 auto;display:flex;align-items:center;gap:2px;padding:4px;background:rgba(38,37,47,.5);border:1px solid rgba(255,255,255,.11);border-radius:999px;backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 12px 34px rgba(0,0,0,.32)}
@@ -417,6 +419,7 @@ tr:hover td{background:rgba(255,255,255,.05)}
 @media(max-width:900px){
   .app{padding:18px 16px 22px}
   .topnav{flex-wrap:wrap;gap:10px}
+  .topnav::before{inset:0 -16px}
   .brand{font-size:18px}
   .topnav__menu{order:3;width:100%;margin:0;overflow-x:auto;justify-content:flex-start;scrollbar-width:none}
   .topnav__menu::-webkit-scrollbar{display:none}

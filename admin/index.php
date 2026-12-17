@@ -274,7 +274,9 @@ button,input{font:inherit}
 }
 
 /* Top navigation */
-.topnav{display:flex;align-items:center;gap:18px;position:relative;z-index:10}
+.topnav{display:flex;align-items:center;gap:18px;position:sticky;top:0;z-index:40;padding:10px 0;margin:-10px 0}
+.topnav::before{content:"";position:absolute;inset:0 -30px;z-index:-1;background:rgba(21,21,25,.82);backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);border-bottom:1px solid rgba(255,255,255,.09);opacity:0;transition:opacity .18s ease;pointer-events:none}
+.topnav.is-stuck::before{opacity:1}
 .brand{flex:0 0 auto;max-width:230px;font-size:20px;font-weight:700;letter-spacing:-.03em;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brand:hover{opacity:.86}
 .topnav__menu{margin:0 auto;display:flex;align-items:center;gap:2px;padding:4px;background:rgba(38,37,47,.5);border:1px solid rgba(255,255,255,.11);border-radius:999px;backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 12px 34px rgba(0,0,0,.32)}
@@ -496,6 +498,7 @@ button,input{font:inherit}
 @media(max-width:900px){
   .app{width:100%;max-width:none;min-height:100vh;padding:20px 18px 24px}
   .topnav{flex-wrap:wrap;gap:12px}
+  .topnav::before{inset:0 -18px}
   .topnav__menu{order:3;width:100%;margin:0;overflow-x:auto;justify-content:flex-start;scrollbar-width:none}
   .topnav__menu::-webkit-scrollbar{display:none}
   .topnav__actions{margin-left:auto}
@@ -520,6 +523,7 @@ button,input{font:inherit}
 }
 @media(max-width:430px){
   .app{padding:16px 14px 20px}
+  .topnav::before{inset:0 -14px}
   .hero__title{font-size:23px}
   .big-stat__num{font-size:34px}
   .hero-stats{gap:10px}
@@ -877,6 +881,16 @@ button,input{font:inherit}
 </div>
 <script>
 (function () {
+  // Sticky navbar: show glass bar once the page is scrolled
+  var topNav = document.querySelector('.topnav');
+  if (topNav) {
+    var syncNav = function () {
+      topNav.classList.toggle('is-stuck', topNav.getBoundingClientRect().top <= 0.5);
+    };
+    window.addEventListener('scroll', syncNav, { passive: true });
+    window.addEventListener('resize', syncNav);
+    syncNav();
+  }
   var copyBtn = document.getElementById('copyBooking');
   var urlInput = document.getElementById('bookingUrl');
   var toast = document.getElementById('copyToast');

@@ -15,6 +15,17 @@
 </dialog>
 <script>
 (function () {
+  // Sticky navbar: show glass bar once the page is scrolled
+  var topNav = document.querySelector('.topnav');
+  if (topNav) {
+    var syncNav = function () {
+      topNav.classList.toggle('is-stuck', topNav.getBoundingClientRect().top <= 0.5);
+    };
+    window.addEventListener('scroll', syncNav, { passive: true });
+    window.addEventListener('resize', syncNav);
+    syncNav();
+  }
+
   // Dropdowns (avatar + Lainnya) close on outside click
   document.addEventListener('click', function (e) {
     document.querySelectorAll('details.avatar-menu, details.nav-more').forEach(function (d) {
