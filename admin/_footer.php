@@ -1,8 +1,5 @@
-    </div>
-    <footer style="margin-top:8px;padding:8px 24px 32px;color:var(--muted);font-size:12px;text-align:center">
-      <?= h($__siteName ?? 'CMS') ?> · CMS + Booking · PHP + SQLite
-    </footer>
-  </div>
+  </main>
+  <footer class="appfoot"><?= h($__siteName ?? 'CMS') ?> · CMS + Booking · PHP + SQLite</footer>
 </div>
 <dialog id="confirmDialog" class="confirm-dialog" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
   <form method="dialog">
@@ -18,18 +15,25 @@
 </dialog>
 <script>
 (function () {
-  var sidebar = document.getElementById('sidebar');
-  var toggle = document.getElementById('sidebarToggle');
-  var backdrop = document.getElementById('sidebarBackdrop');
-  function closeSidebar() {
-    if (sidebar) sidebar.classList.remove('is-open');
-    if (backdrop) backdrop.classList.remove('is-open');
-  }
-  if (toggle) toggle.addEventListener('click', function () {
-    sidebar.classList.toggle('is-open');
-    backdrop.classList.toggle('is-open');
+  // Dropdowns (avatar + Lainnya) close on outside click
+  document.addEventListener('click', function (e) {
+    document.querySelectorAll('details.avatar-menu, details.nav-more').forEach(function (d) {
+      if (d.open && !e.target.closest('details.avatar-menu, details.nav-more')) {
+        d.open = false;
+      }
+    });
+    var item = e.target.closest('.nav-more__item');
+    if (item) {
+      var more = item.closest('details.nav-more');
+      if (more) more.open = false;
+    }
   });
-  if (backdrop) backdrop.addEventListener('click', closeSidebar);
+  document.addEventListener('click', function (e) {
+    if (e.target.closest('.avatar-menu__item')) {
+      var menu = e.target.closest('details.avatar-menu');
+      if (menu) menu.open = false;
+    }
+  });
 
   // Media picker
   var modal = document.getElementById('mediaModal');

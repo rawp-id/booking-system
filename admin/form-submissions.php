@@ -159,7 +159,7 @@ require __DIR__ . '/_header.php';
         <?php foreach ($detailData as $item): ?>
           <div class="field field--full">
             <div class="field__label"><?= h($item['label'] ?? '') ?></div>
-            <div style="padding:10px 12px;background:#f7f8f9;border:1px solid var(--line);border-radius:9px;line-height:1.6;white-space:pre-wrap"><?= nl2br(h((string)($item['value'] ?? ''))) ?></div>
+            <div style="padding:10px 12px;background:#1c1b22;border:1px solid var(--line);border-radius:10px;line-height:1.6;white-space:pre-wrap"><?= nl2br(h((string)($item['value'] ?? ''))) ?></div>
           </div>
         <?php endforeach; ?>
       </div>

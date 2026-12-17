@@ -92,7 +92,7 @@ require __DIR__ . '/_header.php';
 
         <div class="field" style="margin-top:16px">
           <label class="field__label" for="code-<?= h($embed['uid']) ?>">Kode embed — kalender booking</label>
-          <textarea id="code-<?= h($embed['uid']) ?>" readonly rows="9" style="font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;background:#f8fafc"><?= h($embed['snippet']) ?></textarea>
+          <textarea id="code-<?= h($embed['uid']) ?>" readonly rows="9" style="font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;background:#1a191f"><?= h($embed['snippet']) ?></textarea>
           <div class="field__hint">Pengunjung memilih tanggal dan jam, lalu mengisi formulir. Jangan ubah atribut <code>src</code>.</div>
         </div>
 
@@ -110,7 +110,7 @@ require __DIR__ . '/_header.php';
 
         <div class="field" style="margin-top:16px">
           <label class="field__label" for="code-<?= h($embed['uid']) ?>-form">Kode embed — form only (tanpa kalender)</label>
-          <textarea id="code-<?= h($embed['uid']) ?>-form" readonly rows="9" style="font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;background:#f8fafc"><?= h($embed['form_snippet']) ?></textarea>
+          <textarea id="code-<?= h($embed['uid']) ?>-form" readonly rows="9" style="font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;background:#1a191f"><?= h($embed['form_snippet']) ?></textarea>
           <div class="field__hint">Pengunjung hanya mengisi formulir tanpa memilih jadwal. Permintaan masuk ke Data Booking dengan status <strong>Menunggu</strong>, lalu admin menghubungi pelanggan.</div>
         </div>
 

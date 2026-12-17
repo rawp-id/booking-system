@@ -180,7 +180,7 @@ function contentRenderRepeater(array $field, string $name, mixed $items, string 
     $min = isset($field['min']) ? (int)$field['min'] : 0;
     $max = isset($field['max']) ? (int)$field['max'] : 0;
 
-    $html = '<div class="card" style="box-shadow:none;background:#fbfcfd">';
+    $html = '<div class="card" style="box-shadow:none;background:#1c1b22">';
     $html .= '<div class="repeater" data-repeater>';
     $html .= '<div class="repeater__head"><div><strong>' . h($label) . '</strong>';
     $html .= '<div class="help" style="margin-top:2px">' . count($items) . ' item';

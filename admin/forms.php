@@ -216,7 +216,7 @@ require __DIR__ . '/_header.php';
   <div class="panel__head"><h3>Cara memasang di template</h3></div>
   <div class="panel__body">
     <p class="muted" style="margin:0 0 8px">Tempelkan penanda berikut di HTML template pada posisi formulir ingin tampil:</p>
-    <pre style="margin:0;padding:12px 14px;background:#f6f7f8;border:1px solid var(--line);border-radius:10px;overflow:auto"><code>&lt;div data-cms-form="kunci-form"&gt;&lt;/div&gt;</code></pre>
+    <pre style="margin:0;padding:12px 14px;background:#1a191f;border:1px solid var(--line);border-radius:10px;overflow:auto"><code>&lt;div data-cms-form="kunci-form"&gt;&lt;/div&gt;</code></pre>
     <p class="field__hint" style="margin-top:8px">Tanpa nilai, penanda akan memakai formulir aktif pertama. Formulir hanya tampil jika statusnya aktif dan sudah punya field.</p>
   </div>
 </section>
