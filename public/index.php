@@ -63,7 +63,7 @@ if ($route === 'login') {
 }
 if ($route === 'logout') {
     Auth::logout();
-    header('Location: /');
+    header('Location: /login');
     exit;
 }
 

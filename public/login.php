@@ -17,6 +17,11 @@ if (empty($_SESSION['login_csrf'])) {
 }
 
 $error = '';
+if (isset($_GET['error'])) {
+    $error = $_GET['error'] === 'suspended'
+        ? 'Akun bisnis sedang dinonaktifkan. Hubungi dukungan.'
+        : 'Bisnis untuk akun ini tidak ditemukan.';
+}
 $identifier = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $identifier = trim((string)($_POST['identifier'] ?? ''));

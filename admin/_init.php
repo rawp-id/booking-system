@@ -181,12 +181,12 @@ if (!function_exists('requireAdmin')) {
         $business = Tenant::setById((int)$user['business_id']);
         if (!$business) {
             Auth::logout();
-            header('Location: login.php?error=business');
+            header('Location: /login?error=business');
             exit;
         }
         if (($business['status'] ?? '') !== 'active') {
             Auth::logout();
-            header('Location: login.php?error=suspended');
+            header('Location: /login?error=suspended');
             exit;
         }
         Cms::install();

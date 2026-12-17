@@ -33,5 +33,5 @@ if ($user) {
 }
 
 Auth::logout();
-header('Location: login.php');
+header('Location: /login');
 exit;
