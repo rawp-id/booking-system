@@ -103,6 +103,72 @@ if (!function_exists('currentBusiness')) {
     }
 }
 
+if (!function_exists('adminUploadedImage')) {
+    /** Simpan gambar yang diunggah langsung dari form dan kembalikan path publiknya. */
+    function adminUploadedImage(array $file): string
+    {
+        $id = App\Cms::addMedia($file);
+        $item = App\Cms::mediaItem($id);
+        if (!$item) {
+            throw new RuntimeException('Gagal menyimpan gambar upload.');
+        }
+        return 'uploads/' . $item['filename'];
+    }
+}
+
+if (!function_exists('adminCollectUploads')) {
+    /** Ratakan $_FILES bersarang menjadi daftar ['path' => [...], 'file' => [...]] . */
+    function adminCollectUploads(array $node, array $path = []): array
+    {
+        if (!isset($node['name'])) {
+            return [];
+        }
+        if (!is_array($node['name'])) {
+            $error = (int)($node['error'] ?? UPLOAD_ERR_NO_FILE);
+            if ($error === UPLOAD_ERR_NO_FILE) {
+                return [];
+            }
+            if ($error !== UPLOAD_ERR_OK) {
+                throw new RuntimeException('Upload gambar gagal (kode ' . $error . ').');
+            }
+            return [[
+                'path' => $path,
+                'file' => [
+                    'name' => (string)$node['name'],
+                    'type' => (string)($node['type'] ?? ''),
+                    'tmp_name' => (string)($node['tmp_name'] ?? ''),
+                    'error' => $error,
+                    'size' => (int)($node['size'] ?? 0),
+                ],
+            ]];
+        }
+        $out = [];
+        foreach (array_keys($node['name']) as $key) {
+            $child = [];
+            foreach (['name', 'type', 'tmp_name', 'error', 'size'] as $prop) {
+                $child[$prop] = $node[$prop][$key] ?? null;
+            }
+            $out = array_merge($out, adminCollectUploads($child, array_merge($path, [(string)$key])));
+        }
+        return $out;
+    }
+}
+
+if (!function_exists('adminSetNested')) {
+    function adminSetNested(array &$target, array $path, mixed $value): void
+    {
+        $ref = &$target;
+        foreach ($path as $key) {
+            if (!isset($ref[$key]) || !is_array($ref[$key])) {
+                $ref[$key] = [];
+            }
+            $ref = &$ref[$key];
+        }
+        $ref = $value;
+        unset($ref);
+    }
+}
+
 if (!function_exists('requireAdmin')) {
     function requireAdmin(): void
     {

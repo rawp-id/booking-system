@@ -21,6 +21,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($requestedTemplate !== '' && !Templates::exists($requestedTemplate)) {
                 throw new RuntimeException('Template yang dipilih tidak ditemukan.');
             }
+            if (!empty($_FILES['uploads'])) {
+                foreach (adminCollectUploads($_FILES['uploads']) as $upload) {
+                    $imageKey = $upload['path'][0] ?? '';
+                    if (count($upload['path']) === 1 && in_array($imageKey, ['logo', 'favicon', 'og_image'], true)) {
+                        $_POST[$imageKey] = adminUploadedImage($upload['file']);
+                    }
+                }
+            }
             Cms::saveSettings($_POST);
             Saas::updateBusiness(Tenant::id(), [
                 'name' => (string)($_POST['site_name'] ?? ''),
@@ -69,7 +77,7 @@ require __DIR__ . '/_header.php';
 <?php if ($notice): ?><div class="alert ok"><?= h($notice) ?></div><?php endif; ?>
 <?php if ($error): ?><div class="alert err"><?= h($error) ?></div><?php endif; ?>
 
-<form method="post">
+<form method="post" enctype="multipart/form-data">
   <?= adminCsrfInput() ?>
 
   <div class="two-col">
@@ -89,18 +97,12 @@ require __DIR__ . '/_header.php';
       </div>
       <div class="field" style="margin-bottom:12px">
         <label for="logo">Logo</label>
-        <div class="media-field">
-          <input id="logo" name="logo" value="<?= h($s['logo']) ?>" placeholder="uploads/logo.png">
-          <button type="button" class="btn small icon" data-media-open="logo" title="Pilih logo" aria-label="Pilih logo"><?= adminActionIcon('image') ?></button>
-        </div>
+        <?= adminImageField('logo', 'logo', (string)$s['logo'], 'uploads[logo]') ?>
         <div class="help">Kosongkan untuk memakai nama situs sebagai logo teks.</div>
       </div>
       <div class="field" style="margin-bottom:12px">
         <label for="favicon">Favicon</label>
-        <div class="media-field">
-          <input id="favicon" name="favicon" value="<?= h($s['favicon']) ?>" placeholder="uploads/favicon.png">
-          <button type="button" class="btn small icon" data-media-open="favicon" title="Pilih favicon" aria-label="Pilih favicon"><?= adminActionIcon('image') ?></button>
-        </div>
+        <?= adminImageField('favicon', 'favicon', (string)$s['favicon'], 'uploads[favicon]') ?>
       </div>
       <div class="field">
         <label for="primaryColor">Warna utama</label>
@@ -309,10 +311,7 @@ require __DIR__ . '/_header.php';
       </div>
       <div class="field span-2">
         <label for="ogImage">Gambar OG default</label>
-        <div class="media-field">
-          <input id="ogImage" name="og_image" value="<?= h($s['og_image']) ?>" placeholder="uploads/og.jpg">
-          <button type="button" class="btn small icon" data-media-open="ogImage" title="Pilih gambar OG" aria-label="Pilih gambar OG"><?= adminActionIcon('image') ?></button>
-        </div>
+        <?= adminImageField('ogImage', 'og_image', (string)$s['og_image'], 'uploads[og_image]') ?>
       </div>
     </div>
   </div>

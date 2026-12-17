@@ -43,6 +43,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             $content = TemplateContent::load(Tenant::id(), $templateId);
             $input = is_array($_POST['cms'] ?? null) ? $_POST['cms'] : [];
+            if (!empty($_FILES['cms_uploads'])) {
+                foreach (adminCollectUploads($_FILES['cms_uploads']) as $upload) {
+                    adminSetNested($input, $upload['path'], adminUploadedImage($upload['file']));
+                }
+            }
             if ($view === 'site') {
                 $incoming = is_array($input['site'] ?? null) ? $input['site'] : [];
                 $content['site'] = array_replace(is_array($content['site'] ?? null) ? $content['site'] : [], $incoming);
@@ -143,14 +148,8 @@ function contentRenderField(array $field, string $name, mixed $value, string $vi
             $html .= '<label class="checkbox-row" style="font-weight:500"><input type="hidden" name="' . h($inputName) . '" value="0"><input type="checkbox" id="' . h($fid) . '" name="' . h($inputName) . '" value="1"' . (!empty($value) ? ' checked' : '') . '> ' . h($label) . '</label>';
             break;
         case 'image':
-            $preview = contentAssetUrl($valueString);
-            $html .= '<div class="media-field">';
-            $html .= '<input id="' . h($fid) . '" name="' . h($inputName) . '" value="' . h($valueString) . '" placeholder="assets/img/foto.webp">';
-            $html .= '<button type="button" class="btn small icon" data-media-open="' . h($fid) . '" title="Pilih gambar" aria-label="Pilih gambar">' . adminActionIcon('image') . '</button>';
-            $html .= '</div>';
-            if ($preview !== '') {
-                $html .= '<div style="margin-top:8px"><img src="' . h($preview) . '" alt="" style="max-width:220px;max-height:130px;border-radius:8px;border:1px solid var(--line)"></div>';
-            }
+            $uploadName = preg_replace('/^cms/', 'cms_uploads', $inputName, 1) ?? $inputName;
+            $html .= adminImageField($fid, $inputName, $valueString, $uploadName, contentAssetUrl($valueString));
             break;
         default:
             $inputType = match ($type) {
@@ -260,7 +259,7 @@ require __DIR__ . '/_header.php';
   <?php endforeach; ?>
 </nav>
 
-<form method="post" class="builder" style="grid-template-columns:minmax(0,1fr)">
+<form method="post" enctype="multipart/form-data" class="builder" style="grid-template-columns:minmax(0,1fr)">
   <?= adminCsrfInput() ?>
   <div class="builder__main">
     <?php foreach ($sections as $sectionId => $section): ?>

@@ -32,7 +32,6 @@ $totalToday = Db::count(
 );
 $newSubmissions = Db::count('SELECT COUNT(*) FROM form_submissions WHERE business_id = :bid AND status = "new"', [':bid' => $bid]);
 $totalSubmissions = Db::count('SELECT COUNT(*) FROM form_submissions WHERE business_id = :bid', [':bid' => $bid]);
-$mediaCount = Db::count('SELECT COUNT(*) FROM media WHERE business_id = :bid', [':bid' => $bid]);
 
 $share = static fn(int $n): int => $totalAll > 0 ? (int)round($n / $totalAll * 100) : 0;
 $pctConfirmed = $share($totalConfirmed);
@@ -549,7 +548,6 @@ button,input{font:inherit}
       <a class="topnav__link" href="bookings.php">Booking</a>
       <a class="topnav__link" href="content.php">Konten</a>
       <a class="topnav__link" href="forms.php">Formulir</a>
-      <a class="topnav__link" href="media.php">Media</a>
     </nav>
     <div class="topnav__actions">
       <a class="icon-circle" href="bookings.php" aria-label="Cari booking" title="Cari booking">
@@ -858,12 +856,6 @@ button,input{font:inherit}
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
           </span>
           <span>Formulir</span>
-        </a>
-        <a class="quick-btn" href="media.php">
-          <span class="quick-btn__ico ico-blue" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
-          </span>
-          <span>Media (<?= (int)$mediaCount ?>)</span>
         </a>
         <a class="quick-btn" href="settings.php">
           <span class="quick-btn__ico ico-purple" aria-hidden="true">

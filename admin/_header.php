@@ -39,9 +39,52 @@ if (!function_exists('adminActionIcon')) {
             'down' => '<path d="m6 9 6 6 6-6"/>',
             'close' => '<path d="M18 6 6 18M6 6l12 12"/>',
             'image' => '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
+            'upload' => '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/>',
         ];
         $inner = $paths[$name] ?? $paths['check'];
         return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $inner . '</svg>';
+    }
+}
+if (!function_exists('adminImageUrl')) {
+    function adminImageUrl(?string $value): string
+    {
+        $value = trim((string)$value);
+        if ($value === '') {
+            return '';
+        }
+        if (preg_match('#^(https?:)?//#i', $value) || str_starts_with($value, '/') || preg_match('#^data:image/#i', $value)) {
+            return $value;
+        }
+        if (str_starts_with($value, 'uploads/')) {
+            return App\Cms::mediaUrl($value);
+        }
+        if (preg_match('~^b\d+/~', $value)) {
+            return App\Cms::mediaUrl('uploads/' . $value);
+        }
+        return App\Tenant::url($value);
+    }
+}
+if (!function_exists('adminImageField')) {
+    function adminImageField(string $id, string $name, string $value, string $uploadName, ?string $preview = null): string
+    {
+        $preview = $preview ?? adminImageUrl($value);
+        $hasPreview = $preview !== '';
+        $html = '<div class="image-field" data-image-field data-upload-base="' . h(App\Cms::publicBase() . '/uploads/') . '" data-site-base="' . h(App\Tenant::url('')) . '">';
+        $html .= '<div class="image-field__thumb" data-image-thumb>';
+        $html .= '<span class="image-field__placeholder" data-image-placeholder' . ($hasPreview ? ' hidden' : '') . '>' . adminActionIcon('image') . '</span>';
+        $html .= '<img' . ($hasPreview ? ' src="' . h($preview) . '"' : '') . ' alt="" data-image-preview' . ($hasPreview ? '' : ' hidden') . '>';
+        $html .= '</div>';
+        $html .= '<div class="image-field__control">';
+        $html .= '<div class="image-field__line">';
+        $html .= '<input id="' . h($id) . '" name="' . h($name) . '" value="' . h($value) . '" placeholder="Tempel link gambar atau upload" autocomplete="off" data-image-url>';
+        $html .= '<label class="btn small image-field__upload" title="Upload gambar">' . adminActionIcon('upload') . '<span>Upload</span>';
+        $html .= '<input type="file" name="' . h($uploadName) . '" accept="image/jpeg,image/png,image/webp,image/gif" data-image-file>';
+        $html .= '</label>';
+        $html .= '</div>';
+        $html .= '<div class="image-field__hint">Tempel link gambar atau upload file (JPG, PNG, WEBP, GIF, maks. 5 MB).</div>';
+        $html .= '<div class="image-field__picked" data-image-picked hidden></div>';
+        $html .= '</div></div>';
+        return $html;
     }
 }
 ?>
@@ -304,9 +347,20 @@ tr:hover td{background:rgba(255,255,255,.05)}
 .field-grid .span-2{grid-column:1/-1}
 .field label{display:flex;gap:6px;align-items:center}
 .field .type-tag{font-size:9.5px;font-weight:700;color:#b1afbc;background:#2d2c36;padding:1px 5px;border-radius:4px;text-transform:uppercase;letter-spacing:.05em}
-.media-field{display:flex;gap:8px}
-.media-field input{flex:1}
-.media-field .btn{white-space:nowrap}
+.image-field{display:flex;gap:12px;align-items:flex-start}
+.image-field__thumb{flex:0 0 84px;width:84px;height:84px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);display:grid;place-items:center;overflow:hidden;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.image-field__thumb [hidden]{display:none!important}
+.image-field__thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.image-field__placeholder{color:var(--muted);display:grid;place-items:center;opacity:.7}
+.image-field__placeholder svg{width:22px;height:22px}
+.image-field__control{flex:1;min-width:0;display:grid;gap:6px}
+.image-field__line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.image-field__line>input:not([type=file]){min-width:0;width:100%}
+.image-field__upload{position:relative;overflow:hidden;cursor:pointer;margin:0;flex:0 0 auto}
+.image-field__upload input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;padding:0;border:0;background:transparent;box-shadow:none;cursor:pointer;font-size:0}
+.image-field__upload svg{width:13px;height:13px}
+.image-field__hint{font-size:11px;line-height:1.45;color:var(--muted)}
+.image-field__picked{font-size:11px;line-height:1.45;color:#9fd3ff;overflow-wrap:anywhere}
 .repeater{margin-top:16px;border-top:1px dashed var(--line-strong);padding-top:14px}
 .repeater__head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .repeater__title{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
@@ -329,19 +383,6 @@ tr:hover td{background:rgba(255,255,255,.05)}
 .builder-tip{margin:8px 0 0;color:var(--muted);font-size:11.5px;line-height:1.5}
 .builder-snippet{margin:0;padding:11px 12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.05);overflow:auto;white-space:pre-wrap;word-break:break-word;font-size:11.5px;color:#d8d6e2}
 
-/* Media */
-.media-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}
-.media-card{border:1px solid rgba(255,255,255,.09);border-radius:14px;overflow:hidden;background:rgba(255,255,255,.04);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
-.media-card__thumb{aspect-ratio:4/3;background:rgba(255,255,255,.05);display:grid;place-items:center;overflow:hidden}
-.media-card__thumb img{width:100%;height:100%;object-fit:cover}
-.media-card__body{padding:11px}
-.media-card__name{font-size:12px;font-weight:600;word-break:break-all;color:#f2f1f6}
-.media-card__meta{font-size:11px;color:var(--muted);margin:2px 0 8px}
-.media-card__actions{display:flex;gap:6px;flex-wrap:wrap}
-.copy-input{font-size:11px;padding:6px 8px}
-.upload-box{border:2px dashed rgba(255,255,255,.16);border-radius:14px;padding:22px;text-align:center;background:rgba(255,255,255,.03)}
-.upload-box input[type=file]{max-width:100%}
-
 /* Dialogs & modals */
 .confirm-dialog{border:1px solid rgba(255,255,255,.13);border-radius:18px;padding:0;width:min(440px,calc(100% - 32px));background:rgba(34,33,41,.78);backdrop-filter:blur(28px) saturate(160%);-webkit-backdrop-filter:blur(28px) saturate(160%);color:var(--text);box-shadow:0 28px 80px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.12)}
 .confirm-dialog::backdrop{background:#050508cc}
@@ -357,10 +398,6 @@ tr:hover td{background:rgba(255,255,255,.05)}
 .modal__head .icon-btn{margin-left:auto}
 .modal__body{padding:18px;overflow:auto}
 .modal__foot{padding:12px 18px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}
-.pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
-.pick-item{border:1px solid rgba(255,255,255,.10);border-radius:11px;overflow:hidden;background:rgba(255,255,255,.05);cursor:pointer;padding:0;aspect-ratio:4/3}
-.pick-item:hover{border-color:#8fb4ff;outline:2px solid rgba(122,167,255,.35)}
-.pick-item img{width:100%;height:100%;object-fit:cover;display:block}
 
 /* Settings / details */
 .settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
@@ -395,6 +432,8 @@ tr:hover td{background:rgba(255,255,255,.05)}
   .page-head{gap:12px}
   .booking-tabs{display:grid;grid-template-columns:1fr 1fr;width:100%;border-radius:18px;gap:4px}
   .booking-tabs a{justify-content:flex-start;padding:9px 11px;font-size:11.5px}
+  .image-field{gap:10px}
+  .image-field__thumb{flex-basis:64px;width:64px;height:64px}
   .panel__head{padding:13px 14px}
   .panel__body{padding:14px}
   .panel__foot{padding:12px 14px}
@@ -432,7 +471,6 @@ tr:hover td{background:rgba(255,255,255,.05)}
       <a class="topnav__link <?= $__is(['bookings.php', 'booking-view.php']) ?>" href="bookings.php">Booking</a>
       <a class="topnav__link <?= $__is(['content.php']) ?>" href="content.php">Konten</a>
       <a class="topnav__link <?= $__is(['forms.php', 'form-builder.php', 'form-submissions.php']) ?>" href="forms.php">Formulir</a>
-      <a class="topnav__link <?= $__is(['media.php']) ?>" href="media.php">Media</a>
       <details class="nav-more">
         <summary class="topnav__link<?= $__inMore ? ' is-active' : '' ?>">Lainnya
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
@@ -480,30 +518,3 @@ tr:hover td{background:rgba(255,255,255,.05)}
     </div>
   </header>
   <main class="container">
-
-<div class="modal" id="mediaModal" hidden>
-  <div class="modal__panel" role="dialog" aria-modal="true" aria-label="Pilih media">
-    <div class="modal__head">
-      <strong>Pilih media</strong>
-      <button type="button" class="icon-btn" data-media-close aria-label="Tutup">×</button>
-    </div>
-    <div class="modal__body">
-      <?php $__media = App\Cms::media(); ?>
-      <?php if (!$__media): ?>
-        <div class="empty">Belum ada media. Unggah gambar terlebih dahulu di Media Library.</div>
-      <?php else: ?>
-        <div class="pick-grid">
-          <?php foreach ($__media as $__m): ?>
-            <button type="button" class="pick-item" data-media-pick="uploads/<?= h($__m['filename']) ?>" title="<?= h($__m['original_name']) ?>">
-              <img src="<?= h(App\Cms::mediaUrl('uploads/' . $__m['filename'])) ?>" alt="<?= h($__m['alt'] ?: $__m['original_name']) ?>" loading="lazy">
-            </button>
-          <?php endforeach; ?>
-        </div>
-      <?php endif; ?>
-    </div>
-    <div class="modal__foot">
-      <span class="muted">Klik gambar untuk memilih.</span>
-      <a class="btn small" href="media.php">Buka Media Library</a>
-    </div>
-  </div>
-</div>

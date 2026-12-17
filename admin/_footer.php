@@ -35,34 +35,57 @@
     }
   });
 
-  // Media picker
-  var modal = document.getElementById('mediaModal');
-  var activeInput = null;
-  document.addEventListener('click', function (e) {
-    var opener = e.target.closest('[data-media-open]');
-    if (opener && modal) {
-      var field = opener.closest('.media-field');
-      activeInput = field ? field.querySelector('input') : null;
-      modal.hidden = false;
-      return;
+  // Image fields: preview from link or selected upload
+  function imagePreviewSrc(field, value) {
+    value = (value || '').trim();
+    if (!value) return '';
+    if (/^(https?:)?\/\//i.test(value) || value.charAt(0) === '/' || /^data:image\//i.test(value)) return value;
+    var uploadBase = field.getAttribute('data-upload-base') || '';
+    var siteBase = field.getAttribute('data-site-base') || '';
+    if (value.indexOf('uploads/') === 0) return uploadBase + value.slice(8);
+    if (/^b\d+\//.test(value)) return uploadBase + value;
+    return siteBase + value;
+  }
+  function paintImagePreview(field, src) {
+    var img = field.querySelector('[data-image-preview]');
+    var placeholder = field.querySelector('[data-image-placeholder]');
+    if (!img) return;
+    if (src) {
+      img.src = src;
+      img.hidden = false;
+      if (placeholder) placeholder.hidden = true;
+    } else {
+      img.removeAttribute('src');
+      img.hidden = true;
+      if (placeholder) placeholder.hidden = false;
     }
-    var pick = e.target.closest('[data-media-pick]');
-    if (pick && activeInput) {
-      activeInput.value = pick.getAttribute('data-media-pick');
-      activeInput.dispatchEvent(new Event('input', { bubbles: true }));
-      modal.hidden = true;
-      activeInput = null;
-      return;
-    }
-    if (e.target.closest('[data-media-close]') || e.target === modal) {
-      modal.hidden = true;
-      activeInput = null;
-    }
+  }
+  document.addEventListener('input', function (e) {
+    var input = e.target.closest('[data-image-url]');
+    if (!input) return;
+    var field = input.closest('[data-image-field]');
+    if (field) paintImagePreview(field, imagePreviewSrc(field, input.value));
   });
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && modal && !modal.hidden) {
-      modal.hidden = true;
-      activeInput = null;
+  document.addEventListener('change', function (e) {
+    var fileInput = e.target.closest('[data-image-file]');
+    if (!fileInput) return;
+    var field = fileInput.closest('[data-image-field]');
+    if (!field) return;
+    var picked = field.querySelector('[data-image-picked]');
+    var file = fileInput.files && fileInput.files[0];
+    if (!file) {
+      if (picked) {
+        picked.hidden = true;
+        picked.textContent = '';
+      }
+      var urlInput = field.querySelector('[data-image-url]');
+      paintImagePreview(field, urlInput ? imagePreviewSrc(field, urlInput.value) : '');
+      return;
+    }
+    paintImagePreview(field, URL.createObjectURL(file));
+    if (picked) {
+      picked.hidden = false;
+      picked.textContent = 'Dipilih: ' + file.name + ' · tersimpan saat form disimpan';
     }
   });
 
