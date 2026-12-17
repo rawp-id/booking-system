@@ -253,7 +253,7 @@ body{
   min-height:100vh;margin:0;padding:0;color:var(--text);
   background:
     radial-gradient(1100px 620px at 6% -12%,rgba(26,118,251,.18),transparent 62%),
-    radial-gradient(920px 540px at 94% -8%,rgba(232,59,129,.13),transparent 60%),
+    radial-gradient(920px 540px at 94% -8%,rgba(90,108,255,.13),transparent 60%),
     radial-gradient(900px 640px at 50% 114%,rgba(66,77,248,.14),transparent 65%),
     var(--canvas);
   background-attachment:fixed;
@@ -322,11 +322,11 @@ button,input{font:inherit}
 .chip-group__label{padding-left:2px;font-size:11px;font-weight:500;color:#aaa8b6;white-space:nowrap}
 .chip{display:inline-flex;align-items:center;justify-content:center;min-width:68px;height:30px;padding:0 12px;border-radius:999px;font-size:11.5px;font-weight:700;letter-spacing:-.01em;transition:transform .15s ease,filter .15s ease}
 .chip:hover{filter:brightness(1.08);transform:translateY(-1px)}
-.chip--pink{background:var(--pink);color:#fff}
+.chip--blue{background:linear-gradient(180deg,#3b8dff,#1a76fb);color:#fff}
 .chip--white{background:#fff;color:#17161c}
 .chip--dark{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.12);color:#e9e7f0;box-shadow:inset 0 1px 0 rgba(255,255,255,.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .chip--hatch{background:repeating-linear-gradient(135deg,rgba(255,255,255,.12) 0 6px,rgba(255,255,255,.2) 6px 8px);color:#e9e7f0;border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
-.chip--pink{box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 18px rgba(232,59,129,.3)}
+.chip--blue{box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 18px rgba(26,118,251,.35)}
 .chip--white{box-shadow:inset 0 1px 0 #fff,0 6px 18px rgba(255,255,255,.12)}
 .hero-stats{display:flex;align-items:flex-end;gap:30px;flex-wrap:wrap}
 .big-stat{display:flex;flex-direction:column;gap:3px;min-width:92px}
@@ -354,7 +354,7 @@ button,input{font:inherit}
 .summary-row__dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto}
 .dot--blue{background:#4a8bff;box-shadow:0 0 0 3px #4a8bff1f}
 .dot--green{background:#31c36f;box-shadow:0 0 0 3px #31c36f1f}
-.dot--pink{background:#e83b81;box-shadow:0 0 0 3px #e83b811f}
+.dot--muted{background:#8e8c9e;box-shadow:0 0 0 3px #8e8c9e1f}
 .summary-row__label{flex:1;font-size:12px;font-weight:500;color:#e6e4ee}
 .summary-row__count{min-width:30px;height:24px;padding:0 8px;border-radius:999px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.10);display:inline-flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:600;color:#f0eff6;font-variant-numeric:tabular-nums}
 .summary-note{margin-top:auto;padding:2px 2px 0;display:flex;gap:8px;align-items:flex-start;color:#a7a5b3;font-size:10px;line-height:1.45}
@@ -365,7 +365,7 @@ button,input{font:inherit}
 .chart-legend span{display:inline-flex;align-items:center;gap:5px}
 .legend-dot{width:6px;height:6px;border-radius:50%;flex:0 0 auto}
 .legend-dot--blue{background:#5a6cff}
-.legend-dot--pink{background:var(--pink)}
+.legend-dot--muted{background:#8e8c9e}
 .segmented{display:flex;align-items:center;gap:2px;padding:3px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.11);border-radius:999px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
 .segmented a{padding:6px 13px;border-radius:999px;font-size:10.5px;font-weight:600;color:#b1afbc;white-space:nowrap;transition:background .15s ease,color .15s ease}
 .segmented a:hover{color:#fff}
@@ -409,7 +409,7 @@ button,input{font:inherit}
 .status-pill{display:inline-flex;align-items:center;justify-content:center;height:26px;padding:0 12px;border-radius:999px;font-size:10px;font-weight:700;letter-spacing:.01em;white-space:nowrap}
 .status-pill--confirmed{background:rgba(255,255,255,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#17161c;border:1px solid rgba(255,255,255,.7);box-shadow:inset 0 1px 0 #fff}
 .status-pill--pending{background:#4450fb;color:#fff}
-.status-pill--cancelled{background:var(--pink);color:#fff}
+.status-pill--cancelled{background:#6f6d7f;color:#fff}
 .booking-mini__meta{text-align:right;font-size:9.5px;line-height:1.4;color:#c4c2ce;font-variant-numeric:tabular-nums;flex:0 0 auto}
 .booking-mini__meta strong{display:block;font-size:10px;font-weight:600;letter-spacing:.02em;color:#e9e7f0}
 .booking-mini__desc{margin:0;min-height:49px;font-size:11px;line-height:1.5;font-weight:400;color:#eeecf3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
@@ -427,7 +427,7 @@ button,input{font:inherit}
 .bubble{position:absolute;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.1;color:#fff}
 .bubble strong{font-size:26px;font-weight:500;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 .bubble span{margin-top:3px;font-size:10px;font-weight:500;opacity:.93}
-.bubble--confirmed{width:150px;height:150px;left:2px;top:34px;z-index:3;background:radial-gradient(circle at 32% 22%,rgba(255,255,255,.38),transparent 48%),var(--pink);box-shadow:0 14px 34px rgba(232,59,129,.38),inset 0 1px 0 rgba(255,255,255,.45)}
+.bubble--confirmed{width:150px;height:150px;left:2px;top:34px;z-index:3;background:radial-gradient(circle at 32% 22%,rgba(255,255,255,.38),transparent 48%),linear-gradient(160deg,#3b8dff,#1a76fb);box-shadow:0 14px 34px rgba(26,118,251,.42),inset 0 1px 0 rgba(255,255,255,.45)}
 .bubble--confirmed strong{font-size:32px}
 .bubble--pending{width:118px;height:118px;right:0;bottom:0;z-index:2;background:radial-gradient(circle at 32% 22%,rgba(255,255,255,.36),transparent 48%),var(--indigo);box-shadow:0 14px 34px rgba(66,77,248,.38),inset 0 1px 0 rgba(255,255,255,.42)}
 .bubble--cancelled{width:92px;height:92px;right:12px;top:0;z-index:1;background:repeating-linear-gradient(135deg,rgba(255,255,255,.18) 0 2px,rgba(255,255,255,.07) 2px 4px),rgba(255,255,255,.05);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 10px 24px rgba(0,0,0,.3);color:#f1eff7}
@@ -444,7 +444,7 @@ button,input{font:inherit}
 .quick-btn__ico{width:26px;height:26px;flex:0 0 auto;border-radius:8px;display:grid;place-items:center}
 .quick-btn__ico svg{width:14px;height:14px}
 .ico-yellow{background:#ffd75e;color:#2a1f00}
-.ico-pink{background:#ff5ca8;color:#3a001c}
+.ico-sky{background:#67c5ff;color:#062843}
 .ico-blue{background:#7aa7ff;color:#0a2252}
 .ico-purple{background:#b79bff;color:#22104f}
 .quick-btn span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -610,7 +610,7 @@ button,input{font:inherit}
       <div class="chips" aria-label="Ringkasan status booking">
         <a class="chip-group" href="bookings.php?status=confirmed">
           <span class="chip-group__label">Terkonfirmasi</span>
-          <span class="chip chip--pink"><?= $pctConfirmed ?>%</span>
+          <span class="chip chip--blue"><?= $pctConfirmed ?>%</span>
         </a>
         <a class="chip-group" href="bookings.php?status=pending">
           <span class="chip-group__label">Menunggu</span>
@@ -676,7 +676,7 @@ button,input{font:inherit}
         <span class="summary-row__count"><?= (int)$totalConfirmed ?></span>
       </a>
       <a class="summary-row" href="bookings.php?status=cancelled">
-        <span class="summary-row__dot dot--pink" aria-hidden="true"></span>
+        <span class="summary-row__dot dot--muted" aria-hidden="true"></span>
         <span class="summary-row__label">Dibatalkan</span>
         <span class="summary-row__count"><?= (int)$totalCancelled ?></span>
       </a>
@@ -692,7 +692,7 @@ button,input{font:inherit}
           <h2 class="card-title" id="chartTitle">Frekuensi booking</h2>
           <div class="chart-legend" aria-hidden="true">
             <span><i class="legend-dot legend-dot--blue"></i>Terkonfirmasi</span>
-            <span><i class="legend-dot legend-dot--pink"></i>Dibatalkan</span>
+            <span><i class="legend-dot legend-dot--muted"></i>Dibatalkan</span>
           </div>
         </div>
         <nav class="segmented" aria-label="Rentang grafik">
@@ -714,7 +714,7 @@ button,input{font:inherit}
             ?>
             <text x="<?= $padL - 8 ?>" y="<?= number_format($ty, 2, '.', '') ?>" text-anchor="end" fill="#9694a4" font-size="10" font-family="DM Sans, sans-serif"><?= $tickVal ?></text>
           <?php endfor; ?>
-          <path d="<?= h($cancelledPath) ?>" fill="none" stroke="#e83b81" stroke-width="2" stroke-linecap="round"/>
+          <path d="<?= h($cancelledPath) ?>" fill="none" stroke="#8e8c9e" stroke-width="2" stroke-linecap="round"/>
           <path d="<?= h($confirmedPath) ?>" fill="none" stroke="#5a6cff" stroke-width="2" stroke-linecap="round"/>
           <?php if (!$hasChartData): ?>
             <text x="<?= $padL + $plotW / 2 ?>" y="<?= $padT + $plotH / 2 ?>" text-anchor="middle" fill="#8f8d9c" font-size="10" font-family="DM Sans, sans-serif">Belum ada booking pada rentang ini</text>
@@ -875,7 +875,7 @@ button,input{font:inherit}
           <span>Edit konten</span>
         </a>
         <a class="quick-btn" href="forms.php">
-          <span class="quick-btn__ico ico-pink" aria-hidden="true">
+          <span class="quick-btn__ico ico-sky" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
           </span>
           <span>Formulir</span>
