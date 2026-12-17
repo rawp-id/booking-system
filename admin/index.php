@@ -332,10 +332,12 @@ button,input{font:inherit}
 /* Cards + layout */
 .card{position:relative;background:linear-gradient(145deg,rgba(255,255,255,.11) 0%,rgba(255,255,255,.04) 42%,rgba(255,255,255,.02) 100%);border:1px solid rgba(255,255,255,.13);border-radius:20px;padding:18px;backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%);box-shadow:0 18px 48px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.16)}
 .card-title{margin:0;font-size:15px;font-weight:500;letter-spacing:-.01em;color:#f2f1f6}
-.mid-grid{display:grid;grid-template-columns:1.1fr 2fr .9fr;gap:18px;align-items:stretch}
+.mid-grid{display:grid;grid-template-columns:minmax(0,1fr) clamp(220px,19.5vw,300px);gap:18px;align-items:stretch}
 .bottom-grid{display:grid;grid-template-columns:1.5fr .72fr 1fr;gap:18px;align-items:stretch}
 
-.summary-card{padding:18px 16px 16px;display:flex;flex-direction:column;gap:11px;background:transparent}
+.overview-card{display:grid;grid-template-columns:minmax(160px,1fr) minmax(0,2.9fr);gap:0;padding:0;min-width:0;align-items:stretch;overflow:hidden}
+.summary-pane{display:flex;flex-direction:column;gap:11px;min-width:0;padding:16px 14px 14px;background:linear-gradient(160deg,rgba(255,255,255,.085) 0%,rgba(255,255,255,.03) 100%);border:0;border-right:1px solid rgba(255,255,255,.12);border-radius:0 16px 16px 0;box-shadow:inset 0 1px 0 rgba(255,255,255,.10)}
+.chart-pane{display:flex;flex-direction:column;gap:8px;min-width:0;padding:18px 18px 14px}
 .summary-row{display:flex;align-items:center;gap:9px;padding:11px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.11);border-radius:12px;color:#f2f1f6;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:inset 0 1px 0 rgba(255,255,255,.09);transition:background .15s ease,border-color .15s ease}
 .summary-row:hover{background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.22)}
 .summary-row__dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto}
@@ -347,7 +349,6 @@ button,input{font:inherit}
 .summary-note{margin-top:auto;padding:2px 2px 0;display:flex;gap:8px;align-items:flex-start;color:#a7a5b3;font-size:10px;line-height:1.45}
 .summary-note svg{flex:0 0 auto;width:15px;height:15px;color:#e6e4ee;opacity:.9;margin-top:1px}
 
-.chart-card{padding:18px 18px 12px;display:flex;flex-direction:column;gap:8px;min-width:0;background:transparent}
 .chart-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .chart-legend{display:flex;gap:12px;margin-top:4px;font-size:10px;color:#a5a3b1}
 .chart-legend span{display:inline-flex;align-items:center;gap:5px}
@@ -451,7 +452,7 @@ button,input{font:inherit}
 /* Fill the viewport height on desktop */
 @media(min-width:941px){
   .app{justify-content:space-between}
-  .mid-grid,.bottom-grid{flex:1 1 auto;max-height:330px}
+  .mid-grid,.bottom-grid{flex:1 1 auto;min-height:0}
   .chart-wrap{flex:1;display:flex;align-items:center;min-width:0}
   .stats-card{justify-content:flex-start}
   .bubbles{flex:0 0 auto;height:188px;margin:auto}
@@ -463,12 +464,14 @@ button,input{font:inherit}
 @media(max-width:1080px){
   .topnav__link{padding:8px 13px}
   .card-title{font-size:14px}
-  .summary-card{padding:14px 12px;gap:8px}
+  .overview-card{grid-template-columns:minmax(150px,.9fr) minmax(0,2.5fr)}
+  .summary-pane{padding:12px 11px;gap:8px}
+  .chart-pane{padding:14px 14px 10px}
   .summary-row{padding:8px 9px}
   .summary-row__label{font-size:11.5px}
   .summary-row__count{min-width:26px;height:22px;font-size:10.5px}
   .summary-note{font-size:9.5px;line-height:1.35}
-  .chart-card{padding:14px 14px 8px;gap:5px}
+  .chart-pane{gap:5px}
   .integration-card{padding:14px 12px 12px;gap:8px}
   .integration-desc{font-size:10px;line-height:1.4;max-width:none}
   .int-row{min-height:46px;padding:8px 10px 8px 13px;font-size:11.5px}
@@ -507,6 +510,8 @@ button,input{font:inherit}
 @media(max-width:720px){
   .int-rows{flex-direction:column}
   .int-row + .int-row{margin-top:-4px;transform:rotate(-3.5deg)}
+  .overview-card{grid-template-columns:1fr;gap:0}
+  .summary-pane{border-right:0;border-bottom:1px solid rgba(255,255,255,.12);border-radius:0 0 16px 16px}
   .bottom-grid{grid-template-columns:1fr}
   .recent-card{grid-column:auto}
   .recent-grid{grid-template-columns:1fr}
@@ -640,7 +645,8 @@ button,input{font:inherit}
   </section>
 
   <main class="mid-grid">
-    <section class="card summary-card" aria-labelledby="summaryTitle">
+    <section class="card overview-card" aria-label="Ringkasan dan frekuensi booking">
+      <div class="summary-pane" aria-labelledby="summaryTitle">
       <h2 class="card-title" id="summaryTitle">Ringkasan</h2>
       <a class="summary-row" href="bookings.php?status=pending">
         <span class="summary-row__dot dot--blue" aria-hidden="true"></span>
@@ -661,9 +667,9 @@ button,input{font:inherit}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>
         <span><?= h($peakNote) ?></span>
       </p>
-    </section>
+      </div>
 
-    <section class="card chart-card" aria-labelledby="chartTitle">
+      <div class="chart-pane" aria-labelledby="chartTitle">
       <div class="chart-head">
         <div>
           <h2 class="card-title" id="chartTitle">Frekuensi booking</h2>
@@ -721,6 +727,7 @@ button,input{font:inherit}
             <text x="<?= number_format($tickX, 2, '.', '') ?>" y="<?= $chartH - 10 ?>" text-anchor="middle" fill="#9694a4" font-size="9" font-family="DM Sans, sans-serif"><?= h($tickLabel) ?></text>
           <?php endforeach; ?>
         </svg>
+      </div>
       </div>
     </section>
 
