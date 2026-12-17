@@ -132,12 +132,12 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;ba
 .app{width:100%;min-height:100vh;display:flex;flex-direction:column;gap:18px;padding:22px 26px 18px;position:relative}
 
 /* Top navigation */
-.topnav{display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:40;padding:10px 0;margin:-10px 0}
+.topnav{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:16px;position:sticky;top:0;z-index:40;padding:10px 0;margin:-10px 0}
 .topnav::before{content:"";position:absolute;inset:0 -26px;z-index:-1;background:rgba(21,21,25,.82);backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);border-bottom:1px solid rgba(255,255,255,.09);opacity:0;transition:opacity .18s ease;pointer-events:none}
 .topnav.is-stuck::before{opacity:1}
 .brand{flex:0 0 auto;max-width:230px;font-size:20px;font-weight:700;letter-spacing:-.03em;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brand:hover{opacity:.86}
-.topnav__menu{margin:0 auto;display:flex;align-items:center;gap:2px;padding:4px;background:rgba(38,37,47,.5);border:1px solid rgba(255,255,255,.11);border-radius:999px;backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 12px 34px rgba(0,0,0,.32)}
+.topnav__menu{margin:0;justify-self:center;display:flex;align-items:center;gap:2px;padding:4px;background:rgba(38,37,47,.5);border:1px solid rgba(255,255,255,.11);border-radius:999px;backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 12px 34px rgba(0,0,0,.32)}
 .topnav__link{padding:8px 18px;border-radius:999px;font-size:12.5px;font-weight:500;color:#c7c5d0;white-space:nowrap;transition:background .15s ease,color .15s ease}
 .topnav__link:hover{color:#fff;background:rgba(255,255,255,.08)}
 .topnav__link.is-active{background:rgba(255,255,255,.14);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.20)}
@@ -157,7 +157,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;ba
 .booking-tabs a:hover{color:#fff;background:rgba(255,255,255,.07)}
 .booking-tabs a.is-active{background:rgba(255,255,255,.16);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
 .booking-tabs svg{width:13px;height:13px;opacity:.85}
-.topnav__actions{margin-left:auto;display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.topnav__actions{margin-left:0;justify-self:end;display:flex;align-items:center;gap:8px;flex:0 0 auto}
 .icon-circle{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.055);color:#dedce7;backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);transition:background .15s ease,border-color .15s ease,color .15s ease}
 .icon-circle:hover{background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.24);color:#fff}
 .icon-circle svg{width:16px;height:16px}
@@ -413,13 +413,13 @@ tr:hover td{background:rgba(255,255,255,.05)}
 .detail-list dd a:hover{text-decoration:underline}
 
 @media(max-width:1080px){
-  .topnav__link{padding:7px 13px;font-size:11.5px}
+  .topnav__link{padding:8px 13px;font-size:12px}
   .builder{grid-template-columns:1fr}
   .builder__side{position:static}
 }
 @media(max-width:900px){
   .app{padding:18px 16px 22px}
-  .topnav{flex-wrap:wrap;gap:10px}
+  .topnav{display:flex;flex-wrap:wrap;gap:10px}
   .topnav::before{inset:0 -16px}
   .brand{font-size:18px}
   .topnav__menu{order:3;width:100%;margin:0;overflow:visible;justify-content:space-between}
@@ -433,7 +433,7 @@ tr:hover td{background:rgba(255,255,255,.05)}
 }
 @media(max-width:640px){
   .page-head{gap:12px}
-  .topnav__link{padding:7px 8px;font-size:11px}
+  .topnav__link{padding:7px 9px;font-size:11.5px}
   .booking-tabs{display:grid;grid-template-columns:1fr 1fr;width:100%;border-radius:18px;gap:4px}
   .booking-tabs a{justify-content:flex-start;padding:9px 11px;font-size:11.5px}
   .image-field{gap:10px}
@@ -457,6 +457,11 @@ tr:hover td{background:rgba(255,255,255,.05)}
   .data-table tbody tr:hover td{background:transparent}
   .data-table .row-actions{justify-content:flex-start}
   .table-wrap{overflow:visible}
+}
+@media(max-width:430px){
+  .app{padding:16px 14px 20px}
+  .topnav::before{inset:0 -14px}
+  .topnav__menu{justify-content:space-between;gap:0}
 }
 </style>
 </head>
