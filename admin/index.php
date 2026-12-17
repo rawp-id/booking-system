@@ -333,7 +333,8 @@ button,input{font:inherit}
 .card{position:relative;background:linear-gradient(145deg,rgba(255,255,255,.11) 0%,rgba(255,255,255,.04) 42%,rgba(255,255,255,.02) 100%);border:1px solid rgba(255,255,255,.13);border-radius:20px;padding:18px;backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%);box-shadow:0 18px 48px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.16)}
 .card-title{margin:0;font-size:15px;font-weight:500;letter-spacing:-.01em;color:#f2f1f6}
 .mid-grid{display:grid;grid-template-columns:minmax(0,1fr) clamp(220px,19.5vw,300px);gap:18px;align-items:stretch}
-.bottom-grid{display:grid;grid-template-columns:1.5fr .72fr 1fr;gap:18px;align-items:stretch}
+.bottom-grid{display:grid;grid-template-columns:2.22fr 1fr;gap:18px;align-items:stretch}
+.bottom-main{display:grid;grid-template-columns:1.5fr .72fr;padding:0;min-width:0;overflow:hidden;position:relative}
 
 .overview-card{display:grid;grid-template-columns:minmax(160px,1fr) minmax(0,2.9fr);gap:0;padding:0;min-width:0;align-items:stretch;overflow:hidden}
 .summary-pane{display:flex;flex-direction:column;gap:11px;min-width:0;padding:16px 14px 14px;background:linear-gradient(160deg,rgba(255,255,255,.085) 0%,rgba(255,255,255,.03) 100%);border:0;border-right:1px solid rgba(255,255,255,.12);border-radius:0 16px 16px 0;box-shadow:inset 0 1px 0 rgba(255,255,255,.10)}
@@ -384,18 +385,16 @@ button,input{font:inherit}
 .int-row__status.is-off{background:#e9e8ee;color:#6b6977}
 
 /* Recent bookings */
-.recent-card{padding:16px 16px 18px;overflow:hidden;min-width:0;background:rgba(255,255,255,.015)}
+.recent-card{padding:16px 16px 18px;overflow:hidden;min-width:0;display:flex;flex-direction:column;position:relative;background:transparent}
 .recent-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
 .recent-tools{display:flex;align-items:center;gap:8px}
 .pill-select{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#dddbe6;font-size:10.5px;font-weight:500;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,.10);transition:background .15s ease,color .15s ease}
 .pill-select:hover{background:rgba(255,255,255,.13);color:#fff}
 .pill-select svg{width:11px;height:11px;opacity:.8}
-.recent-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.recent-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
 .recent-grid--single{grid-template-columns:minmax(0,1fr)}
 .booking-mini{display:flex;flex-direction:column;gap:12px;min-width:0;padding:12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.11);border-radius:15px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:inset 0 1px 0 rgba(255,255,255,.09);transition:transform .15s ease,border-color .15s ease,background .15s ease}
-.booking-mini:nth-child(2){margin-top:14px}
 .booking-mini:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.22);transform:translateY(-2px)}
-.booking-mini:nth-child(2):hover{transform:translateY(calc(-2px))}
 .booking-mini__top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .status-pill{display:inline-flex;align-items:center;justify-content:center;height:26px;padding:0 12px;border-radius:999px;font-size:10px;font-weight:700;letter-spacing:.01em;white-space:nowrap}
 .status-pill--confirmed{background:rgba(255,255,255,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#17161c;border:1px solid rgba(255,255,255,.7);box-shadow:inset 0 1px 0 #fff}
@@ -410,10 +409,9 @@ button,input{font:inherit}
 .booking-mini__person strong{display:block;font-size:11.5px;font-weight:600;line-height:1.25;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .booking-mini__person small{display:block;font-size:9.5px;line-height:1.3;color:#b9b7c5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .empty-mini{padding:28px 14px;border:1px dashed rgba(255,255,255,.18);border-radius:14px;text-align:center;font-size:11.5px;line-height:1.5;color:#a8a6b4;background:rgba(255,255,255,.03)}
-.fold{position:absolute;right:0;bottom:0;width:46px;height:46px;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,.16) 0 48%,rgba(0,0,0,.35) 50% 100%);clip-path:polygon(100% 0,100% 100%,0 100%);border-bottom-right-radius:20px;opacity:.85}
 
 /* Statistics bubbles */
-.stats-card{padding:16px 16px 14px;display:flex;flex-direction:column;overflow:hidden;min-width:0;background:transparent}
+.stats-card{padding:16px 14px 14px;display:flex;flex-direction:column;overflow:hidden;min-width:0;position:relative;background:linear-gradient(160deg,rgba(255,255,255,.085) 0%,rgba(255,255,255,.03) 100%);border:0;border-left:1px solid rgba(255,255,255,.12);border-radius:16px 0 0 16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.10)}
 .stats-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px}
 .bubbles{position:relative;flex:1;width:100%;max-width:250px;min-height:188px;margin:0 auto}
 .bubble{position:absolute;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.1;color:#fff}
@@ -493,9 +491,7 @@ button,input{font:inherit}
   .int-row{flex:1}
   .int-row + .int-row{margin-top:0;transform:none}
   .int-row + .int-row:hover{transform:translateY(-1px)}
-  .bottom-grid{grid-template-columns:1fr 1fr}
-  .recent-card{grid-column:1/-1}
-  .help-card{grid-column:auto}
+  .bottom-grid{grid-template-columns:1fr}
   .quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:900px){
@@ -513,9 +509,9 @@ button,input{font:inherit}
   .overview-card{grid-template-columns:1fr;gap:0}
   .summary-pane{border-right:0;border-bottom:1px solid rgba(255,255,255,.12);border-radius:0 0 16px 16px}
   .bottom-grid{grid-template-columns:1fr}
-  .recent-card{grid-column:auto}
+  .bottom-main{grid-template-columns:1fr}
+  .stats-card{border-left:0;border-top:1px solid rgba(255,255,255,.12);border-radius:16px 16px 0 0;padding:14px}
   .recent-grid{grid-template-columns:1fr}
-  .booking-mini:nth-child(2){margin-top:0}
   .bubbles{min-height:192px}
   .hero__row{align-items:flex-start;flex-direction:column}
   .hero-stats{width:100%;justify-content:space-between;gap:12px}
@@ -771,7 +767,8 @@ button,input{font:inherit}
   </main>
 
   <section class="bottom-grid">
-    <section class="card recent-card" aria-labelledby="recentTitle">
+    <section class="card bottom-main" aria-label="Booking terbaru dan statistik">
+    <section class="recent-card" aria-labelledby="recentTitle">
       <div class="recent-head">
         <h2 class="card-title" id="recentTitle"><?= h($recentTitle) ?></h2>
         <div class="recent-tools">
@@ -829,10 +826,9 @@ button,input{font:inherit}
           <?php endforeach; ?>
         </div>
       <?php endif; ?>
-      <span class="fold" aria-hidden="true"></span>
     </section>
 
-    <section class="card stats-card" aria-labelledby="statsTitle">
+    <section class="stats-card" aria-labelledby="statsTitle">
       <div class="stats-head">
         <h2 class="card-title" id="statsTitle">Statistik</h2>
         <a class="arrow-btn" href="bookings.php?status=all" aria-label="Lihat semua booking" title="Lihat semua booking">
@@ -844,6 +840,7 @@ button,input{font:inherit}
         <div class="bubble bubble--cancelled"><strong><?= $pctCancelled ?>%</strong><span>Dibatalkan</span></div>
         <div class="bubble bubble--pending"><strong><?= $pctPending ?>%</strong><span>Menunggu</span></div>
       </div>
+    </section>
     </section>
 
     <section class="card help-card" aria-labelledby="helpTitle">
