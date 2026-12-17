@@ -90,20 +90,12 @@ if ($formError) {
 $showForm = isset($_GET['new']) || $edit !== null || $formError;
 $bookUrl = 'booking-services.php?book=' . (int)($book['id'] ?? 0);
 
+$bookingTab = 'layanan';
+$bookingSelectedId = (int)($book['id'] ?? 0);
+$bookingActionHtml = $book ? '<a class="btn primary" href="' . h($bookUrl) . '&amp;new=1#form-layanan">+ Tambah layanan</a>' : '';
 require __DIR__ . '/_header.php';
+require __DIR__ . '/_booking-tabs.php';
 ?>
-<div class="page-head">
-  <div class="page-head__main">
-    <h2>Layanan Booking</h2>
-    <p class="sub">Atur layanan yang tersedia di dalam tipe booking. Pelanggan memilih salah satu layanan ini.</p>
-  </div>
-  <div class="page-head__actions">
-    <a class="btn" href="services.php">Kembali ke Tipe Booking</a>
-    <?php if ($book): ?>
-      <a class="btn primary" href="<?= h($bookUrl) ?>&amp;new=1#form-layanan">+ Tambah layanan</a>
-    <?php endif; ?>
-  </div>
-</div>
 
 <?php if ($message): ?>
   <div class="alert ok" role="status">

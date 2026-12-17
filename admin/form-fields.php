@@ -109,18 +109,12 @@ $newUrl = 'form-fields.php?' . $qPrefix . 'new=1#form-pertanyaan';
 $closeUrl = 'form-fields.php' . ($filterServiceId > 0 ? '?service_id=' . $filterServiceId : '');
 $filterLabel = $filterServiceId > 0 ? ($serviceNames[$filterServiceId] ?? 'Tipe booking') : 'Semua tipe booking';
 
+$bookingTab = 'form';
+$bookingSelectedId = $filterServiceId;
+$bookingActionHtml = '<a class="btn primary" href="' . h($newUrl) . '">+ Tambah pertanyaan</a>';
 require __DIR__ . '/_header.php';
+require __DIR__ . '/_booking-tabs.php';
 ?>
-<div class="page-head">
-  <div class="page-head__main">
-    <h2>Form Booking</h2>
-    <p class="sub">Tambahkan pertanyaan untuk semua tipe booking atau khusus satu tipe booking.</p>
-  </div>
-  <div class="page-head__actions">
-    <a class="btn" href="services.php">Tipe Booking</a>
-    <a class="btn primary" href="<?= h($newUrl) ?>">+ Tambah pertanyaan</a>
-  </div>
-</div>
 
 <?php if ($message): ?>
   <div class="alert ok" role="status">

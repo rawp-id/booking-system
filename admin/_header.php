@@ -106,6 +106,11 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;ba
 .nav-more__item:hover{background:rgba(255,255,255,.09);color:#fff}
 .nav-more__item.is-active{background:rgba(255,255,255,.14);color:#fff}
 .nav-more__item small{font-size:9.5px;color:#9c9aa9;font-weight:500}
+.booking-tabs{display:flex;flex-wrap:wrap;gap:4px;padding:4px;margin-bottom:16px;max-width:100%;width:fit-content;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.11);border-radius:999px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.booking-tabs a{display:inline-flex;align-items:center;gap:7px;padding:8px 15px;border-radius:999px;font-size:12px;font-weight:600;color:#b1afbc;white-space:nowrap;text-decoration:none;transition:background .15s ease,color .15s ease}
+.booking-tabs a:hover{color:#fff;background:rgba(255,255,255,.07)}
+.booking-tabs a.is-active{background:rgba(255,255,255,.16);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+.booking-tabs svg{width:13px;height:13px;opacity:.85}
 .topnav__actions{margin-left:auto;display:flex;align-items:center;gap:8px;flex:0 0 auto}
 .icon-circle{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.055);color:#dedce7;backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);transition:background .15s ease,border-color .15s ease,color .15s ease}
 .icon-circle:hover{background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.24);color:#fff}
@@ -388,6 +393,8 @@ tr:hover td{background:rgba(255,255,255,.05)}
 }
 @media(max-width:640px){
   .page-head{gap:12px}
+  .booking-tabs{display:grid;grid-template-columns:1fr 1fr;width:100%;border-radius:18px;gap:4px}
+  .booking-tabs a{justify-content:flex-start;padding:9px 11px;font-size:11.5px}
   .panel__head{padding:13px 14px}
   .panel__body{padding:14px}
   .panel__foot{padding:12px 14px}
@@ -432,10 +439,7 @@ tr:hover td{background:rgba(255,255,255,.05)}
         </summary>
         <div class="nav-more__panel">
           <a class="nav-more__item<?= $__nav === 'calendar.php' ? ' is-active' : '' ?>" href="calendar.php">Integrasi Google</a>
-          <a class="nav-more__item<?= $__nav === 'services.php' ? ' is-active' : '' ?>" href="services.php">Tipe Booking</a>
-          <a class="nav-more__item<?= $__nav === 'booking-services.php' ? ' is-active' : '' ?>" href="booking-services.php">Layanan</a>
-          <a class="nav-more__item<?= $__nav === 'form-fields.php' ? ' is-active' : '' ?>" href="form-fields.php">Form Booking</a>
-          <a class="nav-more__item<?= $__nav === 'embed.php' ? ' is-active' : '' ?>" href="embed.php">Embed Booking</a>
+          <a class="nav-more__item<?= in_array($__nav, ['services.php', 'booking-services.php', 'form-fields.php', 'embed.php'], true) ? ' is-active' : '' ?>" href="services.php">Tipe Booking</a>
           <a class="nav-more__item<?= $__nav === 'settings.php' ? ' is-active' : '' ?>" href="settings.php">Pengaturan</a>
         </div>
       </details>

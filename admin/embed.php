@@ -49,14 +49,11 @@ foreach ($books as $book) {
     ];
 }
 
+$bookingTab = 'embed';
+$bookingSelectedId = (int)($_GET['book'] ?? ($embeds[0]['book']['id'] ?? 0));
 require __DIR__ . '/_header.php';
+require __DIR__ . '/_booking-tabs.php';
 ?>
-<div class="page-head">
-  <div class="page-head__main">
-    <h2>Embed booking</h2>
-    <p class="sub">Pasang halaman booking di website lain memakai iframe. Kode dibuat per tipe booking, dengan dua pilihan: kalender booking atau form only tanpa kalender.</p>
-  </div>
-</div>
 
 <div class="alert ok" role="status">
   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path></svg>

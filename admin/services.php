@@ -108,17 +108,12 @@ foreach (Booking::allBookingServices() as $bs) {
     $serviceCounts[$sid] = ($serviceCounts[$sid] ?? 0) + 1;
 }
 
+$bookingTab = 'tipe';
+$bookingSelectedId = $edit ? (int)$edit['id'] : 0;
+$bookingActionHtml = '<a class="btn primary" href="services.php?new=1#form-tipe">+ Tambah tipe booking</a>';
 require __DIR__ . '/_header.php';
+require __DIR__ . '/_booking-tabs.php';
 ?>
-<div class="page-head">
-  <div class="page-head__main">
-    <h2>Tipe Booking</h2>
-    <p class="sub">Kelompokkan layanan ke dalam tipe booking. Setiap tipe punya mode pertemuan dan formulir sendiri.</p>
-  </div>
-  <div class="page-head__actions">
-    <a class="btn primary" href="services.php?new=1#form-tipe">+ Tambah tipe booking</a>
-  </div>
-</div>
 
 <?php if ($message): ?>
   <div class="alert ok" role="status">
@@ -308,7 +303,7 @@ require __DIR__ . '/_header.php';
                 <a class="btn small icon" href="services.php?edit=<?= $sid ?>#form-tipe" title="Edit tipe booking" aria-label="Edit tipe booking"><?= adminActionIcon('edit') ?></a>
                 <a class="btn small icon" href="form-fields.php?service_id=<?= $sid ?>" title="Kelola pertanyaan form" aria-label="Kelola pertanyaan form"><?= adminActionIcon('list') ?></a>
                 <a class="btn small icon" href="bookings.php?links=1" title="Link booking" aria-label="Link booking"><?= adminActionIcon('link') ?></a>
-                <a class="btn small icon" href="embed.php#embed-<?= $sid ?>" title="Kode embed" aria-label="Kode embed"><?= adminActionIcon('code') ?></a>
+                <a class="btn small icon" href="embed.php?book=<?= $sid ?>#embed-<?= $sid ?>" title="Kode embed" aria-label="Kode embed"><?= adminActionIcon('code') ?></a>
                 <a class="btn small icon" href="<?= h(Tenant::url('booking')) ?>?service_id=<?= $sid ?>" target="_blank" rel="noopener" title="Pratinjau halaman booking" aria-label="Pratinjau halaman booking"><?= adminActionIcon('external') ?></a>
                 <form method="post" data-confirm="Hapus tipe booking &quot;<?= h($s['name']) ?>&quot;? Layanan dan pertanyaan form di dalamnya juga akan dihapus." data-confirm-label="Ya, hapus">
                   <?= adminCsrfInput() ?>
